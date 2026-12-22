@@ -26,6 +26,41 @@ const DATABASE = {
       en: 'A database already has this name',
     },
   },
+  SERVER_UNREACHABLE: {
+    code: 'E0103',
+    langs: {
+      fr: 'Aucun serveur de base de données ne répond à cette adresse.',
+      en: 'No database server answers at this address',
+    },
+  },
+  MISSING_ON_SERVER: {
+    code: 'E0104',
+    langs: {
+      fr: "Cette base de données n'existe pas sur le serveur.",
+      en: 'This database does not exist on the server',
+    },
+  },
+  LOGIN_REFUSED: {
+    code: 'E0105',
+    langs: {
+      fr: "Le serveur a refusé l'utilisateur ou le mot de passe.",
+      en: 'The server refused this user or password',
+    },
+  },
+  SSL_UNSUPPORTED: {
+    code: 'E0106',
+    langs: {
+      fr: "Le serveur n'accepte pas les connexions SSL.",
+      en: 'The server does not support SSL',
+    },
+  },
+  CONNECTION_REFUSED: {
+    code: 'E0107',
+    langs: {
+      fr: 'Le serveur a refusé la connexion.',
+      en: 'The server refused the connection',
+    },
+  },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Database>;
 
 export const ERRORS = { General: GENERAL, Database: DATABASE } as const;

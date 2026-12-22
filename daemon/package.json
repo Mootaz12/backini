@@ -34,6 +34,7 @@
     "dayjs": "catalog:",
     "dotenv": "catalog:",
     "nestjs-zod": "catalog:",
+    "pg": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
     "typeorm": "catalog:",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "@types/express": "catalog:",
+    "@types/pg": "catalog:",
     "@backup-manager/nest-shared": "workspace:*",
     "@backup-manager/shared": "workspace:*",
     "@nestjs/testing": "catalog:"

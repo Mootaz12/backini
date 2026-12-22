@@ -7,9 +7,18 @@ import {
   DatabaseNameTakenException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
+import {
+  ConnectionsService,
+  type ConnectionTarget,
+  type ConnectionTestDto,
+} from '@connections';
 import { isUniqueViolation } from '@database';
 import type { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import type { DatabaseDto } from '@databases/dto/database.dto';
+import type {
+  TestConnectionDto,
+  TestSavedConnectionDto,
+} from '@databases/dto/test-connection.dto';
 import type { UpdateDatabaseDto } from '@databases/dto/update-database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
 import { SecretsService } from '@secrets';
@@ -20,6 +29,7 @@ export class DatabasesService {
     @InjectRepository(DatabaseEntry)
     private readonly repo: Repository<DatabaseEntry>,
     private readonly secrets: SecretsService,
+    private readonly connections: ConnectionsService,
   ) {}
 
   /** Newest first. */
@@ -35,23 +45,32 @@ export class DatabasesService {
     return (await this.findEntry(id)).toDto();
   }
 
+  /** Saves it only once the daemon could log in to it. */
   async create({
-    password,
-    ...fields
+    name,
+    ...connection
   }: CreateDatabaseDto): Promise<DatabaseDto> {
+    const target = this.toTarget(connection);
+    await this.connections.test(target);
     const entry = this.repo.create({
-      ...fields,
-      port: fields.port ?? DATABASE_ENGINES[fields.engine].defaultPort,
-      password: this.encryptPassword(password),
+      ...target,
+      name,
+      password: this.encryptPassword(target.password),
     });
     return (await this.saveUnique(entry)).toDto();
   }
 
+  /** New connection settings are saved only once they work. */
   async update(
     id: string,
-    { password, ...fields }: UpdateDatabaseDto,
+    { name, ...connection }: UpdateDatabaseDto,
   ): Promise<DatabaseDto> {
+    if (changesConnection(await this.findEntry(id), connection)) {
+      await this.testSavedConnection(id, connection);
+    }
+    // Read again: it may have been removed during the test.
     const entry = await this.findEntry(id);
+    const { password, ...fields } = { name, ...connection };
     this.repo.merge(entry, fields);
     if (password !== undefined) {
       entry.password = this.encryptPassword(password);
@@ -62,6 +81,36 @@ export class DatabasesService {
   async remove(id: string): Promise<void> {
     const { affected } = await this.repo.delete({ id });
     if (!affected) throw new DatabaseNotFoundException(id);
+  }
+
+  testConnection(connection: TestConnectionDto): Promise<ConnectionTestDto> {
+    return this.connections.test(this.toTarget(connection));
+  }
+
+  /** Tests a saved database with `changes`, without saving them. */
+  async testSavedConnection(
+    id: string,
+    { password, ...changes }: TestSavedConnectionDto,
+  ): Promise<ConnectionTestDto> {
+    const entry = await this.findEntry(id);
+    const stored = password === undefined && entry.password;
+    return this.connections.test({
+      engine: changes.engine ?? entry.engine,
+      host: changes.host ?? entry.host,
+      port: changes.port ?? entry.port,
+      databaseName: changes.databaseName ?? entry.databaseName,
+      username: changes.username ?? entry.username,
+      sslMode: changes.sslMode ?? entry.sslMode,
+      password: stored ? this.secrets.decrypt(stored) : password || null,
+    });
+  }
+
+  private toTarget(connection: TestConnectionDto): ConnectionTarget {
+    return {
+      ...connection,
+      port: connection.port ?? DATABASE_ENGINES[connection.engine].defaultPort,
+      password: connection.password || null,
+    };
   }
 
   /** An empty password means none. */
@@ -86,3 +135,14 @@ export class DatabasesService {
     }
   }
 }
+
+/** Renaming alone does not need the server. */
+const changesConnection = (
+  entry: DatabaseEntry,
+  { password, ...changes }: TestSavedConnectionDto,
+): boolean =>
+  password !== undefined ||
+  Object.entries(changes).some(
+    ([field, value]) =>
+      value !== undefined && value !== entry[field as keyof typeof changes],
+  );

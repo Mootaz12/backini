@@ -27,6 +27,19 @@ export function useSaveDatabase(id?: string) {
   });
 }
 
+/** Tests the form's connection; `id` lets it use the saved password. */
+export const useTestConnection = (id?: string) =>
+  useMutation({
+    mutationFn: (values: DatabaseFormValues) => {
+      const body = toRequest(values);
+      return unwrap(
+        id
+          ? window.backupManager.testSavedConnection(id, body)
+          : window.backupManager.testConnection(body),
+      );
+    },
+  });
+
 export function useDeleteDatabase() {
   const queryClient = useQueryClient();
   return useMutation({

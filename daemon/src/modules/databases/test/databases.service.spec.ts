@@ -1,9 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
-import { DatabaseEngine, SslMode } from '@backup-manager/shared';
+import { DatabaseEngine, ERRORS, SslMode } from '@backup-manager/shared';
+import type { ConnectionsService } from '@connections';
 import { AppDataSource } from '@daemon-config';
 import {
+  DatabaseConnectionException,
   DatabaseNameTakenException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
@@ -25,19 +34,29 @@ const request = (name: string, password?: string) => ({
   sslMode: SslMode.Prefer,
 });
 
-const secrets: Pick<SecretsService, 'encrypt'> = {
+const secrets: Pick<SecretsService, 'encrypt' | 'decrypt'> = {
   encrypt: (plain) => `encrypted(${plain})`,
+  decrypt: (encrypted) => encrypted.slice('encrypted('.length, -1),
 };
+
+const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+
+const refused = new DatabaseConnectionException(
+  ERRORS.Database.MISSING_ON_SERVER,
+  'shop',
+);
 
 describe('DatabasesService', () => {
   let dataSource: DataSource;
   let service: DatabasesService;
+  const testConnection = jest.fn<ConnectionsService['test']>();
 
   const passwordOf = async (id: string) =>
     (await dataSource.getRepository(DatabaseEntry).findOneByOrFail({ id }))
       .password;
 
   beforeEach(async () => {
+    testConnection.mockReset().mockResolvedValue(tested);
     dataSource = await new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -49,6 +68,7 @@ describe('DatabasesService', () => {
     service = new DatabasesService(
       dataSource.getRepository(DatabaseEntry),
       secrets as SecretsService,
+      { test: testConnection } as unknown as ConnectionsService,
     );
   });
 
@@ -133,6 +153,65 @@ describe('DatabasesService', () => {
     const { id } = await service.create(request('Shop', 'secret'));
     await service.update(id, { password });
     await expect(passwordOf(id)).resolves.toBeNull();
+  });
+
+  it('does not save a database it cannot connect to', async () => {
+    testConnection.mockRejectedValue(refused);
+    await expect(service.create(request('Shop', 'secret'))).rejects.toBe(
+      refused,
+    );
+    await expect(service.findAll()).resolves.toEqual([]);
+    expect(testConnection).toHaveBeenCalledWith(
+      expect.objectContaining({ databaseName: 'shop', password: 'secret' }),
+    );
+  });
+
+  it('keeps the old settings when the new ones do not work', async () => {
+    const { id } = await service.create(request('Shop', 'secret'));
+    testConnection.mockRejectedValue(refused);
+    await expect(service.update(id, { databaseName: 'x' })).rejects.toBe(
+      refused,
+    );
+    expect(testConnection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ databaseName: 'x', password: 'secret' }),
+    );
+    await expect(service.findById(id)).resolves.toMatchObject({
+      databaseName: 'shop',
+    });
+  });
+
+  it('renames without connecting', async () => {
+    const { id } = await service.create(request('Shop'));
+    testConnection.mockRejectedValue(refused);
+    await expect(service.update(id, request('New'))).resolves.toMatchObject({
+      name: 'New',
+    });
+  });
+
+  it('does not bring back a database removed during the test', async () => {
+    const { id } = await service.create(request('Shop'));
+    testConnection.mockImplementation(async () => {
+      await service.remove(id);
+      return tested;
+    });
+    await expect(service.update(id, { port: 5433 })).rejects.toThrow(
+      DatabaseNotFoundException,
+    );
+    await expect(service.findAll()).resolves.toEqual([]);
+  });
+
+  it('tests changes to a saved database without saving them', async () => {
+    const { id } = await service.create(request('Shop', 'secret'));
+    await expect(
+      service.testSavedConnection(id, { port: 5433, password: null }),
+    ).resolves.toBe(tested);
+    expect(testConnection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ port: 5433, password: null }),
+    );
+    await service.testSavedConnection(id, {});
+    expect(testConnection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ port: 5432, password: 'secret' }),
+    );
   });
 
   it('removes a database and frees its name', async () => {

@@ -9,6 +9,10 @@ const bridge: BackupManagerBridge = {
   updateDatabase: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateDatabase, id, body),
   deleteDatabase: (id) => ipcRenderer.invoke(BridgeChannel.DeleteDatabase, id),
+  testConnection: (body) =>
+    ipcRenderer.invoke(BridgeChannel.TestConnection, body),
+  testSavedConnection: (id, changes) =>
+    ipcRenderer.invoke(BridgeChannel.TestSavedConnection, id, changes),
 };
 
 contextBridge.exposeInMainWorld('backupManager', bridge);

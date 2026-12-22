@@ -1,9 +1,16 @@
 export {
+  ConnectionTestResponseSchema,
   CreateDatabaseRequestSchema,
   DatabaseResponseSchema,
+  TestConnectionRequestSchema,
+  TestSavedConnectionRequestSchema,
   UpdateDatabaseRequestSchema,
+  type ConnectionTestResponse,
   type CreateDatabaseInput,
   type CreateDatabaseRequest,
   type DatabaseResponse,
+  type TestConnectionInput,
+  type TestConnectionRequest,
+  type TestSavedConnectionRequest,
   type UpdateDatabaseRequest,
 } from './databases/database.schemas';

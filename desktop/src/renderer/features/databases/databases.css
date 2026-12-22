@@ -5,7 +5,7 @@
 }
 
 .databases-page[data-form-open='true'] {
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 400px;
 }
 
 .databases-page main {
@@ -156,10 +156,38 @@
   overflow-wrap: anywhere;
 }
 
+.database-form-status {
+  color: var(--muted);
+}
+
+.database-form-status:empty {
+  display: none;
+}
+
 .database-form-server {
   display: grid;
   grid-template-columns: 1fr 96px;
   gap: 12px;
+}
+
+.connection-test-success {
+  color: var(--good);
+}
+
+.connection-test-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.connection-test-details dt {
+  color: var(--muted);
+}
+
+.connection-test-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 820px) {

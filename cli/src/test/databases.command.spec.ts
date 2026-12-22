@@ -29,6 +29,8 @@ describe('databases command', () => {
     createDatabase: jest.fn<DaemonClient['createDatabase']>(),
     updateDatabase: jest.fn<DaemonClient['updateDatabase']>(),
     deleteDatabase: jest.fn<DaemonClient['deleteDatabase']>(),
+    testConnection: jest.fn<DaemonClient['testConnection']>(),
+    testSavedConnection: jest.fn<DaemonClient['testSavedConnection']>(),
   };
   const log = jest.spyOn(console, 'log');
   const table = jest.spyOn(console, 'table');
@@ -46,6 +48,9 @@ describe('databases command', () => {
     jest.mocked(readPassword).mockResolvedValue('secret');
     daemon.createDatabase.mockResolvedValue(database);
     daemon.updateDatabase.mockResolvedValue(database);
+    const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+    daemon.testConnection.mockResolvedValue(tested);
+    daemon.testSavedConnection.mockResolvedValue(tested);
   });
 
   it('prints the databases by id', async () => {
@@ -102,6 +107,27 @@ describe('databases command', () => {
       'id-1',
       expect.objectContaining({ password: null }),
     );
+  });
+
+  it('tests a connection before it is added', async () => {
+    await run('test --host db --database shop --user postgres --password');
+    expect(daemon.testConnection).toHaveBeenCalledWith({
+      host: 'db',
+      databaseName: 'shop',
+      username: 'postgres',
+      password: 'secret',
+    });
+    expect(log.mock.calls.flat()).toEqual([
+      'Connected (42 ms)',
+      'Server: PostgreSQL 17.12',
+    ]);
+  });
+
+  it('tests a saved database, with changes', async () => {
+    await run('test id-1 --port 5433');
+    expect(daemon.testSavedConnection).toHaveBeenCalledWith('id-1', {
+      port: 5433,
+    });
   });
 
   it('removes a database', async () => {

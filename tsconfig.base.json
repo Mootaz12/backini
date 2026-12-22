@@ -47,6 +47,12 @@
       "@secrets/*": [
         "./daemon/src/modules/secrets/*"
       ],
+      "@connections": [
+        "./daemon/src/modules/connections"
+      ],
+      "@connections/*": [
+        "./daemon/src/modules/connections/*"
+      ],
       "@databases": [
         "./daemon/src/modules/databases"
       ],

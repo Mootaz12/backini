@@ -1,6 +1,9 @@
 import type {
+  ConnectionTestResponse,
   CreateDatabaseInput,
   DatabaseResponse,
+  TestConnectionInput,
+  TestSavedConnectionRequest,
   UpdateDatabaseRequest,
 } from '../api';
 import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
@@ -43,6 +46,19 @@ export class DaemonClient {
 
   deleteDatabase(id: string): Promise<void> {
     return this.request('DELETE', databasePath(id));
+  }
+
+  /** Resolves once the daemon could log in; throws why it could not. */
+  testConnection(body: TestConnectionInput): Promise<ConnectionTestResponse> {
+    return this.request('POST', '/databases/test-connection', body);
+  }
+
+  /** Same for a saved database, with `changes` that are not saved. */
+  testSavedConnection(
+    id: string,
+    changes: TestSavedConnectionRequest = {},
+  ): Promise<ConnectionTestResponse> {
+    return this.request('POST', `${databasePath(id)}/test-connection`, changes);
   }
 
   private async request<T>(
