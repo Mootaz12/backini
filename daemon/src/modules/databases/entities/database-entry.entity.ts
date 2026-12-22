@@ -32,7 +32,7 @@ export class DatabaseEntry extends BaseEntity<DatabaseDto> {
   @Column({ type: 'varchar' })
   username: string;
 
-  /** Never returned by the API. */
+  /** Encrypted by SecretsService; never returned by the API. */
   @Column({ type: 'varchar', nullable: true })
   password: string | null;
 

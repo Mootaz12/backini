@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 import { FieldType, type FieldProps } from './types';
 import './field.css';
 
@@ -70,6 +70,7 @@ export function Field<T extends string>(props: FieldProps<T>) {
             disabled={disabled}
             aria-describedby={hintId}
             onChange={(e) => props.onChange(e.target.value as T)}
+            onKeyDown={keepEscapeInOpenList}
           >
             {props.options.map((option) => (
               <option key={option.value} value={option.value}>
@@ -102,5 +103,12 @@ export function Field<T extends string>(props: FieldProps<T>) {
           {hintText}
         </div>
       );
+  }
+}
+
+/** Escape closes the open list, not the form around it. */
+function keepEscapeInOpenList(e: KeyboardEvent<HTMLSelectElement>) {
+  if (e.key === 'Escape' && e.currentTarget.matches(':open')) {
+    e.stopPropagation();
   }
 }

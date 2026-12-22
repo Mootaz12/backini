@@ -41,6 +41,12 @@
       "@daemon-exceptions/*": [
         "./daemon/src/exceptions/*"
       ],
+      "@secrets": [
+        "./daemon/src/modules/secrets"
+      ],
+      "@secrets/*": [
+        "./daemon/src/modules/secrets/*"
+      ],
       "@databases": [
         "./daemon/src/modules/databases"
       ],

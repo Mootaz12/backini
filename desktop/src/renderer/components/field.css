@@ -21,12 +21,83 @@
   font: inherit;
 }
 
+.field-control:hover:enabled {
+  border-color: var(--muted);
+}
+
+.field-control:focus-visible {
+  border-color: var(--accent);
+  outline-width: 1px;
+  outline-offset: 0;
+}
+
 .field-control::placeholder {
   color: var(--muted);
 }
 
 .field-control:disabled {
   opacity: 0.5;
+}
+
+select.field-control,
+select.field-control::picker(select) {
+  appearance: base-select;
+}
+
+select.field-control {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  cursor: pointer;
+}
+
+select.field-control::picker-icon {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 auto;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+select.field-control:open::picker-icon {
+  margin-top: 4px;
+  rotate: 225deg;
+}
+
+select.field-control::picker(select) {
+  margin-block: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+.field-control option {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 7px 6px;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+
+.field-control option:is(:hover, :focus) {
+  background: var(--accent-soft);
+}
+
+.field-control option:checked {
+  font-weight: 500;
+}
+
+.field-control option::checkmark {
+  order: 1;
+  margin-left: auto;
+  color: var(--accent);
 }
 
 .field-options {
