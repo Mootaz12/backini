@@ -1,6 +1,8 @@
 import { ipcMain } from 'electron';
 import type {
   CreateDatabaseInput,
+  TestConnectionInput,
+  TestSavedConnectionRequest,
   UpdateDatabaseRequest,
 } from '@backup-manager/shared/api';
 import type { DaemonClient } from '@backup-manager/shared/client';
@@ -32,5 +34,15 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   );
   ipcMain.handle(BridgeChannel.DeleteDatabase, (_event, id: string) =>
     toResult(daemon.deleteDatabase(id)),
+  );
+  ipcMain.handle(
+    BridgeChannel.TestConnection,
+    (_event, body: TestConnectionInput) =>
+      toResult(daemon.testConnection(body)),
+  );
+  ipcMain.handle(
+    BridgeChannel.TestSavedConnection,
+    (_event, id: string, changes: TestSavedConnectionRequest) =>
+      toResult(daemon.testSavedConnection(id, changes)),
   );
 }

@@ -20,12 +20,14 @@ catalog:
   dayjs: ^1.11.23
   dotenv: ^18.0.10
   nestjs-zod: ^5.6.0
+  pg: ^8.23.1
   reflect-metadata: ^0.2.2
   rxjs: ^7.8.2
   typeorm: ^1.1.4
   typeorm-naming-strategies: ^4.1.0
   zod: ^4.6.7
   '@types/express': ^5.0.6
+  '@types/pg': ^8.23.1
 
 # Install scripts: only what needs a native binary.
 allowBuilds:

@@ -1,6 +1,9 @@
 import type {
+  ConnectionTestResponse,
   CreateDatabaseInput,
   DatabaseResponse,
+  TestConnectionInput,
+  TestSavedConnectionRequest,
   UpdateDatabaseRequest,
 } from '@backup-manager/shared/api';
 
@@ -19,4 +22,11 @@ export interface BackupManagerBridge {
     body: UpdateDatabaseRequest,
   ): Promise<BridgeResult<DatabaseResponse>>;
   deleteDatabase(id: string): Promise<BridgeResult<void>>;
+  testConnection(
+    body: TestConnectionInput,
+  ): Promise<BridgeResult<ConnectionTestResponse>>;
+  testSavedConnection(
+    id: string,
+    changes: TestSavedConnectionRequest,
+  ): Promise<BridgeResult<ConnectionTestResponse>>;
 }

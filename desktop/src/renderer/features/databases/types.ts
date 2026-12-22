@@ -1,4 +1,7 @@
-import type { DatabaseResponse } from '@backup-manager/shared/api';
+import type {
+  ConnectionTestResponse,
+  DatabaseResponse,
+} from '@backup-manager/shared/api';
 import type { DatabaseEngine, SslMode } from '@backup-manager/shared';
 
 export interface DatabaseFormValues {
@@ -16,6 +19,11 @@ export interface DatabaseFormValues {
 export interface DatabaseFormProps {
   /** The database to edit; absent to add one. */
   database?: DatabaseResponse;
+  onClose: () => void;
+}
+
+export interface ConnectionTestDialogProps {
+  result: ConnectionTestResponse;
   onClose: () => void;
 }
 

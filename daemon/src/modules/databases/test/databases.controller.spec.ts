@@ -41,6 +41,8 @@ describe('DatabasesController', () => {
     findAll: jest.fn<DatabasesService['findAll']>(),
     findById: jest.fn<DatabasesService['findById']>(),
     create: jest.fn<DatabasesService['create']>(),
+    testConnection: jest.fn<DatabasesService['testConnection']>(),
+    testSavedConnection: jest.fn<DatabasesService['testSavedConnection']>(),
   };
   let app: INestApplication;
   let daemon: DaemonClient;
@@ -105,6 +107,29 @@ describe('DatabasesController', () => {
     service.findById.mockRejectedValue(new DatabaseNotFoundException(ID));
     await expect(daemon.getDatabase(ID)).rejects.toMatchObject({
       code: 'E0101',
+    });
+  });
+
+  it('tests a connection that has no name yet', async () => {
+    const connection = {
+      host: 'localhost',
+      databaseName: 'shop',
+      username: 'postgres',
+    };
+    const result = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+    service.testConnection.mockResolvedValue(result);
+    service.testSavedConnection.mockResolvedValue(result);
+    await expect(daemon.testConnection(connection)).resolves.toEqual(result);
+    expect(service.testConnection).toHaveBeenCalledWith({
+      ...connection,
+      engine: DatabaseEngine.Postgres,
+      sslMode: SslMode.Prefer,
+    });
+    await expect(
+      daemon.testSavedConnection(ID, { port: 5433 }),
+    ).resolves.toEqual(result);
+    expect(service.testSavedConnection).toHaveBeenCalledWith(ID, {
+      port: 5433,
     });
   });
 

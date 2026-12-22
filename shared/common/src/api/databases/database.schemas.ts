@@ -59,9 +59,32 @@ export type CreateDatabaseRequest = z.infer<typeof CreateDatabaseRequestSchema>;
 /** What a client sends: fields with a default are optional. */
 export type CreateDatabaseInput = z.input<typeof CreateDatabaseRequestSchema>;
 
+/** Body of POST /databases/test-connection. */
+export const TestConnectionRequestSchema = CreateDatabaseRequestSchema.omit({
+  name: true,
+});
+export type TestConnectionRequest = z.infer<typeof TestConnectionRequestSchema>;
+export type TestConnectionInput = z.input<typeof TestConnectionRequestSchema>;
+
 /** Body of PATCH /databases/:id: any subset, without defaults. */
 export const UpdateDatabaseRequestSchema = DatabaseFieldsSchema.partial();
 export type UpdateDatabaseRequest = z.infer<typeof UpdateDatabaseRequestSchema>;
+
+/** Body of POST /databases/:id/test-connection: changes to try out. */
+export const TestSavedConnectionRequestSchema =
+  UpdateDatabaseRequestSchema.omit({ name: true });
+export type TestSavedConnectionRequest = z.infer<
+  typeof TestSavedConnectionRequestSchema
+>;
+
+/** Answer of both test-connection routes. */
+export const ConnectionTestResponseSchema = z.object({
+  serverVersion: z.string(),
+  durationMs: z.int(),
+});
+export type ConnectionTestResponse = z.infer<
+  typeof ConnectionTestResponseSchema
+>;
 
 /** A database as the daemon returns it; never its password. */
 export const DatabaseResponseSchema = DatabaseFieldsSchema.omit({

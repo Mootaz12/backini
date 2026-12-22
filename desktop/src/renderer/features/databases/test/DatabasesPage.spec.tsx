@@ -34,6 +34,8 @@ describe('DatabasesPage', () => {
     createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
     updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
     deleteDatabase: jest.fn<BackupManagerBridge['deleteDatabase']>(),
+    testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
+    testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
   };
 
   const formToClose = () =>
@@ -53,11 +55,24 @@ describe('DatabasesPage', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
     window.backupManager = bridge;
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop] });
     bridge.createDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
+    for (const call of [bridge.testConnection, bridge.testSavedConnection]) {
+      call.mockResolvedValue({
+        ok: true,
+        data: { serverVersion: 'PostgreSQL 17.12', durationMs: 42 },
+      });
+    }
   });
 
   afterEach(cleanup);
@@ -149,6 +164,47 @@ describe('DatabasesPage', () => {
         'id-1',
         expect.objectContaining({ password: null }),
       ),
+    );
+  });
+
+  it('tests a new connection once it is filled in, without a name', async () => {
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a database' }),
+    );
+    const button = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Test connection',
+    });
+    await user.type(screen.getByLabelText('Database'), 'blog');
+    expect(button.disabled).toBe(true);
+    await user.type(screen.getByLabelText('User'), 'admin');
+    await user.click(button);
+    await screen.findByRole('dialog', { name: 'Connection test' });
+    screen.getByText('Connected (42 ms)');
+    screen.getByText('PostgreSQL 17.12');
+    expect(bridge.testConnection).toHaveBeenCalledWith(
+      expect.objectContaining({ databaseName: 'blog', username: 'admin' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    screen.getByRole('form');
+    expect(bridge.createDatabase).not.toHaveBeenCalled();
+  });
+
+  it('shows why the test of a saved database failed', async () => {
+    bridge.testSavedConnection.mockResolvedValue({
+      ok: false,
+      message: 'This database does not exist on the server: shop',
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This database does not exist on the server: shop',
+    );
+    expect(bridge.testSavedConnection).toHaveBeenCalledWith(
+      'id-1',
+      expect.objectContaining({ port: 5432, password: undefined }),
     );
   });
 

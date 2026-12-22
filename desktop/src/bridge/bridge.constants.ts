@@ -3,4 +3,6 @@ export enum BridgeChannel {
   CreateDatabase = 'databases:create',
   UpdateDatabase = 'databases:update',
   DeleteDatabase = 'databases:delete',
+  TestConnection = 'databases:test',
+  TestSavedConnection = 'databases:test-saved',
 }

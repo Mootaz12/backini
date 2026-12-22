@@ -21,6 +21,19 @@ jobs:
     name: Test
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: shop
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 15
+    env:
+      TEST_POSTGRES_URL: postgres://postgres:secret@localhost:5432/shop
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

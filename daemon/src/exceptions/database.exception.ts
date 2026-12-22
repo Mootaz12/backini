@@ -1,5 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { ERRORS } from '@backup-manager/shared';
+import {
+  ERRORS,
+  type ErrorCode,
+  type ErrorEntry,
+} from '@backup-manager/shared';
 import { ServiceException } from '@backup-manager/nest-shared';
 
 export class DatabaseNotFoundException extends ServiceException {
@@ -11,5 +15,12 @@ export class DatabaseNotFoundException extends ServiceException {
 export class DatabaseNameTakenException extends ServiceException {
   constructor(name: string) {
     super(ERRORS.Database.NAME_TAKEN, HttpStatus.CONFLICT, name);
+  }
+}
+
+/** The daemon could not log in to a database to back up. */
+export class DatabaseConnectionException extends ServiceException {
+  constructor(error: ErrorEntry<ErrorCode>, detail: string) {
+    super(error, HttpStatus.UNPROCESSABLE_ENTITY, detail);
   }
 }

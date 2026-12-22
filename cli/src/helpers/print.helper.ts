@@ -1,4 +1,12 @@
-import type { DatabaseResponse } from '@backup-manager/shared/api';
+import type {
+  ConnectionTestResponse,
+  DatabaseResponse,
+} from '@backup-manager/shared/api';
+
+export function printConnectionTest(result: ConnectionTestResponse): void {
+  console.log(`Connected (${result.durationMs} ms)`);
+  console.log(`Server: ${result.serverVersion}`);
+}
 
 export function printDatabases(databases: DatabaseResponse[]): void {
   if (!databases.length) {

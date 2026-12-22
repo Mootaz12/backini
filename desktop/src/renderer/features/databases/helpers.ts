@@ -46,6 +46,12 @@ export const toRequest = ({
 export const connectionOf = (database: DatabaseResponse): string =>
   `${database.username}@${database.host}:${database.port}/${database.databaseName}`;
 
+/** Everything a connection needs is filled in. */
+export const canTest = (values: DatabaseFormValues): boolean =>
+  Boolean(
+    values.host.trim() && values.port && values.databaseName && values.username,
+  );
+
 /** Switches engine; the port follows unless it was changed by hand. */
 export function withEngine(
   values: DatabaseFormValues,
