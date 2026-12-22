@@ -32,7 +32,7 @@ const entry = Object.assign(new DatabaseEntry(), {
   port: 5432,
   databaseName: 'shop',
   username: 'postgres',
-  password: 'secret',
+  password: 'encrypted-secret',
   sslMode: SslMode.Prefer,
 });
 

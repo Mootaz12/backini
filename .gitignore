@@ -5,6 +5,7 @@ node_modules/
 .env.*
 !.env.example
 *.sqlite*
+*.key
 *.tsbuildinfo
 .idea
 .vscode/*

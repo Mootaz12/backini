@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { DatabaseEngine, SslMode } from '@backup-manager/shared';
-import { InitialSchema1797930453589 } from '@database/migrations/1797930453589-InitialSchema';
-import { AddDatabaseEngine1797932865325 } from '@database/migrations/1797932865325-AddDatabaseEngine';
+import { AppDataSource } from '@daemon-config';
 import {
   DatabaseNameTakenException,
   DatabaseNotFoundException,
@@ -11,6 +10,7 @@ import {
 import { DatabaseDto } from '@databases/dto/database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
 import { DatabasesService } from '@databases/services/databases.service';
+import type { SecretsService } from '@secrets';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -25,6 +25,10 @@ const request = (name: string, password?: string) => ({
   sslMode: SslMode.Prefer,
 });
 
+const secrets: Pick<SecretsService, 'encrypt'> = {
+  encrypt: (plain) => `encrypted(${plain})`,
+};
+
 describe('DatabasesService', () => {
   let dataSource: DataSource;
   let service: DatabasesService;
@@ -38,11 +42,14 @@ describe('DatabasesService', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [DatabaseEntry],
-      migrations: [InitialSchema1797930453589, AddDatabaseEngine1797932865325],
+      migrations: AppDataSource.options.migrations,
       migrationsRun: true,
       namingStrategy: new SnakeNamingStrategy(),
     }).initialize();
-    service = new DatabasesService(dataSource.getRepository(DatabaseEntry));
+    service = new DatabasesService(
+      dataSource.getRepository(DatabaseEntry),
+      secrets as SecretsService,
+    );
   });
 
   afterEach(() => dataSource.destroy());
@@ -52,9 +59,9 @@ describe('DatabasesService', () => {
     expect(upQueries).toEqual([]);
   });
 
-  it('stores a database with its password', async () => {
+  it('stores the password encrypted', async () => {
     const { id } = await service.create(request('Shop', ' p@ss '));
-    await expect(passwordOf(id)).resolves.toBe(' p@ss ');
+    await expect(passwordOf(id)).resolves.toBe('encrypted( p@ss )');
   });
 
   it("uses the engine's port when none is given", async () => {
@@ -109,7 +116,7 @@ describe('DatabasesService', () => {
       name: 'Shop',
       port: 5433,
     });
-    await expect(passwordOf(id)).resolves.toBe('secret');
+    await expect(passwordOf(id)).resolves.toBe('encrypted(secret)');
   });
 
   it('refreshes updatedAt on update', async () => {

@@ -12,12 +12,14 @@ import type { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import type { DatabaseDto } from '@databases/dto/database.dto';
 import type { UpdateDatabaseDto } from '@databases/dto/update-database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
+import { SecretsService } from '@secrets';
 
 @Injectable()
 export class DatabasesService {
   constructor(
     @InjectRepository(DatabaseEntry)
     private readonly repo: Repository<DatabaseEntry>,
+    private readonly secrets: SecretsService,
   ) {}
 
   /** Newest first. */
@@ -33,26 +35,38 @@ export class DatabasesService {
     return (await this.findEntry(id)).toDto();
   }
 
-  async create(dto: CreateDatabaseDto): Promise<DatabaseDto> {
+  async create({
+    password,
+    ...fields
+  }: CreateDatabaseDto): Promise<DatabaseDto> {
     const entry = this.repo.create({
-      ...dto,
-      port: dto.port ?? DATABASE_ENGINES[dto.engine].defaultPort,
-      password: dto.password || null,
+      ...fields,
+      port: fields.port ?? DATABASE_ENGINES[fields.engine].defaultPort,
+      password: this.encryptPassword(password),
     });
     return (await this.saveUnique(entry)).toDto();
   }
 
-  async update(id: string, dto: UpdateDatabaseDto): Promise<DatabaseDto> {
+  async update(
+    id: string,
+    { password, ...fields }: UpdateDatabaseDto,
+  ): Promise<DatabaseDto> {
     const entry = await this.findEntry(id);
-    const { password = entry.password, ...fields } = dto;
     this.repo.merge(entry, fields);
-    entry.password = password || null;
+    if (password !== undefined) {
+      entry.password = this.encryptPassword(password);
+    }
     return (await this.saveUnique(entry)).toDto();
   }
 
   async remove(id: string): Promise<void> {
     const { affected } = await this.repo.delete({ id });
     if (!affected) throw new DatabaseNotFoundException(id);
+  }
+
+  /** An empty password means none. */
+  private encryptPassword(password?: string | null): string | null {
+    return password ? this.secrets.encrypt(password) : null;
   }
 
   private async findEntry(id: string): Promise<DatabaseEntry> {

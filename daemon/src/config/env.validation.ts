@@ -1,6 +1,7 @@
 import {
   IsBooleanString,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -12,6 +13,7 @@ class DaemonEnvironment {
   @IsOptional() @IsInt() @Min(1) @Max(65535) PORT?: number;
   @IsOptional() @IsString() DB_PATH?: string;
   @IsOptional() @IsBooleanString() DB_LOGGING?: string;
+  @IsOptional() @IsString() @IsNotEmpty() SECRET_KEY_PATH?: string;
 }
 
 export const validateEnv = createEnvValidator(DaemonEnvironment);

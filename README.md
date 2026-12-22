@@ -44,4 +44,9 @@ pnpm test
 
 Jest runs the daemon, CLI and shared tests in Node, and the desktop screens in jsdom with a fake daemon.
 
-Passwords are stored in plain text in the SQLite file and never returned by the API.
+## Passwords
+
+Stored passwords are encrypted (AES-256-GCM) and never returned by the API. The key is `daemon/secret.key`, or the path in `SECRET_KEY_PATH`; the daemon creates it, readable only by you.
+
+- Without the key, stored passwords can't be recovered. Back it up, apart from the SQLite file.
+- Anyone who has both files can read the passwords.
