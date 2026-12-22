@@ -44,6 +44,8 @@ pnpm test
 
 Jest runs the daemon, CLI and shared tests in Node, and the desktop screens in jsdom with a fake daemon.
 
+GitHub Actions type-checks, tests and builds the three apps on every pull request and on `main` (`.github/workflows/ci.yml`).
+
 ## Passwords
 
 Stored passwords are encrypted (AES-256-GCM) and never returned by the API. The key is `daemon/secret.key`, or the path in `SECRET_KEY_PATH`; the daemon creates it, readable only by you.
