@@ -1,0 +1,23 @@
+{
+  "name": "@backup-manager/shared",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Schemas, constants and error codes shared by the daemon and its clients",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3"
+  }
+}

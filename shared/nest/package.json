@@ -1,0 +1,36 @@
+{
+  "name": "@backup-manager/nest-shared",
+  "version": "0.0.1",
+  "private": true,
+  "description": "NestJS helpers (TS source, bundled into each app)",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "lint": "eslint \"src/**/*.ts\" --fix"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/swagger": "catalog:",
+    "class-transformer": "catalog:",
+    "class-validator": "catalog:",
+    "dayjs": "catalog:",
+    "nestjs-zod": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/common": "catalog:",
+    "@nestjs/swagger": "catalog:",
+    "@types/express": "catalog:",
+    "@backup-manager/shared": "workspace:*",
+    "class-transformer": "catalog:",
+    "class-validator": "catalog:",
+    "dayjs": "catalog:",
+    "nestjs-zod": "catalog:",
+    "typescript": "~6.0.3",
+    "zod": "catalog:"
+  }
+}

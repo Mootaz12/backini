@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { DaemonClient } from '../client';
+
+const respond = (status: number, body?: unknown) =>
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+    }),
+  );
+
+describe('DaemonClient', () => {
+  const daemon = new DaemonClient('http://daemon/api/');
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('sends the body as JSON', async () => {
+    const fetchMock = respond(200, { id: '1' });
+    await expect(daemon.updateDatabase('1', { port: 5433 })).resolves.toEqual({
+      id: '1',
+    });
+    expect(fetchMock).toHaveBeenCalledWith('http://daemon/api/databases/1', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"port":5433}',
+    });
+  });
+
+  it('escapes the id in the URL', async () => {
+    const fetchMock = respond(200, {});
+    await daemon.getDatabase('../x');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'http://daemon/api/databases/..%2Fx',
+    );
+  });
+
+  it('accepts an empty 204 answer', async () => {
+    respond(204);
+    await expect(daemon.deleteDatabase('1')).resolves.toBeUndefined();
+  });
+
+  it('throws the daemon message and code', async () => {
+    respond(409, { message: 'Name taken', ErrorCode: 'E0102' });
+    await expect(daemon.listDatabases()).rejects.toMatchObject({
+      message: 'Name taken',
+      code: 'E0102',
+    });
+  });
+
+  it('puts each validation message on its own line', async () => {
+    respond(400, { message: ['name: too short', 'port: too big'] });
+    await expect(daemon.listDatabases()).rejects.toThrow(
+      'name: too short\nport: too big',
+    );
+  });
+
+  it('falls back to the status when the error is not JSON', async () => {
+    respond(502);
+    await expect(daemon.listDatabases()).rejects.toThrow('HTTP 502');
+  });
+
+  it('says when the daemon cannot be reached', async () => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('failed'));
+    await expect(daemon.listDatabases()).rejects.toThrow(
+      'Cannot reach the daemon at http://daemon/api. Is it running?',
+    );
+  });
+});

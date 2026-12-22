@@ -1,0 +1,54 @@
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  border: 0;
+}
+
+.field > label,
+.field > legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+.field-control {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid light-dark(#8b99a8, #5d6f82);
+  border-radius: 7px;
+  background: var(--ground);
+  color: inherit;
+  font: inherit;
+}
+
+.field-control::placeholder {
+  color: var(--muted);
+}
+
+.field-control:disabled {
+  opacity: 0.5;
+}
+
+.field-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.field > .field-option,
+.field-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400;
+}
+
+.field-option input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 13px;
+}

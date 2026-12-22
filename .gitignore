@@ -1,0 +1,12 @@
+dist/
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.tsbuildinfo
+.idea
+.vscode/*
+.remember
+.pnpm-store

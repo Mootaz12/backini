@@ -1,0 +1,47 @@
+.button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button[data-variant='primary'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button[data-variant='primary']:hover {
+  border-color: var(--ink);
+}
+
+.button[data-variant='danger'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button[data-variant='quiet'] {
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.button[data-variant='quiet']:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}

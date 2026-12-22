@@ -1,0 +1,41 @@
+import { Column, Entity, Index } from 'typeorm';
+import { UseDto } from '@backup-manager/nest-shared';
+import {
+  DatabaseEngine,
+  DEFAULT_DATABASE_ENGINE,
+  SslMode,
+} from '@backup-manager/shared';
+import { BaseEntity } from '@database';
+import { DATABASE_NAME_INDEX } from '@databases/constants/databases.constants';
+import { DatabaseDto } from '@databases/dto/database.dto';
+
+/** A database to back up, and how to connect to it. */
+@Entity('databases')
+@Index(DATABASE_NAME_INDEX, ['name'], { unique: true })
+@UseDto(DatabaseDto)
+export class DatabaseEntry extends BaseEntity<DatabaseDto> {
+  @Column({ type: 'varchar' })
+  name: string;
+
+  @Column({ type: 'varchar', default: DEFAULT_DATABASE_ENGINE })
+  engine: DatabaseEngine;
+
+  @Column({ type: 'varchar' })
+  host: string;
+
+  @Column({ type: 'integer' })
+  port: number;
+
+  @Column({ type: 'varchar' })
+  databaseName: string;
+
+  @Column({ type: 'varchar' })
+  username: string;
+
+  /** Never returned by the API. */
+  @Column({ type: 'varchar', nullable: true })
+  password: string | null;
+
+  @Column({ type: 'varchar' })
+  sslMode: SslMode;
+}

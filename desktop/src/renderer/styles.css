@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f2f5f8, #10161d);
+  --surface: light-dark(#ffffff, #18212b);
+  --ink: light-dark(#17222e, #e6edf4);
+  --muted: light-dark(#556373, #9aa9b9);
+  --line: light-dark(#d6dee6, #2b3744);
+  --accent: light-dark(#2b6190, #8abce6);
+  --on-accent: light-dark(#ffffff, #0d1a26);
+  --accent-soft: light-dark(#e3edf6, #1f3042);
+  --good: light-dark(#24784f, #6fcb9b);
+  --danger: light-dark(#ae2f28, #ff9d94);
+  --mono: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Sans Variable', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

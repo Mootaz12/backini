@@ -1,0 +1,23 @@
+{
+  "name": "@backup-manager/cli",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Command line client of the daemon",
+  "bin": {
+    "backup-manager": "dist/main.js"
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "start": "node esbuild.mjs && node dist/main.js",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "lint": "eslint \"src/**/*.ts\" --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inquirer/password": "^7.0.2",
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@backup-manager/shared": "workspace:*"
+  }
+}

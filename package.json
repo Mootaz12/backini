@@ -1,0 +1,44 @@
+{
+  "name": "backup-manager",
+  "version": "0.0.1",
+  "description": "backup-manager: daemon, desktop app and CLI to back up PostgreSQL databases (pnpm workspace)",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "daemon": "pnpm --filter @backup-manager/daemon start:dev",
+    "desktop": "pnpm --filter @backup-manager/desktop start",
+    "cli": "pnpm --silent --filter @backup-manager/cli start",
+    "format": "pnpm -r --if-present format",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/globals": "^30.5.2",
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.17",
+    "@rspack/core": "^2.3.7",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.1",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "prettier": "^3.10.3",
+    "source-map-support": "^0.5.21",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "tsconfig-paths-webpack-plugin": "^4.2.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "webpack-node-externals": "^3.0.0"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=26.15.1"
+  }
+}

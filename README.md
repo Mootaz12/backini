@@ -1,0 +1,47 @@
+# backup-manager
+
+Backs up databases on a schedule (PostgreSQL for now). For now it only registers the databases.
+
+| Part | Folder | Role |
+|---|---|---|
+| Daemon | `daemon/` | NestJS API, the only one that opens the SQLite file |
+| CLI | `cli/` | Command line client of the daemon |
+| Desktop app | `desktop/` | Electron client of the daemon |
+| Shared | `shared/` | Schemas, error codes, HTTP client, NestJS helpers |
+
+## Run
+
+Needs Node 26 (`nvm use`) and pnpm 12.
+
+```bash
+pnpm install
+cp daemon/.env.example daemon/.env
+pnpm --filter @backup-manager/daemon migration:run
+
+pnpm daemon                 # API on http://127.0.0.1:4310/api, Swagger at /api/docs
+pnpm desktop                # in another terminal
+pnpm cli databases --help
+```
+
+`DAEMON_URL` points the CLI and desktop app at another address (default `http://127.0.0.1:4310/api`).
+
+```bash
+pnpm cli databases add --name Shop --host localhost --database shop --user postgres --password
+pnpm cli databases list
+pnpm cli databases update <id> --port 5433
+pnpm cli databases remove <id>
+```
+
+## Add an engine
+
+Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port.
+
+## Test
+
+```bash
+pnpm test
+```
+
+Jest runs the daemon, CLI and shared tests in Node, and the desktop screens in jsdom with a fake daemon.
+
+Passwords are stored in plain text in the SQLite file and never returned by the API.

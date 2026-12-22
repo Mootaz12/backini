@@ -1,0 +1,55 @@
+import {
+  DATABASE_ENGINES,
+  DatabaseEngine,
+  DEFAULT_DATABASE_ENGINE,
+  SslMode,
+} from '@backup-manager/shared';
+import type { FieldOption } from '@/components';
+import type { DatabaseFormValues, SslModeText } from './types';
+
+export const DATABASES_QUERY_KEY = ['databases'];
+
+/** Picks up changes made from the CLI, and a daemon that comes back. */
+export const DATABASES_REFRESH_MS = 5000;
+
+export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
+  [SslMode.Disable]: {
+    label: 'Off',
+    summary: 'No SSL',
+    hint: 'Never encrypted. Fine for a database on this machine.',
+  },
+  [SslMode.Prefer]: {
+    label: 'If available',
+    summary: 'SSL if available',
+    hint: 'Encrypted when the server supports it.',
+  },
+  [SslMode.Require]: {
+    label: 'Required',
+    summary: 'SSL required',
+    hint: 'Connects only if encrypted. Best for remote servers.',
+  },
+};
+
+export const ENGINE_OPTIONS: FieldOption<DatabaseEngine>[] = Object.values(
+  DatabaseEngine,
+).map((value) => ({ value, label: DATABASE_ENGINES[value].label }));
+
+export const SSL_MODE_OPTIONS: FieldOption<SslMode>[] = Object.values(
+  SslMode,
+).map((value) => ({
+  value,
+  label: SSL_MODE_TEXTS[value].label,
+  hint: SSL_MODE_TEXTS[value].hint,
+}));
+
+export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
+  name: '',
+  engine: DEFAULT_DATABASE_ENGINE,
+  host: 'localhost',
+  port: String(DATABASE_ENGINES[DEFAULT_DATABASE_ENGINE].defaultPort),
+  databaseName: '',
+  username: '',
+  password: '',
+  clearPassword: false,
+  sslMode: SslMode.Prefer,
+};

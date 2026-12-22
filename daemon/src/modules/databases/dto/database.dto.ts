@@ -1,0 +1,43 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { AbstractDto } from '@backup-manager/nest-shared';
+import { DatabaseEngine, SslMode } from '@backup-manager/shared';
+import type { DatabaseEntry } from '@databases/entities/database-entry.entity';
+
+/** A database as the API returns it; never its password. */
+export class DatabaseDto extends AbstractDto {
+  @ApiProperty({ example: 'Shop production' })
+  name: string;
+
+  @ApiProperty({ enum: DatabaseEngine })
+  engine: DatabaseEngine;
+
+  @ApiProperty({ example: 'localhost' })
+  host: string;
+
+  @ApiProperty({ example: 5432 })
+  port: number;
+
+  @ApiProperty({ example: 'shop' })
+  databaseName: string;
+
+  @ApiProperty({ example: 'postgres' })
+  username: string;
+
+  @ApiProperty({ description: 'A password is stored.' })
+  hasPassword: boolean;
+
+  @ApiProperty({ enum: SslMode })
+  sslMode: SslMode;
+
+  constructor(entry: DatabaseEntry) {
+    super(entry);
+    this.name = entry.name;
+    this.engine = entry.engine;
+    this.host = entry.host;
+    this.port = entry.port;
+    this.databaseName = entry.databaseName;
+    this.username = entry.username;
+    this.hasPassword = Boolean(entry.password);
+    this.sslMode = entry.sslMode;
+  }
+}

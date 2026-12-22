@@ -1,0 +1,106 @@
+import { useId } from 'react';
+import { FieldType, type FieldProps } from './types';
+import './field.css';
+
+/** Every form input: text, number, password, select, radio or checkbox. */
+export function Field<T extends string>(props: FieldProps<T>) {
+  const id = useId();
+  const { label, disabled } = props;
+  const chosen =
+    'options' in props
+      ? props.options.find(({ value }) => value === props.value)
+      : undefined;
+  const hint = props.hint ?? chosen?.hint;
+  const hintId = hint && `${id}-hint`;
+  const hintText = hint && (
+    <p id={hintId} className="field-hint">
+      {hint}
+    </p>
+  );
+
+  switch (props.type) {
+    case FieldType.Radio:
+      return (
+        <fieldset
+          className="field"
+          disabled={disabled}
+          aria-describedby={hintId}
+        >
+          <legend>{label}</legend>
+          <div className="field-options">
+            {props.options.map((option) => (
+              <label key={option.value} className="field-option">
+                <input
+                  type="radio"
+                  name={id}
+                  checked={option.value === props.value}
+                  onChange={() => props.onChange(option.value)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+          {hintText}
+        </fieldset>
+      );
+    case FieldType.Checkbox:
+      return (
+        <div className="field">
+          <label className="field-option">
+            <input
+              type="checkbox"
+              checked={props.value}
+              disabled={disabled}
+              aria-describedby={hintId}
+              onChange={(e) => props.onChange(e.target.checked)}
+            />
+            {label}
+          </label>
+          {hintText}
+        </div>
+      );
+    case FieldType.Select:
+      return (
+        <div className="field">
+          <label htmlFor={id}>{label}</label>
+          <select
+            id={id}
+            className="field-control"
+            value={props.value}
+            disabled={disabled}
+            aria-describedby={hintId}
+            onChange={(e) => props.onChange(e.target.value as T)}
+          >
+            {props.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {hintText}
+        </div>
+      );
+    default:
+      return (
+        <div className="field">
+          <label htmlFor={id}>{label}</label>
+          <input
+            id={id}
+            className="field-control"
+            type={props.type}
+            value={props.value}
+            required={props.required}
+            disabled={disabled}
+            autoFocus={props.autoFocus}
+            placeholder={props.placeholder}
+            maxLength={props.maxLength}
+            min={props.min}
+            max={props.max}
+            aria-describedby={hintId}
+            onChange={(e) => props.onChange(e.target.value)}
+          />
+          {hintText}
+        </div>
+      );
+  }
+}

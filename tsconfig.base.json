@@ -1,0 +1,66 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "paths": {
+      "@backup-manager/nest-shared": [
+        "./shared/nest/src"
+      ],
+      "@backup-manager/shared": [
+        "./shared/common/src"
+      ],
+      "@backup-manager/shared/*": [
+        "./shared/common/src/*"
+      ],
+      "@daemon-config": [
+        "./daemon/src/config"
+      ],
+      "@daemon-config/*": [
+        "./daemon/src/config/*"
+      ],
+      "@database": [
+        "./daemon/src/database"
+      ],
+      "@database/*": [
+        "./daemon/src/database/*"
+      ],
+      "@daemon-exceptions": [
+        "./daemon/src/exceptions"
+      ],
+      "@daemon-exceptions/*": [
+        "./daemon/src/exceptions/*"
+      ],
+      "@databases": [
+        "./daemon/src/modules/databases"
+      ],
+      "@databases/*": [
+        "./daemon/src/modules/databases/*"
+      ]
+    },
+    "incremental": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": [
+      "node"
+    ],
+    "rootDir": ".",
+    "strict": true,
+    "strictPropertyInitialization": false
+  },
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}
