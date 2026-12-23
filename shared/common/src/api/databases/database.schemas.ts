@@ -3,10 +3,10 @@ import {
   DATABASE_HOST_MAX_LENGTH,
   DATABASE_NAME_MAX_LENGTH,
   DATABASE_PASSWORD_MAX_LENGTH,
+  DEFAULT_DATABASE_ENGINE,
   POSTGRES_IDENTIFIER_MAX_LENGTH,
 } from '../../databases/database.constants';
 import { DatabaseEngine } from '../../databases/database-engine.enum';
-import { DEFAULT_DATABASE_ENGINE } from '../../databases/database-engines.constants';
 import { SslMode } from '../../databases/ssl-mode.enum';
 
 const DatabaseFieldsSchema = z.object({

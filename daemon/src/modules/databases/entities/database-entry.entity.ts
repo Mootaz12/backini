@@ -5,8 +5,7 @@ import {
   DEFAULT_DATABASE_ENGINE,
   SslMode,
 } from '@backup-manager/shared';
-import { BaseEntity } from '@database';
-import { DATABASE_NAME_INDEX } from '@databases/constants/databases.constants';
+import { BaseEntity, DATABASE_NAME_INDEX } from '@database';
 import { DatabaseDto } from '@databases/dto/database.dto';
 
 /** A database to back up, and how to connect to it. */

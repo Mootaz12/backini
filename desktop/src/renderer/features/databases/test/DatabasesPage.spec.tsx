@@ -251,11 +251,11 @@ describe('DatabasesPage', () => {
   it('shows why loading failed and retries', async () => {
     bridge.listDatabases.mockResolvedValueOnce({
       ok: false,
-      message: 'Cannot reach the daemon',
+      message: 'The daemon is not reachable',
     });
     const user = open();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Cannot reach the daemon',
+      'The daemon is not reachable',
     );
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText('Shop');
@@ -511,7 +511,7 @@ describe('DatabasesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
     bridge.listDatabases.mockResolvedValue({
       ok: false,
-      message: 'Cannot reach the daemon',
+      message: 'The daemon is not reachable',
     });
     send(DaemonEvent.Databases);
     await screen.findByRole('alert');

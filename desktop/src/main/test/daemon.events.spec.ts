@@ -7,7 +7,7 @@ import {
   jest,
 } from '@jest/globals';
 import { EventSource } from 'eventsource';
-import { DaemonEvent } from '@backup-manager/shared';
+import { DaemonEvent, HEALTH_CHECK_INTERVAL_MS } from '@backup-manager/shared';
 import { watchDaemon } from '../daemon.events';
 
 jest.mock('eventsource', () => ({ EventSource: jest.fn() }));
@@ -24,7 +24,11 @@ describe('watchDaemon', () => {
     onEvent.mockReset();
     jest.mocked(EventSource).mockReset();
     jest.mocked(EventSource).mockImplementation(() => {
-      source = { CLOSED, readyState: 0 } as unknown as typeof source;
+      source = {
+        CLOSED,
+        readyState: 0,
+        close: jest.fn(),
+      } as unknown as typeof source;
       return source;
     });
     watchDaemon('http://daemon/events', onEvent);
@@ -55,11 +59,29 @@ describe('watchDaemon', () => {
 
   it('connects again when refused', () => {
     fail();
-    jest.runAllTimers();
+    jest.advanceTimersByTime(3000);
     expect(EventSource).toHaveBeenCalledTimes(1);
     source.readyState = CLOSED;
     fail();
-    jest.runAllTimers();
+    jest.advanceTimersByTime(3000);
     expect(EventSource).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts a long silence as the daemon being gone', () => {
+    open();
+    for (let round = 0; round < 5; round++) {
+      jest.advanceTimersByTime(HEALTH_CHECK_INTERVAL_MS);
+      source.onmessage?.({ data: 'health-checks' } as MessageEvent);
+    }
+    expect(EventSource).toHaveBeenCalledTimes(1);
+    onEvent.mockReset();
+    const silent = source;
+    jest.advanceTimersByTime(3 * HEALTH_CHECK_INTERVAL_MS);
+    expect(silent.close).toHaveBeenCalled();
+    expect(onEvent.mock.calls).toEqual(EVERYTHING);
+    expect(EventSource).toHaveBeenCalledTimes(2);
+    onEvent.mockReset();
+    open();
+    expect(onEvent.mock.calls).toEqual(EVERYTHING);
   });
 });

@@ -10,6 +10,10 @@ import type {
   UpdateDatabaseRequest,
 } from '../api';
 import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
+import {
+  DAEMON_READ_TIMEOUT_MS,
+  DAEMON_WRITE_TIMEOUT_MS,
+} from '../timing/timing.constants';
 import { DaemonError } from './daemon.error';
 
 interface ErrorBody {
@@ -117,11 +121,13 @@ export class DaemonClient {
         method,
         headers: body && { 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
+        // A frozen daemon counts as not reachable.
+        signal: AbortSignal.timeout(
+          method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS,
+        ),
       });
     } catch {
-      throw new DaemonError(
-        `Cannot reach the daemon at ${this.baseUrl}. Is it running?`,
-      );
+      throw new DaemonError(`The daemon is not reachable at ${this.baseUrl}`);
     }
   }
 }

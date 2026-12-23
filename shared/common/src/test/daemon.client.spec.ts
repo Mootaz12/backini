@@ -24,6 +24,7 @@ describe('DaemonClient', () => {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: '{"port":5433}',
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -89,7 +90,17 @@ describe('DaemonClient', () => {
   it('says when the daemon cannot be reached', async () => {
     jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('failed'));
     await expect(daemon.listDatabases()).rejects.toThrow(
-      'Cannot reach the daemon at http://daemon/api. Is it running?',
+      'The daemon is not reachable at http://daemon/api',
     );
+  });
+
+  it('gives up on a frozen daemon, later when it is saving', async () => {
+    const timeout = jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => AbortSignal.abort());
+    const unreachable = 'The daemon is not reachable';
+    await expect(daemon.listDatabases()).rejects.toThrow(unreachable);
+    await expect(daemon.updateDatabase('1', {})).rejects.toThrow(unreachable);
+    expect(timeout.mock.calls).toEqual([[5000], [30_000]]);
   });
 });

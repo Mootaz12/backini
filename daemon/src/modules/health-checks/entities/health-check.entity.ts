@@ -1,8 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { UseDto } from '@backup-manager/nest-shared';
-import { BaseEntity } from '@database';
+import { BaseEntity, HEALTH_CHECK_DATABASE_INDEX } from '@database';
 import { DatabaseEntry } from '@databases';
-import { HEALTH_CHECK_DATABASE_INDEX } from '@health-checks/constants/health-checks.constants';
 import { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 
 /** Whether the daemon could log in to a database, at `createdAt`. */
