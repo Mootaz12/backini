@@ -4,8 +4,14 @@ import { Button } from './Button';
 import { ButtonVariant, type DialogProps } from './types';
 import './dialog.css';
 
-/** A popup over the page; OK and Escape close it. */
-export function Dialog({ title, onClose, children }: DialogProps) {
+/** A popup over the page; Escape closes it. */
+export function Dialog({
+  title,
+  onClose,
+  isBusy,
+  children,
+  actions,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -22,13 +28,18 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       ref={ref}
       className="dialog"
       aria-labelledby={titleId}
+      closedby={isBusy ? 'none' : 'closerequest'}
       onCancel={onClose}
     >
       <h2 id={titleId}>{title}</h2>
       {children}
-      <Button variant={ButtonVariant.Primary} onClick={onClose}>
-        OK
-      </Button>
+      <div className="dialog-actions">
+        {actions ?? (
+          <Button variant={ButtonVariant.Primary} onClick={onClose}>
+            OK
+          </Button>
+        )}
+      </div>
     </dialog>,
     document.body,
   );

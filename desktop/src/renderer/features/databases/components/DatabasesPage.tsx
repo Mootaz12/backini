@@ -9,7 +9,11 @@ import { DatabasesList } from './DatabasesList';
 import { LoadError } from './LoadError';
 import '../databases.css';
 
-export function DatabasesPage({ onShowHealth }: DatabasesPageProps) {
+export function DatabasesPage({
+  onShowTags,
+  onShowHealth,
+  onShowBackups,
+}: DatabasesPageProps) {
   const { data: databases, error, isPending, refetch } = useDatabases();
   const [isAdding, setIsAdding] = useState(false);
   const [editedId, setEditedId] = useState<string>();
@@ -46,7 +50,10 @@ export function DatabasesPage({ onShowHealth }: DatabasesPageProps) {
             <h1>Databases</h1>
             <DaemonStatus isPending={isPending} isReachable={!error} />
           </div>
-          {Boolean(databases?.length) && addButton}
+          <div className="databases-actions">
+            <Button onClick={onShowTags}>Tags</Button>
+            {Boolean(databases?.length) && addButton}
+          </div>
         </header>
         {error && (
           <LoadError message={error.message} onRetry={() => void refetch()} />
@@ -64,6 +71,7 @@ export function DatabasesPage({ onShowHealth }: DatabasesPageProps) {
             editedId={edited?.id}
             isSaving={isSaving}
             onShowHealth={onShowHealth}
+            onShowBackups={onShowBackups}
             onEdit={openForm}
           />
         )}
@@ -73,6 +81,7 @@ export function DatabasesPage({ onShowHealth }: DatabasesPageProps) {
           <DatabaseForm
             key={edited?.id ?? 'new'}
             database={edited}
+            onShowTags={onShowTags}
             onClose={closeForm}
           />
         </aside>

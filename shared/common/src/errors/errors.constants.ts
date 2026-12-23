@@ -77,8 +77,78 @@ const DATABASE = {
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Database>;
 
-export const ERRORS = { General: GENERAL, Database: DATABASE } as const;
+const BACKUP = {
+  RUNNING: {
+    code: 'E0201',
+    langs: {
+      fr: 'Une sauvegarde de cette base de données est en cours.',
+      en: 'A backup of this database is running',
+    },
+  },
+  TOOL_MISSING: {
+    code: 'E0202',
+    langs: {
+      fr: "L'outil de sauvegarde n'est pas installé sur cet ordinateur.",
+      en: 'The backup tool is not installed on this computer',
+    },
+  },
+  TOOL_TOO_OLD: {
+    code: 'E0203',
+    langs: {
+      fr: "L'outil de sauvegarde est plus ancien que le serveur : mettez-le à jour.",
+      en: 'The backup tool is older than the server: update it',
+    },
+  },
+  TOOL_FAILED: {
+    code: 'E0204',
+    langs: {
+      fr: 'La sauvegarde a échoué.',
+      en: 'The backup failed',
+    },
+  },
+  INTERRUPTED: {
+    code: 'E0205',
+    langs: {
+      fr: "Le démon s'est arrêté pendant la sauvegarde.",
+      en: 'The daemon stopped during the backup',
+    },
+  },
+  STALLED: {
+    code: 'E0206',
+    langs: {
+      fr: 'La sauvegarde a été arrêtée : le serveur ne répond plus.',
+      en: 'The backup was stopped: the server sent nothing for',
+    },
+  },
+} as const satisfies DomainErrors<ErrorCodesPrefix.Backup>;
 
-type CodesOf<T> = T extends Record<string, { code: infer C }> ? C : never;
+const TAG = {
+  NOT_FOUND: {
+    code: 'E0301',
+    langs: {
+      fr: 'Étiquette introuvable : elle a peut-être été supprimée.',
+      en: 'Tag not found',
+    },
+  },
+  NAME_TAKEN: {
+    code: 'E0302',
+    langs: {
+      fr: 'Une étiquette porte déjà ce nom.',
+      en: 'A tag already has this name',
+    },
+  },
+  IN_USE: {
+    code: 'E0303',
+    langs: {
+      fr: 'Des bases de données utilisent encore cette étiquette.',
+      en: 'This tag is still used by',
+    },
+  },
+} as const satisfies DomainErrors<ErrorCodesPrefix.Tag>;
 
-export type ErrorCode = CodesOf<(typeof ERRORS)[keyof typeof ERRORS]>;
+export const ERRORS = {
+  General: GENERAL,
+  Database: DATABASE,
+  Backup: BACKUP,
+  Tag: TAG,
+} as const;

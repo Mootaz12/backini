@@ -1,0 +1,20 @@
+import { HttpStatus } from '@nestjs/common';
+import {
+  ERRORS,
+  type ErrorCode,
+  type ErrorEntry,
+} from '@backup-manager/shared';
+import { ServiceException } from '@backup-manager/nest-shared';
+
+export class BackupRunningException extends ServiceException {
+  constructor(databaseName: string) {
+    super(ERRORS.Backup.RUNNING, HttpStatus.CONFLICT, databaseName);
+  }
+}
+
+/** The database's own tool could not back it up. */
+export class BackupFailedException extends ServiceException {
+  constructor(error: ErrorEntry<ErrorCode>, detail?: string) {
+    super(error, HttpStatus.UNPROCESSABLE_ENTITY, detail);
+  }
+}

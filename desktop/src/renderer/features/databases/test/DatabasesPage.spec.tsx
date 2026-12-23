@@ -16,10 +16,18 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { DaemonEvent, DatabaseEngine, SslMode } from '@backup-manager/shared';
+import {
+  BackupFormat,
+  BackupStatus,
+  DaemonEvent,
+  DatabaseEngine,
+  SslMode,
+} from '@backup-manager/shared';
 import type {
+  BackupResponse,
   DatabaseResponse,
   HealthCheckResponse,
+  TagResponse,
 } from '@backup-manager/shared/api';
 import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
 import { App } from '../../../App';
@@ -36,7 +44,19 @@ const shop: DatabaseResponse = {
   username: 'postgres',
   hasPassword: true,
   sslMode: SslMode.Prefer,
+  tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
+  backupFormat: BackupFormat.Sql,
 };
+
+const local: TagResponse = {
+  id: 'tag-1',
+  createdAt: '2026-12-22T08:00:00.000Z',
+  updatedAt: '2026-12-22T08:00:00.000Z',
+  name: 'local',
+  color: '#7a8896',
+};
+
+const prod: TagResponse = { ...local, id: 'tag-2', name: 'prod' };
 
 const check: HealthCheckResponse = {
   id: 'check-1',
@@ -45,6 +65,18 @@ const check: HealthCheckResponse = {
   databaseId: 'id-1',
   isUp: true,
   durationMs: 42,
+  error: null,
+};
+
+const backup: BackupResponse = {
+  id: 'backup-1',
+  createdAt: '2026-12-22T09:00:00.000Z',
+  updatedAt: '2026-12-22T09:00:00.000Z',
+  databaseId: 'id-1',
+  status: BackupStatus.Done,
+  location: '/backups/shop.sql',
+  sizeBytes: 1536,
+  durationMs: 4200,
   error: null,
 };
 
@@ -58,6 +90,12 @@ describe('DatabasesPage', () => {
     listHealthChecks: jest.fn<BackupManagerBridge['listHealthChecks']>(),
     listLatestHealthChecks:
       jest.fn<BackupManagerBridge['listLatestHealthChecks']>(),
+    listTags: jest.fn<BackupManagerBridge['listTags']>(),
+    createTag: jest.fn<BackupManagerBridge['createTag']>(),
+    updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
+    deleteTag: jest.fn<BackupManagerBridge['deleteTag']>(),
+    listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
+    startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
     testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
     testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
   };
@@ -101,6 +139,9 @@ describe('DatabasesPage', () => {
     bridge.createDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
+    bridge.listTags.mockResolvedValue({ ok: true, data: [local, prod] });
+    bridge.listBackups.mockResolvedValue({ ok: true, data: [] });
+    bridge.startBackup.mockResolvedValue({ ok: true, data: backup });
     for (const call of [bridge.testConnection, bridge.testSavedConnection]) {
       call.mockResolvedValue({
         ok: true,
@@ -116,6 +157,7 @@ describe('DatabasesPage', () => {
     await screen.findByText('Shop');
     screen.getByText('postgres@localhost:5432/shop');
     screen.getByText('PostgreSQL · Password saved · SSL if available');
+    screen.getByText('local');
     screen.getByText('Daemon connected');
   });
 
@@ -271,11 +313,14 @@ describe('DatabasesPage', () => {
     await user.type(screen.getByLabelText('Database'), 'blog');
     await user.type(screen.getByLabelText('User'), 'admin');
     await user.type(screen.getByLabelText('Password'), 'secret');
+    await user.selectOptions(screen.getByLabelText('Tag'), 'prod');
     await user.click(screen.getByRole('radio', { name: 'Required' }));
+    await user.click(screen.getByRole('radio', { name: 'Compressed (.bak)' }));
     await user.click(screen.getByRole('button', { name: 'Add database' }));
     await formToClose();
     expect(bridge.createDatabase).toHaveBeenCalledWith({
       name: 'Blog',
+      tagId: 'tag-2',
       engine: DatabaseEngine.Postgres,
       host: 'localhost',
       port: 5432,
@@ -283,7 +328,33 @@ describe('DatabasesPage', () => {
       username: 'admin',
       password: 'secret',
       sslMode: SslMode.Require,
+      backupFormat: BackupFormat.Compressed,
     });
+  });
+
+  it('uses the first tag unless another is chosen', async () => {
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a database' }),
+    );
+    await user.type(screen.getByLabelText('Name'), 'Blog');
+    await user.type(screen.getByLabelText('Database'), 'blog');
+    await user.type(screen.getByLabelText('User'), 'admin');
+    await user.click(screen.getByRole('button', { name: 'Add database' }));
+    await formToClose();
+    expect(bridge.createDatabase).toHaveBeenCalledWith(
+      expect.objectContaining({ tagId: 'tag-1' }),
+    );
+  });
+
+  it('asks for a tag first when there are none', async () => {
+    bridge.listTags.mockResolvedValue({ ok: true, data: [] });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a database' }),
+    );
+    await screen.findByText('Add a tag first.');
+    expect(button('Add database').disabled).toBe(true);
   });
 
   it('keeps the form open with the error when saving fails', async () => {
@@ -370,18 +441,123 @@ describe('DatabasesPage', () => {
     expect(bridge.updateDatabase).not.toHaveBeenCalled();
   });
 
+  const askToRemove = async (user: ReturnType<typeof open>) => {
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove Shop' }),
+    );
+    await screen.findByRole('dialog', { name: 'Remove Shop?' });
+    await act(() => Promise.resolve());
+  };
+
   it('removes a database only once confirmed', async () => {
     const user = open();
-    const askToRemove = async () =>
-      user.click(await screen.findByRole('button', { name: 'Remove Shop' }));
-    await askToRemove();
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    await askToRemove(user);
+    await user.click(button('Cancel'));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(bridge.deleteDatabase).not.toHaveBeenCalled();
-    await askToRemove();
+    await askToRemove(user);
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [] });
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(button('Remove'));
     await screen.findByText('No databases yet');
-    expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1');
+    expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false);
+  });
+
+  it.each([
+    ['Remove, keep backups', false],
+    ['Remove and delete backups', true],
+  ])('asks what to do with the backups: %s', async (name, deleteBackups) => {
+    bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
+    const user = open();
+    await askToRemove(user);
+    await screen.findByText('1 backup in /backups');
+    await user.click(button(name));
+    await waitFor(() =>
+      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', deleteBackups),
+    );
+  });
+
+  it('says why a database can’t be removed', async () => {
+    bridge.deleteDatabase.mockResolvedValue({ ok: false, message: 'Running' });
+    const user = open();
+    await askToRemove(user);
+    await user.click(button('Remove'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Running');
+  });
+
+  it('can’t be cancelled once the removal has started', async () => {
+    bridge.deleteDatabase.mockReturnValue(never());
+    const user = open();
+    await askToRemove(user);
+    await user.click(button('Remove'));
+    await user.click(button('Cancel'));
+    expect(screen.getByRole('dialog').getAttribute('closedby')).toBe('none');
+  });
+
+  it('waits for a running backup to end before removing', async () => {
+    const running = {
+      ...backup,
+      status: BackupStatus.Running,
+      location: null,
+    };
+    bridge.listBackups.mockResolvedValue({ ok: true, data: [running] });
+    const user = open();
+    await askToRemove(user);
+    await screen.findByText(/A backup is running/);
+    await user.click(button('Remove'));
+    expect(bridge.deleteDatabase).not.toHaveBeenCalled();
+    bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
+    send(DaemonEvent.Backups);
+    await screen.findByText('1 backup in /backups');
+    await user.click(button('Remove, keep backups'));
+    expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false);
+  });
+
+  it('removes nothing while the backups are unknown', async () => {
+    bridge.listBackups.mockResolvedValue({ ok: false, message: 'Lost' });
+    const user = open();
+    await askToRemove(user);
+    expect((await screen.findByRole('alert')).textContent).toBe('Lost');
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
+    await user.click(button('Retry'));
+    await screen.findByRole('button', { name: 'Remove and delete backups' });
+  });
+
+  it('sends the tag shown once the chosen one is deleted', async () => {
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a database' }),
+    );
+    await user.type(screen.getByLabelText('Name'), 'Blog');
+    await user.type(screen.getByLabelText('Database'), 'blog');
+    await user.type(screen.getByLabelText('User'), 'admin');
+    await user.selectOptions(screen.getByLabelText('Tag'), 'prod');
+    await user.click(button('Manage tags'));
+    screen.getByRole('heading', { name: 'Tags' });
+    bridge.listTags.mockResolvedValue({ ok: true, data: [local] });
+    send(DaemonEvent.Tags);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Edit prod' })).toBeNull(),
+    );
+    await user.click(button('← Databases'));
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Blog');
+    await user.click(button('Add database'));
+    await formToClose();
+    expect(bridge.createDatabase).toHaveBeenCalledWith(
+      expect.objectContaining({ tagId: 'tag-1' }),
+    );
+  });
+
+  it('opens the backups of a database and comes back', async () => {
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Backups of Shop' }),
+    );
+    screen.getByRole('heading', { name: 'Backups of Shop' });
+    await user.click(button('← Databases'));
+    expect(
+      screen.queryByRole('heading', { name: 'Backups of Shop' }),
+    ).toBeNull();
   });
 
   it('shows the test result over the health checks page', async () => {
@@ -409,18 +585,13 @@ describe('DatabasesPage', () => {
 
   it('ignores a double-click that lands on the confirming button', async () => {
     const user = open();
-    await user.click(
-      await screen.findByRole('button', { name: 'Remove Shop' }),
-    );
-    expect(button('Keep').compareDocumentPosition(button('Remove'))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    await askToRemove(user);
     fireEvent.click(button('Remove'), { detail: 2 });
     await act(() => Promise.resolve());
     expect(bridge.deleteDatabase).not.toHaveBeenCalled();
     fireEvent.click(button('Remove'), { detail: 1 });
     await waitFor(() =>
-      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1'),
+      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false),
     );
   });
 

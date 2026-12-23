@@ -5,6 +5,12 @@ export enum BridgeChannel {
   DeleteDatabase = 'databases:delete',
   ListHealthChecks = 'health-checks:list',
   ListLatestHealthChecks = 'health-checks:latest',
+  ListTags = 'tags:list',
+  CreateTag = 'tags:create',
+  UpdateTag = 'tags:update',
+  DeleteTag = 'tags:delete',
+  ListBackups = 'backups:list',
+  StartBackup = 'backups:start',
   TestConnection = 'databases:test',
   TestSavedConnection = 'databases:test-saved',
 }

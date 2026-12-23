@@ -8,7 +8,7 @@ import type {
   CreateDatabaseInput,
   DatabaseResponse,
   HealthCheckResponse,
-  UpdateDatabaseRequest,
+  TagResponse,
 } from '@backup-manager/shared/api';
 import { EMPTY_DATABASE_FORM } from './constants';
 import type { DatabaseFormValues } from './types';
@@ -19,6 +19,7 @@ export const toFormValues = (
   database
     ? {
         name: database.name,
+        tagId: database.tag.id,
         engine: database.engine,
         host: database.host,
         port: String(database.port),
@@ -27,6 +28,7 @@ export const toFormValues = (
         password: '',
         clearPassword: false,
         sslMode: database.sslMode,
+        backupFormat: database.backupFormat,
       }
     : EMPTY_DATABASE_FORM;
 
@@ -42,18 +44,19 @@ export const toRequest = ({
   password: clearPassword ? null : password || undefined,
 });
 
-/** Only what was edited, so a change made elsewhere isn't undone. */
-export function toChanges(
-  values: DatabaseFormValues,
-  initial: DatabaseFormValues,
-): UpdateDatabaseRequest {
-  const before = toRequest(initial);
-  return Object.fromEntries(
-    Object.entries(toRequest(values)).filter(
-      ([key, value]) => value !== before[key as keyof CreateDatabaseInput],
-    ),
-  );
-}
+/** The chosen tag while it exists, else the database's or the first. */
+export const toTagId = (
+  chosen: string,
+  current?: string,
+  tags?: TagResponse[],
+): string => {
+  if (!tags) return chosen;
+  const ids = tags.map(({ id }) => id);
+  return [chosen, current].find((id) => id && ids.includes(id)) ?? ids[0] ?? '';
+};
+
+export const folderOf = (location: string): string =>
+  location.slice(0, location.lastIndexOf('/'));
 
 export const connectionOf = (database: DatabaseResponse): string =>
   `${database.username}@${database.host}:${database.port}/${database.databaseName}`;

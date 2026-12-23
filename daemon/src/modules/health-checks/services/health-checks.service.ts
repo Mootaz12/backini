@@ -10,7 +10,6 @@ import {
   Repository,
 } from 'typeorm';
 import dayjs from 'dayjs';
-import { SortOrder } from '@backup-manager/nest-shared';
 import {
   DaemonEvent,
   HEALTH_CHECK_INTERVAL_MS,
@@ -22,17 +21,14 @@ import {
   DatabaseConnectionException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
-import { isForeignKeyViolation } from '@database';
+import { isForeignKeyViolation, NEWEST_FIRST } from '@database';
 import { DatabasesService } from '@databases';
 import { EventsService } from '@events';
 import type { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthChecksPageDto } from '@health-checks/dto/health-checks-page.dto';
 import type { HealthChecksQueryDto } from '@health-checks/dto/health-checks-query.dto';
 import { HealthCheck } from '@health-checks/entities/health-check.entity';
-
-const NEWEST_FIRST = { createdAt: SortOrder.Desc };
-
-type HealthCheckResult = Pick<HealthCheck, 'isUp' | 'durationMs' | 'error'>;
+import type { HealthCheckResult } from '@health-checks/types/health-check.types';
 
 /** Checks that the daemon can still log in to every database. */
 @Injectable()
@@ -128,7 +124,7 @@ export class HealthChecksService implements OnApplicationBootstrap {
       if (!dayjs(current.updatedAt).isSame(updatedAt)) return;
       await this.repo.insert({ databaseId, ...result });
     } catch (error) {
-      if (!isRemoved(error)) throw error;
+      if (!this.isRemoved(error)) throw error;
     }
   }
 
@@ -149,8 +145,11 @@ export class HealthChecksService implements OnApplicationBootstrap {
   private logFailure(error: unknown): void {
     this.logger.error('Health check failed', error);
   }
-}
 
-/** The database was removed while it was being checked. */
-const isRemoved = (error: unknown): boolean =>
-  error instanceof DatabaseNotFoundException || isForeignKeyViolation(error);
+  /** The database was removed while it was being checked. */
+  private isRemoved(error: unknown): boolean {
+    return (
+      error instanceof DatabaseNotFoundException || isForeignKeyViolation(error)
+    );
+  }
+}

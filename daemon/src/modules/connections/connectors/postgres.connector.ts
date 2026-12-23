@@ -1,22 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { Client, DatabaseError } from 'pg';
-import { DATABASE_TIMEOUT_MS, ERRORS, SslMode } from '@backup-manager/shared';
-import { DatabaseConnectionException } from '@daemon-exceptions/database.exception';
+import { Client } from 'pg';
+import {
+  type BackupFormat,
+  DATABASE_TIMEOUT_MS,
+  SslMode,
+} from '@backup-manager/shared';
+import { dumpPostgres } from '@connections/connectors/postgres.dump';
 import { SafeConnection } from '@connections/connectors/safe.connection';
+import { VERSION_QUERY } from '@connections/constants/postgres.constants';
+import {
+  isSslLoginRefused,
+  isSslUnsupported,
+  toConnectionException,
+} from '@connections/helpers/postgres-error.helper';
 import type {
   ConnectionTarget,
   DatabaseConnector,
 } from '@connections/types/connection.types';
-
-const SSL_UNSUPPORTED_MESSAGE = 'The server does not support SSL connections';
-
-/** Without the platform and compiler that follow " on ". */
-const VERSION_QUERY = "SELECT split_part(version(), ' on ', 1) AS version";
-
-/** PostgreSQL error codes (SQLSTATE). */
-const UNKNOWN_DATABASE = '3D000';
-const NO_HBA_ENTRY = '28000';
-const LOGIN_ERROR_CLASS = '28';
 
 @Injectable()
 export class PostgresConnector implements DatabaseConnector {
@@ -30,6 +30,14 @@ export class PostgresConnector implements DatabaseConnector {
       }
       throw toConnectionException(error, target);
     }
+  }
+
+  dump(
+    target: ConnectionTarget,
+    format: BackupFormat,
+    signal: AbortSignal,
+  ): AsyncIterable<Buffer> {
+    return dumpPostgres(target, format, signal);
   }
 
   private async connect(
@@ -60,47 +68,4 @@ export class PostgresConnector implements DatabaseConnector {
       void client.end().catch(() => undefined);
     }
   }
-}
-
-const isSslUnsupported = (error: unknown): boolean =>
-  error instanceof Error && error.message === SSL_UNSUPPORTED_MESSAGE;
-
-/** Like psql: pg_hba.conf may only let this login in without SSL. */
-const isSslLoginRefused = (error: unknown): boolean =>
-  error instanceof DatabaseError && error.code === NO_HBA_ENTRY;
-
-/** pg fails this way when the server wants a password and has none. */
-const isPasswordMissing = (error: unknown): boolean =>
-  error instanceof Error && /password must be a/i.test(error.message);
-
-function toConnectionException(
-  error: unknown,
-  { host, port, databaseName, username }: ConnectionTarget,
-): DatabaseConnectionException {
-  const { Database } = ERRORS;
-  if (isSslUnsupported(error)) {
-    return new DatabaseConnectionException(Database.SSL_UNSUPPORTED, host);
-  }
-  if (isPasswordMissing(error)) {
-    return new DatabaseConnectionException(Database.LOGIN_REFUSED, username);
-  }
-  if (!(error instanceof DatabaseError)) {
-    return new DatabaseConnectionException(
-      Database.SERVER_UNREACHABLE,
-      `${host}:${port}`,
-    );
-  }
-  if (error.code === UNKNOWN_DATABASE) {
-    return new DatabaseConnectionException(
-      Database.MISSING_ON_SERVER,
-      databaseName,
-    );
-  }
-  if (error.code?.startsWith(LOGIN_ERROR_CLASS)) {
-    return new DatabaseConnectionException(Database.LOGIN_REFUSED, username);
-  }
-  return new DatabaseConnectionException(
-    Database.CONNECTION_REFUSED,
-    error.message,
-  );
 }

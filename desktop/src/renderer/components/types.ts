@@ -16,7 +16,32 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export interface DialogProps {
   title: string;
   onClose: () => void;
+  /** Can't be closed meanwhile. */
+  isBusy?: boolean;
   children: ReactNode;
+  /** Instead of the OK button. */
+  actions?: ReactNode;
+}
+
+export interface TagBadgeProps {
+  name: string;
+  color: string;
+}
+
+export interface DetailPageProps {
+  title: string;
+  note: string;
+  /** Can't be left meanwhile. */
+  isBusy?: boolean;
+  onBack: () => void;
+  children: ReactNode;
+}
+
+export interface DataTableProps {
+  label: string;
+  columns: string[];
+  /** One cell per column. */
+  rows: { id: string; cells: ReactNode[] }[];
 }
 
 export enum FieldType {
@@ -24,6 +49,7 @@ export enum FieldType {
   Number = 'number',
   Password = 'password',
   DateTime = 'datetime-local',
+  Color = 'color',
   Select = 'select',
   Radio = 'radio',
   Checkbox = 'checkbox',
@@ -46,11 +72,18 @@ interface FieldBaseProps<T> {
 
 export interface TextFieldProps extends FieldBaseProps<string> {
   type?:
-    FieldType.Text | FieldType.Number | FieldType.Password | FieldType.DateTime;
+    | FieldType.Text
+    | FieldType.Number
+    | FieldType.Password
+    | FieldType.DateTime
+    | FieldType.Color;
   required?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
   maxLength?: number;
+  pattern?: string;
+  /** Says what `pattern` accepts. */
+  title?: string;
   min?: number;
   max?: number | string;
 }

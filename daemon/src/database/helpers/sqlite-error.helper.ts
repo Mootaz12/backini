@@ -8,6 +8,7 @@ const hasCode = (error: unknown, code: string): boolean =>
 export const isUniqueViolation = (error: unknown): boolean =>
   hasCode(error, 'SQLITE_CONSTRAINT_UNIQUE');
 
-/** Whether a query failed because the row it refers to is gone. */
+/** The row it refers to is gone, or (RESTRICT) others refer to it. */
 export const isForeignKeyViolation = (error: unknown): boolean =>
-  hasCode(error, 'SQLITE_CONSTRAINT_FOREIGNKEY');
+  hasCode(error, 'SQLITE_CONSTRAINT_FOREIGNKEY') ||
+  hasCode(error, 'SQLITE_CONSTRAINT_TRIGGER');

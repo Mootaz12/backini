@@ -1,26 +1,39 @@
 import { useState } from 'react';
+import { BackupsPage } from '@/features/backups/components';
 import { DatabasesPage } from '@/features/databases/components';
 import { useDatabases } from '@/features/databases/hooks';
 import { HealthChecksPage } from '@/features/health-checks/components';
+import { TagsPage } from '@/features/tags/components';
 import { useDaemonEvents } from './hooks';
+import type { OpenPage } from './types';
 
 export function App() {
   useDaemonEvents();
   const { data: databases } = useDatabases();
-  const [checkedId, setCheckedId] = useState<string>();
-  const checked = databases?.find(({ id }) => id === checkedId);
+  const [open, setOpen] = useState<OpenPage>();
+  const [isTagsOpen, setIsTagsOpen] = useState(false);
+  const database = databases?.find(({ id }) => id === open?.databaseId);
 
   return (
     <>
       {/* Hidden, not removed: an open form keeps what was typed. */}
-      <div hidden={Boolean(checked)}>
-        <DatabasesPage onShowHealth={({ id }) => setCheckedId(id)} />
+      <div hidden={isTagsOpen || Boolean(database)}>
+        <DatabasesPage
+          onShowTags={() => setIsTagsOpen(true)}
+          onShowHealth={({ id }) =>
+            setOpen({ Page: HealthChecksPage, databaseId: id })
+          }
+          onShowBackups={({ id }) =>
+            setOpen({ Page: BackupsPage, databaseId: id })
+          }
+        />
       </div>
-      {checked && (
-        <HealthChecksPage
-          key={checked.id}
-          database={checked}
-          onBack={() => setCheckedId(undefined)}
+      {isTagsOpen && <TagsPage onBack={() => setIsTagsOpen(false)} />}
+      {open && database && (
+        <open.Page
+          key={database.id}
+          database={database}
+          onBack={() => setOpen(undefined)}
         />
       )}
     </>

@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { BackupsController } from '@backups/controllers/backups.controller';
+import { Backup } from '@backups/entities/backup.entity';
+import { BackupsService } from '@backups/services/backups.service';
+import { ConnectionsModule } from '@connections';
+import { DatabasesModule } from '@databases';
+import { EventsModule } from '@events';
+import { StorageModule } from '@storage';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Backup]),
+    ConnectionsModule,
+    DatabasesModule,
+    EventsModule,
+    StorageModule,
+  ],
+  controllers: [BackupsController],
+  providers: [BackupsService],
+})
+export class BackupsModule {}

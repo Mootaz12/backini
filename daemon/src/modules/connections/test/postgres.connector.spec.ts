@@ -1,8 +1,14 @@
 import { once } from 'node:events';
+import { buffer } from 'node:stream/consumers';
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { DatabaseError } from 'pg';
-import { DatabaseEngine, ERRORS, SslMode } from '@backup-manager/shared';
+import {
+  BackupFormat,
+  DatabaseEngine,
+  ERRORS,
+  SslMode,
+} from '@backup-manager/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import type { ConnectionTarget } from '@connections/types/connection.types';
 
@@ -160,17 +166,36 @@ const describeWithServer = TEST_POSTGRES_URL ? describe : describe.skip;
 describeWithServer('PostgresConnector, on a real server', () => {
   const url = new URL(TEST_POSTGRES_URL ?? 'postgres://unused');
   const connector = new PostgresConnector();
+  const target: ConnectionTarget = {
+    engine: DatabaseEngine.Postgres,
+    host: url.hostname,
+    port: Number(url.port),
+    databaseName: url.pathname.slice(1),
+    username: url.username,
+    password: url.password,
+    sslMode: SslMode.Disable,
+  };
   const test = (change: Partial<ConnectionTarget> = {}) =>
-    connector.test({
-      engine: DatabaseEngine.Postgres,
-      host: url.hostname,
-      port: Number(url.port),
-      databaseName: url.pathname.slice(1),
-      username: url.username,
-      password: url.password,
-      sslMode: SslMode.Disable,
-      ...change,
-    });
+    connector.test({ ...target, ...change });
+
+  it.each([
+    [BackupFormat.Sql, 'PostgreSQL database dump complete'],
+    [BackupFormat.Compressed, 'PGDMP'],
+  ])('dumps the database as %s', async (format, content) => {
+    const dump = await buffer(
+      connector.dump(target, format, new AbortController().signal),
+    );
+    expect(dump.toString('latin1')).toContain(content);
+  });
+
+  it('says why the dump fails', async () => {
+    const dump = connector.dump(
+      { ...target, password: 'wrong' },
+      BackupFormat.Sql,
+      new AbortController().signal,
+    );
+    await expect(buffer(dump)).rejects.toThrow('password authentication');
+  });
 
   it.each([SslMode.Disable, SslMode.Prefer])(
     'logs in with SSL mode %s',

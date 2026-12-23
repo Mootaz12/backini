@@ -1,14 +1,18 @@
 import type { DaemonEvent } from '@backup-manager/shared';
 import type {
+  BackupResponse,
   ConnectionTestResponse,
   CreateDatabaseInput,
+  CreateTagRequest,
   DatabaseResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
+  TagResponse,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
+  UpdateTagRequest,
 } from '@backup-manager/shared/api';
 
 /** IPC drops custom errors, so results carry their failure. */
@@ -27,12 +31,24 @@ export interface BackupManagerBridge {
     id: string,
     body: UpdateDatabaseRequest,
   ): Promise<BridgeResult<DatabaseResponse>>;
-  deleteDatabase(id: string): Promise<BridgeResult<void>>;
+  deleteDatabase(
+    id: string,
+    deleteBackups: boolean,
+  ): Promise<BridgeResult<void>>;
   listHealthChecks(
     databaseId: string,
     query: HealthChecksQuery,
   ): Promise<BridgeResult<HealthChecksPageResponse>>;
   listLatestHealthChecks(): Promise<BridgeResult<HealthCheckResponse[]>>;
+  listTags(): Promise<BridgeResult<TagResponse[]>>;
+  createTag(body: CreateTagRequest): Promise<BridgeResult<TagResponse>>;
+  updateTag(
+    id: string,
+    body: UpdateTagRequest,
+  ): Promise<BridgeResult<TagResponse>>;
+  deleteTag(id: string): Promise<BridgeResult<void>>;
+  listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
+  startBackup(databaseId: string): Promise<BridgeResult<BackupResponse>>;
   testConnection(
     body: TestConnectionInput,
   ): Promise<BridgeResult<ConnectionTestResponse>>;

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DatabaseEngine } from '@backup-manager/shared';
+import { type BackupFormat, DatabaseEngine } from '@backup-manager/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import { ConnectionTestDto } from '@connections/dto/connection-test.dto';
 import type {
@@ -24,5 +24,14 @@ export class ConnectionsService {
       serverVersion,
       Math.round(performance.now() - start),
     );
+  }
+
+  /** Throws BackupFailedException while read; `signal` stops it. */
+  dump(
+    target: ConnectionTarget,
+    format: BackupFormat,
+    signal: AbortSignal,
+  ): AsyncIterable<Buffer> {
+    return this.connectors[target.engine].dump(target, format, signal);
   }
 }

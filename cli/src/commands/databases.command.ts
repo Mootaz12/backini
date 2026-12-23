@@ -1,105 +1,32 @@
-import dayjs from 'dayjs';
-import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { Argument, Command, InvalidArgumentError, Option } from 'commander';
+import { Command, Option } from 'commander';
 import {
-  DATE_FORMAT,
-  DATE_TIME_FORMAT,
-  DatabaseEngine,
+  BACKUPS_KEPT,
+  BackupStatus,
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
-  SslMode,
 } from '@backup-manager/shared';
+import type { HealthChecksQuery } from '@backup-manager/shared/api';
+import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+import { waitForBackup } from '../helpers/backup.helper';
+import { toRangeEnd, toRangeStart } from '../helpers/date.helper';
 import {
-  DatabaseResponseSchema,
-  type HealthChecksQuery,
-} from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+  backupFormatOption,
+  engineOption,
+  hasConnection,
+  idArgument,
+  sslModeOption,
+  toConnection,
+} from '../helpers/option.helper';
 import {
+  printBackups,
   printConnectionTest,
   printDatabases,
   printHealth,
   printHealthChecks,
 } from '../helpers/print.helper';
 import { readPassword } from '../helpers/password.helper';
-
-dayjs.extend(customParseFormat);
-
-const DATE_INPUT_FORMATS = [
-  DATE_FORMAT,
-  `${DATE_FORMAT} HH:mm`,
-  `${DATE_FORMAT}THH:mm`,
-  DATE_TIME_FORMAT,
-];
-
-/** Parses a date in local time. */
-function toDate(value: string): dayjs.Dayjs {
-  const date = dayjs(value, DATE_INPUT_FORMATS, true);
-  if (!date.isValid()) {
-    throw new InvalidArgumentError('Use a date like "2026-12-22 14:30".');
-  }
-  return date;
-}
-
-const toRangeStart = (value: string): string => toDate(value).toISOString();
-
-/** The whole day or minute is included, as precise as it was typed. */
-function toRangeEnd(value: string): string {
-  const date = toDate(value);
-  if (value.length === DATE_FORMAT.length)
-    return date.endOf('day').toISOString();
-  const hasSeconds = value.length === DATE_TIME_FORMAT.length;
-  return date.endOf(hasSeconds ? 'second' : 'minute').toISOString();
-}
-
-function toId(value: string): string {
-  const id = DatabaseResponseSchema.shape.id.safeParse(value);
-  if (!id.success) {
-    throw new InvalidArgumentError('Use an id as "db list" shows it.');
-  }
-  return id.data.toLowerCase();
-}
-
-interface DatabaseOptions {
-  name?: string;
-  engine?: DatabaseEngine;
-  host?: string;
-  port?: number;
-  database?: string;
-  user?: string;
-  sslMode?: SslMode;
-  password?: boolean;
-  clearPassword?: boolean;
-}
-
-type RequiredConnection = Required<
-  Pick<DatabaseOptions, 'host' | 'database' | 'user'>
->;
-type RequiredOptions = RequiredConnection & { name: string };
-
-const hasConnection = <T extends DatabaseOptions>(
-  options: T,
-): options is T & RequiredConnection =>
-  Boolean(options.host && options.database && options.user);
-
-const toConnection = <T extends DatabaseOptions>(options: T) => ({
-  engine: options.engine,
-  host: options.host as T['host'],
-  port: options.port,
-  databaseName: options.database as T['database'],
-  username: options.user as T['user'],
-  sslMode: options.sslMode,
-});
-
-const engineOption = () =>
-  new Option('--engine <engine>', 'database engine').choices(
-    Object.values(DatabaseEngine),
-  );
-
-const sslModeOption = () =>
-  new Option('--ssl-mode <mode>', 'SSL mode').choices(Object.values(SslMode));
-
-const idArgument = (name: '<id>' | '[id]') =>
-  new Argument(name).argParser(toId);
+import { findTag } from '../helpers/tag.helper';
+import type { DatabaseOptions, RemoveOptions, RequiredOptions } from '../types';
 
 export function databasesCommand(daemon: DaemonClient): Command {
   const databases = new Command('databases')
@@ -199,6 +126,26 @@ export function databasesCommand(daemon: DaemonClient): Command {
     );
 
   databases
+    .command('backup')
+    .addArgument(idArgument('<id>'))
+    .description('Back up a database now, and wait until it is done')
+    .action(async (id: string) => {
+      const backup = await waitForBackup(daemon, await daemon.startBackup(id));
+      if (backup.status === BackupStatus.Failed) {
+        throw new DaemonError(backup.error ?? 'The backup failed');
+      }
+      printBackups([backup]);
+    });
+
+  databases
+    .command('backups')
+    .addArgument(idArgument('<id>'))
+    .description(
+      `List the backups of a database, newest first (the last ${BACKUPS_KEPT} are kept)`,
+    )
+    .action(async (id: string) => printBackups(await daemon.listBackups(id)));
+
+  databases
     .command('add')
     .description('Register a database, once the daemon can log in to it')
     .requiredOption('--name <name>', 'unique name')
@@ -207,12 +154,17 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .requiredOption('--database <database>', 'database to back up')
     .requiredOption('--user <user>', 'user to connect as')
     .option('--password', 'ask for the password, or read it from stdin')
+    .requiredOption('--tag <name>', 'see "tags list"; part of the backup names')
     .addOption(engineOption())
     .addOption(sslModeOption())
+    .addOption(backupFormatOption())
     .action(async (options: DatabaseOptions & RequiredOptions) => {
+      const tag = await findTag(daemon, options.tag);
       const created = await daemon.createDatabase({
         ...toConnection(options),
         name: options.name,
+        tagId: tag.id,
+        backupFormat: options.backupFormat,
         password: options.password ? await readPassword() : undefined,
       });
       printDatabases([created]);
@@ -233,13 +185,18 @@ export function databasesCommand(daemon: DaemonClient): Command {
         'password',
       ),
     )
+    .option('--tag <name>', 'see "tags list"; part of the backup names')
     .addOption(engineOption())
     .addOption(sslModeOption())
+    .addOption(backupFormatOption())
     .action(async (id: string, options: DatabaseOptions) => {
+      const tag = options.tag ? await findTag(daemon, options.tag) : undefined;
       const password = options.password ? await readPassword() : undefined;
       const updated = await daemon.updateDatabase(id, {
         ...toConnection(options),
         name: options.name,
+        tagId: tag?.id,
+        backupFormat: options.backupFormat,
         password: options.clearPassword ? null : password,
       });
       printDatabases([updated]);
@@ -249,9 +206,18 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .command('remove')
     .addArgument(idArgument('<id>'))
     .description('Remove a database from the list')
-    .action(async (id: string) => {
-      await daemon.deleteDatabase(id);
+    .option('--delete-backups', 'delete its backup files too')
+    .action(async (id: string, { deleteBackups }: RemoveOptions) => {
+      const backups = await daemon.listBackups(id);
+      const files = backups.flatMap(({ location }) => location ?? []);
+      await daemon.deleteDatabase(id, deleteBackups);
       console.log('Database removed.');
+      if (!files.length) return;
+      if (deleteBackups) {
+        console.log(`Backups deleted: ${files.length}.`);
+      } else {
+        console.log(`Backups kept:\n${files.join('\n')}`);
+      }
     });
 
   return databases;

@@ -8,12 +8,13 @@ import {
   DatabaseNameTakenException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
+import { TagNotFoundException } from '@daemon-exceptions/tag.exception';
 import {
   ConnectionsService,
   type ConnectionTarget,
   type ConnectionTestDto,
 } from '@connections';
-import { isUniqueViolation } from '@database';
+import { isForeignKeyViolation, isUniqueViolation } from '@database';
 import type { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import type { DatabaseDto } from '@databases/dto/database.dto';
 import type {
@@ -22,6 +23,7 @@ import type {
 } from '@databases/dto/test-connection.dto';
 import type { UpdateDatabaseDto } from '@databases/dto/update-database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
+import { TagsService } from '@databases/services/tags.service';
 import { EventsService } from '@events';
 import { SecretsService } from '@secrets';
 
@@ -33,6 +35,7 @@ export class DatabasesService {
     private readonly secrets: SecretsService,
     private readonly connections: ConnectionsService,
     private readonly events: EventsService,
+    private readonly tags: TagsService,
   ) {}
 
   /** Newest first. */
@@ -51,13 +54,18 @@ export class DatabasesService {
   /** Saves it only once the daemon could log in to it. */
   async create({
     name,
+    tagId,
+    backupFormat,
     ...connection
   }: CreateDatabaseDto): Promise<DatabaseDto> {
+    const tag = await this.tags.findEntity(tagId);
     const target = this.toTarget(connection);
     await this.connections.test(target);
     const entry = this.repo.create({
       ...target,
       name,
+      tag,
+      backupFormat,
       password: this.encryptPassword(target.password),
     });
     return (await this.saveUnique(entry)).toDto();
@@ -66,15 +74,17 @@ export class DatabasesService {
   /** New connection settings are saved only once they work. */
   async update(
     id: string,
-    { name, ...connection }: UpdateDatabaseDto,
+    { name, tagId, backupFormat, ...connection }: UpdateDatabaseDto,
   ): Promise<DatabaseDto> {
-    if (changesConnection(await this.findEntry(id), connection)) {
+    const tag = tagId ? await this.tags.findEntity(tagId) : undefined;
+    if (this.changesConnection(await this.findEntry(id), connection)) {
       await this.testSavedConnection(id, connection);
     }
     // Read again: it may have been removed during the test.
     const entry = await this.findEntry(id);
-    const { password, ...fields } = { name, ...connection };
-    this.repo.merge(entry, fields);
+    const { password, ...settings } = connection;
+    this.repo.merge(entry, { name, backupFormat, ...settings });
+    if (tag) entry.tag = tag;
     if (password !== undefined) {
       entry.password = this.encryptPassword(password);
     }
@@ -96,19 +106,33 @@ export class DatabasesService {
     id: string,
     { password, ...changes }: TestSavedConnectionDto,
   ): Promise<ConnectionTestDto> {
-    const entry = await this.findEntry(id);
-    const stored = password === undefined && entry.password;
+    const saved = await this.findTarget(id, password === undefined);
     return this.connections.test({
-      engine: changes.engine ?? entry.engine,
-      host: changes.host ?? entry.host,
-      port: changes.port ?? entry.port,
-      databaseName: changes.databaseName ?? entry.databaseName,
-      username: changes.username ?? entry.username,
-      sslMode: changes.sslMode ?? entry.sslMode,
-      password: stored
-        ? this.decryptPassword(entry.name, stored)
-        : password || null,
+      engine: changes.engine ?? saved.engine,
+      host: changes.host ?? saved.host,
+      port: changes.port ?? saved.port,
+      databaseName: changes.databaseName ?? saved.databaseName,
+      username: changes.username ?? saved.username,
+      sslMode: changes.sslMode ?? saved.sslMode,
+      password: password || saved.password,
     });
+  }
+
+  /** How to connect to a saved database. */
+  async findTarget(id: string, withPassword = true): Promise<ConnectionTarget> {
+    const entry = await this.findEntry(id);
+    return {
+      engine: entry.engine,
+      host: entry.host,
+      port: entry.port,
+      databaseName: entry.databaseName,
+      username: entry.username,
+      sslMode: entry.sslMode,
+      password:
+        withPassword && entry.password
+          ? this.decryptPassword(entry.name, entry.password)
+          : null,
+    };
   }
 
   private toTarget(connection: TestConnectionDto): ConnectionTarget {
@@ -151,18 +175,25 @@ export class DatabasesService {
       if (isUniqueViolation(error)) {
         throw new DatabaseNameTakenException(entry.name);
       }
+      // The tag was deleted meanwhile.
+      if (isForeignKeyViolation(error)) {
+        throw new TagNotFoundException(entry.tag.id);
+      }
       throw error;
     }
   }
-}
 
-/** Renaming alone does not need the server. */
-const changesConnection = (
-  entry: DatabaseEntry,
-  { password, ...changes }: TestSavedConnectionDto,
-): boolean =>
-  password !== undefined ||
-  Object.entries(changes).some(
-    ([field, value]) =>
-      value !== undefined && value !== entry[field as keyof typeof changes],
-  );
+  /** Renaming alone does not need the server. */
+  private changesConnection(
+    entry: DatabaseEntry,
+    { password, ...changes }: TestSavedConnectionDto,
+  ): boolean {
+    return (
+      password !== undefined ||
+      Object.entries(changes).some(
+        ([field, value]) =>
+          value !== undefined && value !== entry[field as keyof typeof changes],
+      )
+    );
+  }
+}

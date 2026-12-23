@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { AppConfig } from '@daemon-config';
+import { BackupsService } from '@backups';
 import { localOnly } from '@daemon-config/local-only.middleware';
 import {
   HttpExceptionFilter,
@@ -34,5 +35,7 @@ async function bootstrap() {
   });
 
   await app.listen(port, host);
+  // Only now is it sure that no other daemon is running them.
+  await app.get(BackupsService).recover();
 }
 void bootstrap();

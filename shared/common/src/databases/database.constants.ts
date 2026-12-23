@@ -1,9 +1,5 @@
 import { DatabaseEngine } from './database-engine.enum';
-
-export interface DatabaseEngineInfo {
-  label: string;
-  defaultPort: number;
-}
+import type { DatabaseEngineInfo } from './database.types';
 
 /** Every supported engine; the API, CLI and desktop app read it. */
 export const DATABASE_ENGINES: Record<DatabaseEngine, DatabaseEngineInfo> = {

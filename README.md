@@ -1,6 +1,6 @@
 # backup-manager
 
-Backs up databases on a schedule (PostgreSQL for now). For now it only registers the databases.
+Backs up databases (PostgreSQL for now). For now a backup starts on demand; schedules come next.
 
 | Part | Folder | Role |
 |---|---|---|
@@ -11,7 +11,7 @@ Backs up databases on a schedule (PostgreSQL for now). For now it only registers
 
 ## Run
 
-Needs Node 26 (`nvm use`) and pnpm 12.
+Needs Node 26 (`nvm use`), pnpm 12, and `pg_dump` at least as recent as your PostgreSQL servers.
 
 ```bash
 pnpm install
@@ -28,17 +28,53 @@ pnpm cli databases --help
 So that web pages can't use it, the daemon answers only when addressed as `127.0.0.1`, `localhost` or `[::1]`, and refuses requests from another origin (403).
 
 ```bash
-pnpm cli databases add --name Shop --host localhost --database shop --user postgres --password
+pnpm cli databases add --name Shop --tag local --host localhost --database shop --user postgres --password
 pnpm cli databases test --host localhost --database shop --user postgres --password
 pnpm cli databases test <id>
 pnpm cli databases list
 pnpm cli databases health        # is each database up?
 pnpm cli databases health <id> --from "2026-12-22 14:00" --to "2026-12-22 18:00" --status down
-pnpm cli databases update <id> --port 5433
-pnpm cli databases remove <id>
+pnpm cli databases update <id> --port 5433 --tag prod
+pnpm cli databases backup <id>       # back up now
+pnpm cli databases backups <id>      # list its backups
+pnpm cli databases remove <id>       # --delete-backups to delete its files too
 ```
 
 Testing a connection shows the server's version. A database is saved only once the daemon could log in to it, and new connection settings only once they work.
+
+## Backups
+
+A backup is one file in `daemon/backups`, or the folder in `BACKUPS_DIR`, readable only by you:
+
+`backup_<tag>_<host>@<database>_<year>-<month>-<day>_<hour>:<minute>.<sql|bak>`
+
+The tag and the format are settings of the database:
+
+| Format | File | Restore into an empty database |
+|---|---|---|
+| SQL (default) | `.sql` | `psql -d <database> -f <file>` |
+| Compressed | `.bak` | `pg_restore -d <database> <file>` |
+
+- The last 30 backups of each database are kept. A failed one never replaces a good one.
+- A file appears only once it is complete.
+- A backup is stopped when the server sends nothing for 10 minutes, or when the daemon stops.
+- A database can't be removed while it is being backed up.
+- Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
+
+To store them elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
+
+## Tags
+
+Each database has one tag, a name and a color. `local`, `dev` and `prod` are there from the start; add, rename, recolor or delete them on the app's Tags page, or with the CLI:
+
+```bash
+pnpm cli tags list
+pnpm cli tags add --name staging --color "#e0a030"
+pnpm cli tags update staging --name preprod
+pnpm cli tags remove preprod
+```
+
+Backups made before a tag is renamed keep their name. A tag that a database uses can't be deleted.
 
 ## Health checks
 
@@ -46,11 +82,11 @@ Every 30 seconds, and when it starts, the daemon logs in to each database and sa
 
 ## Live updates
 
-`GET /api/events` streams what changes (server-sent events): `databases` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
+`GET /api/events` streams what changes (server-sent events): `databases`, `tags`, `backups` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
 
 ## Add an engine
 
-Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector next to `PostgresConnector` in `daemon/src/modules/connections`.
+Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
 
 ## Test
 

@@ -90,6 +90,10 @@
 }
 
 .database-row h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   font-size: 15px;
   font-weight: 600;
 }
@@ -174,6 +178,10 @@
   display: contents;
 }
 
+.database-form-fields > .button {
+  justify-self: start;
+}
+
 .database-form h2 {
   font-size: 18px;
   font-weight: 600;
@@ -192,6 +200,10 @@
   display: grid;
   grid-template-columns: 1fr 96px;
   gap: 12px;
+}
+
+.database-backups-folder {
+  overflow-wrap: anywhere;
 }
 
 .connection-test-success {

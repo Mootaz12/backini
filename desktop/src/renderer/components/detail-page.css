@@ -1,0 +1,29 @@
+.detail-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  padding: 32px;
+}
+
+.detail-page h1 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.detail-page-note {
+  color: var(--muted);
+}
+
+.detail-page-error {
+  color: var(--danger);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.detail-page-empty {
+  color: var(--muted);
+}

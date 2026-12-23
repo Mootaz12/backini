@@ -15,6 +15,18 @@ export {
   type UpdateDatabaseRequest,
 } from './databases/database.schemas';
 export {
+  CreateTagRequestSchema,
+  TagResponseSchema,
+  UpdateTagRequestSchema,
+  type CreateTagRequest,
+  type TagResponse,
+  type UpdateTagRequest,
+} from './tags/tag.schemas';
+export {
+  BackupResponseSchema,
+  type BackupResponse,
+} from './backups/backup.schemas';
+export {
   HealthCheckResponseSchema,
   HealthChecksPageResponseSchema,
   HealthChecksQuerySchema,

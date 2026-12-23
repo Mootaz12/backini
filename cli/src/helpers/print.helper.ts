@@ -1,13 +1,17 @@
 import dayjs from 'dayjs';
 import {
   DATE_TIME_FORMAT,
+  formatDuration,
+  formatSize,
   HEALTH_CHECKS_PAGE_SIZE,
 } from '@backup-manager/shared';
 import type {
+  BackupResponse,
   ConnectionTestResponse,
   DatabaseResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
+  TagResponse,
 } from '@backup-manager/shared/api';
 
 export function printConnectionTest(result: ConnectionTestResponse): void {
@@ -24,6 +28,7 @@ export function printDatabases(databases: DatabaseResponse[]): void {
     database.id,
     {
       name: database.name,
+      tag: database.tag.name,
       engine: database.engine,
       host: database.host,
       port: database.port,
@@ -31,6 +36,7 @@ export function printDatabases(databases: DatabaseResponse[]): void {
       user: database.username,
       password: database.hasPassword ? 'yes' : 'no',
       ssl: database.sslMode,
+      backups: database.backupFormat,
     },
   ]);
   console.table(Object.fromEntries(rows));
@@ -70,4 +76,28 @@ export function printHealthChecks(
   }
   console.table(items.map(toHealthRow));
   console.log(`Page ${page} of ${pages}, ${total} health checks`);
+}
+
+export function printBackups(backups: BackupResponse[]): void {
+  if (!backups.length) {
+    console.log('No backups.');
+    return;
+  }
+  console.table(
+    backups.map((backup) => ({
+      started: dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
+      status: backup.status,
+      size: backup.sizeBytes === null ? '' : formatSize(backup.sizeBytes),
+      time: backup.durationMs === null ? '' : formatDuration(backup.durationMs),
+      result: backup.location ?? backup.error ?? '',
+    })),
+  );
+}
+
+export function printTags(tags: TagResponse[]): void {
+  if (!tags.length) {
+    console.log('No tags.');
+    return;
+  }
+  console.table(tags.map(({ name, color }) => ({ name, color })));
 }

@@ -1,0 +1,16 @@
+.tag-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.tag-form .detail-page-error {
+  flex-basis: 100%;
+}
+
+.tag-actions {
+  display: flex;
+  gap: 8px;
+  margin-block: -4px;
+}

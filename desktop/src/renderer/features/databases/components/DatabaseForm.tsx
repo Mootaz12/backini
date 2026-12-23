@@ -6,19 +6,35 @@ import {
   POSTGRES_IDENTIFIER_MAX_LENGTH,
 } from '@backup-manager/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
-import { ENGINE_OPTIONS, SSL_MODE_OPTIONS } from '../constants';
-import { canTest, toFormValues, withEngine } from '../helpers';
+import { useTags } from '@/features/tags/hooks';
+import {
+  BACKUP_FORMAT_OPTIONS,
+  ENGINE_OPTIONS,
+  SSL_MODE_OPTIONS,
+} from '../constants';
+import { canTest, toFormValues, toTagId, withEngine } from '../helpers';
 import { useSaveDatabase, useTestConnection } from '../hooks';
 import { ConnectionTestDialog } from './ConnectionTestDialog';
 import type { DatabaseFormProps, DatabaseFormValues } from '../types';
 
-export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
+export function DatabaseForm({
+  database,
+  onShowTags,
+  onClose,
+}: DatabaseFormProps) {
   const [initial] = useState(() => toFormValues(database));
   const [values, setValues] = useState(initial);
   const save = useSaveDatabase(initial, database?.id);
   const test = useTestConnection(database?.id);
   const isBusy = save.isPending || test.isPending;
   const error = save.error ?? test.error;
+  const { data: tags, error: tagsError } = useTags();
+  const tagId = toTagId(values.tagId, database?.tag.id, tags);
+  const tagOptions = (tags ?? (database ? [database.tag] : [])).map(
+    ({ id, name }) => ({ value: id, label: name }),
+  );
+  const tagHint =
+    tagsError?.message ?? (tags?.length === 0 ? 'Add a tag first.' : undefined);
 
   const change = (patch: Partial<DatabaseFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -31,7 +47,7 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
     /* The fields are about to be disabled, which would drop the focus. */
     event.nativeEvent.submitter?.focus();
     test.reset();
-    save.mutate(values, { onSuccess: onClose });
+    save.mutate({ ...values, tagId }, { onSuccess: onClose });
   };
 
   return (
@@ -56,6 +72,17 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
             value={values.name}
             onChange={(name) => change({ name })}
           />
+          <Field
+            label="Tag"
+            type={FieldType.Select}
+            options={tagOptions}
+            hint={tagHint}
+            value={tagId}
+            onChange={(value) => change({ tagId: value })}
+          />
+          <Button variant={ButtonVariant.Quiet} onClick={onShowTags}>
+            Manage tags
+          </Button>
           <Field
             label="Engine"
             type={FieldType.Select}
@@ -121,6 +148,13 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
             value={values.sslMode}
             onChange={(sslMode) => change({ sslMode })}
           />
+          <Field
+            label="Backup format"
+            type={FieldType.Radio}
+            options={BACKUP_FORMAT_OPTIONS}
+            value={values.backupFormat}
+            onChange={(backupFormat) => change({ backupFormat })}
+          />
         </fieldset>
         {error && (
           <p className="databases-error" role="alert">
@@ -131,7 +165,12 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
           {isBusy && 'Connecting to the database…'}
         </p>
         <div className="databases-actions">
-          <Button type="submit" variant={ButtonVariant.Primary} isBusy={isBusy}>
+          <Button
+            type="submit"
+            variant={ButtonVariant.Primary}
+            disabled={!tagId}
+            isBusy={isBusy}
+          >
             {database ? 'Save changes' : 'Add database'}
           </Button>
           <Button

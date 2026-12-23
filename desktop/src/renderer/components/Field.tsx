@@ -1,8 +1,9 @@
-import { useId, type KeyboardEvent } from 'react';
+import { useId } from 'react';
+import { keepEscapeInOpenList } from './helpers';
 import { FieldType, type FieldProps } from './types';
 import './field.css';
 
-/** Every form input: text, number, password, select, radio or checkbox. */
+/** Every form input, whatever its type. */
 export function Field<T extends string>(props: FieldProps<T>) {
   const id = useId();
   const { label, disabled } = props;
@@ -95,6 +96,8 @@ export function Field<T extends string>(props: FieldProps<T>) {
             autoFocus={props.autoFocus}
             placeholder={props.placeholder}
             maxLength={props.maxLength}
+            pattern={props.pattern}
+            title={props.title}
             min={props.min}
             max={props.max}
             aria-describedby={hintId}
@@ -103,12 +106,5 @@ export function Field<T extends string>(props: FieldProps<T>) {
           {hintText}
         </div>
       );
-  }
-}
-
-/** Escape closes the open list, not the form around it. */
-function keepEscapeInOpenList(e: KeyboardEvent<HTMLSelectElement>) {
-  if (e.key === 'Escape' && e.currentTarget.matches(':open')) {
-    e.stopPropagation();
   }
 }
