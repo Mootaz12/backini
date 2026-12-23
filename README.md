@@ -37,6 +37,7 @@ pnpm cli databases health <id> --from "2026-12-22 14:00" --to "2026-12-22 18:00"
 pnpm cli databases update <id> --port 5433 --tag prod
 pnpm cli databases backup <id>       # back up now
 pnpm cli databases backups <id>      # list its backups
+pnpm cli databases failures          # of all databases; --since 2026-12-22
 pnpm cli databases remove <id>       # --delete-backups to delete its files too
 ```
 
@@ -63,7 +64,11 @@ The tag and the format are settings of the database:
 - A database can't be removed while it is being backed up.
 - Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
 
-To store them elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
+### When a backup fails
+
+The desktop app shows a notification with the reason, for scheduled backups and those you start. Only while it is open: what failed while it was closed is reported when it opens again. `databases failures` lists them all in the CLI.
+
+To store backups elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
 
 ### pg_dump
 

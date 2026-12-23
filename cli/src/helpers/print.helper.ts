@@ -100,6 +100,24 @@ export function printBackups(backups: BackupResponse[]): void {
   );
 }
 
+export function printFailures(
+  databases: DatabaseResponse[],
+  failed: BackupResponse[],
+): void {
+  if (!failed.length) {
+    console.log('No failed backups.');
+    return;
+  }
+  console.table(
+    failed.map(({ databaseId, createdAt, format, error }) => ({
+      database: databases.find(({ id }) => id === databaseId)?.name ?? '',
+      started: dayjs(createdAt).format(DATE_TIME_FORMAT),
+      format: FORMAT_LABELS[format],
+      reason: error ?? '',
+    })),
+  );
+}
+
 export function printTags(tags: TagResponse[]): void {
   if (!tags.length) {
     console.log('No tags.');

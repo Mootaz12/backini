@@ -16,3 +16,10 @@ export const BackupResponseSchema = z.object({
   error: z.string().nullable(),
 });
 export type BackupResponse = z.infer<typeof BackupResponseSchema>;
+
+/** Query of GET /backups/failed. */
+export const FailedBackupsQuerySchema = z.strictObject({
+  /** Those that failed then or later, to the second. */
+  since: z.iso.datetime({ offset: true }).optional(),
+});
+export type FailedBackupsQuery = z.infer<typeof FailedBackupsQuerySchema>;

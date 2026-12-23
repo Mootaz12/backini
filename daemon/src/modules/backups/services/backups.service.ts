@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Raw, Repository } from 'typeorm';
 import dayjs from 'dayjs';
 import {
   BACKUP_EXTENSIONS,
@@ -18,6 +18,7 @@ import {
   UNSAFE_CHARACTERS,
 } from '@backups/constants/backups.constants';
 import type { BackupDto } from '@backups/dto/backup.dto';
+import type { FailedBackupsQueryDto } from '@backups/dto/failed-backups-query.dto';
 import { Backup } from '@backups/entities/backup.entity';
 import type { BackupResult } from '@backups/types/backup.types';
 import { ConnectionsService } from '@connections';
@@ -71,6 +72,23 @@ export class BackupsService implements OnModuleDestroy {
     await this.databases.findById(databaseId);
     const backups = await this.repo.find({
       where: { databaseId },
+      order: NEWEST_FIRST,
+    });
+    return backups.map((backup) => backup.toDto());
+  }
+
+  /** Of all databases, newest first. */
+  async findFailed({ since }: FailedBackupsQueryDto): Promise<BackupDto[]> {
+    const backups = await this.repo.find({
+      where: {
+        status: BackupStatus.Failed,
+        // It is updated for the last time when it fails, to the second.
+        ...(since && {
+          updatedAt: Raw((column) => `${column} >= datetime(:since)`, {
+            since,
+          }),
+        }),
+      },
       order: NEWEST_FIRST,
     });
     return backups.map((backup) => backup.toDto());

@@ -5,7 +5,10 @@ import {
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
 } from '@backup-manager/shared';
-import type { HealthChecksQuery } from '@backup-manager/shared/api';
+import type {
+  FailedBackupsQuery,
+  HealthChecksQuery,
+} from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
 import { waitForBackups } from '../helpers/backup.helper';
 import { toRangeEnd, toRangeStart, toTime } from '../helpers/date.helper';
@@ -19,6 +22,7 @@ import {
 } from '../helpers/option.helper';
 import {
   printBackups,
+  printFailures,
   printConnectionTest,
   printDatabases,
   printHealth,
@@ -160,6 +164,18 @@ export function databasesCommand(daemon: DaemonClient): Command {
       `List the backups of a database, newest first (the last ${BACKUPS_KEPT} of each format are kept)`,
     )
     .action(async (id: string) => printBackups(await daemon.listBackups(id)));
+
+  databases
+    .command('failures')
+    .description('List the failed backups of all databases, newest first')
+    .option('--since <date>', 'from this local date', toRangeStart)
+    .action(async (query: FailedBackupsQuery) => {
+      const [registered, failed] = await Promise.all([
+        daemon.listDatabases(),
+        daemon.listFailedBackups(query),
+      ]);
+      printFailures(registered, failed);
+    });
 
   databases
     .command('schedule')

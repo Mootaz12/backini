@@ -30,7 +30,9 @@ export {
 } from './backup-tools/backup-tool.schemas';
 export {
   BackupResponseSchema,
+  FailedBackupsQuerySchema,
   type BackupResponse,
+  type FailedBackupsQuery,
 } from './backups/backup.schemas';
 export {
   PauseScheduleRequestSchema,

@@ -357,6 +357,23 @@ describe('BackupsService', () => {
     await expect(repo.count()).resolves.toBe(0);
   });
 
+  it('lists what failed since a time, this second included', async () => {
+    const hourAgo = dayjs().subtract(1, 'hour').toDate();
+    const failed = { databaseId, status: BackupStatus.Failed, error: 'Old' };
+    await repo.insert({ ...failed, createdAt: hourAgo, updatedAt: hourAgo });
+    storage.save.mockRejectedValueOnce(new Error('Disk full'));
+    await backUp();
+    await backUp();
+    await expect(service.findFailed({})).resolves.toHaveLength(2);
+    const since = dayjs().subtract(1, 'minute').toISOString();
+    const recent = await service.findFailed({ since });
+    expect(recent).toMatchObject([{ error: 'Disk full' }]);
+    const { updatedAt } = recent[0];
+    await expect(
+      service.findFailed({ since: dayjs(updatedAt).toISOString() }),
+    ).resolves.toHaveLength(1);
+  });
+
   it('gives a single, valid file name', async () => {
     await entries.update(databaseId, {
       host: 'h'.repeat(255),

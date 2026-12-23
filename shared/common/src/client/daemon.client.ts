@@ -1,5 +1,6 @@
 import type {
   BackupResponse,
+  FailedBackupsQuery,
   BackupToolResponse,
   ConnectionTestResponse,
   PrepareBackupToolRequest,
@@ -87,6 +88,14 @@ export class DaemonClient {
   /** Newest first. */
   listBackups(databaseId: string): Promise<BackupResponse[]> {
     return this.request('GET', `${this.databasePath(databaseId)}/backups`);
+  }
+
+  /** Of all databases, newest first. */
+  listFailedBackups({ since }: FailedBackupsQuery = {}): Promise<
+    BackupResponse[]
+  > {
+    const query = since ? `?${new URLSearchParams({ since })}` : '';
+    return this.request('GET', `/backups/failed${query}`);
   }
 
   /** Resolves once started, not once done. */

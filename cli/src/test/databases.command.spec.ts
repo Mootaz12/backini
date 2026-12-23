@@ -100,6 +100,7 @@ describe('databases command', () => {
     listLatestHealthChecks: jest.fn<DaemonClient['listLatestHealthChecks']>(),
     listTags: jest.fn<DaemonClient['listTags']>(),
     listBackups: jest.fn<DaemonClient['listBackups']>(),
+    listFailedBackups: jest.fn<DaemonClient['listFailedBackups']>(),
     startBackup: jest.fn<DaemonClient['startBackup']>(),
     listSchedules: jest.fn<DaemonClient['listSchedules']>(),
     saveSchedule: jest.fn<DaemonClient['saveSchedule']>(),
@@ -314,6 +315,27 @@ describe('databases command', () => {
       expect.objectContaining({ format: 'SQL', status: 'done' }),
       expect.objectContaining({ format: 'BAK', status: 'failed' }),
     ]);
+  });
+
+  it('lists the failures of all databases since a date', async () => {
+    daemon.listDatabases.mockResolvedValue([database]);
+    daemon.listFailedBackups.mockResolvedValueOnce([
+      { ...backup, status: BackupStatus.Failed, error: 'Disk full' },
+    ]);
+    await run('failures --since 2026-12-22');
+    expect(daemon.listFailedBackups).toHaveBeenCalledWith({
+      since: dayjs('2026-12-22T00:00').toISOString(),
+    });
+    expect(table).toHaveBeenCalledWith([
+      expect.objectContaining({
+        database: 'Shop',
+        format: 'SQL',
+        reason: 'Disk full',
+      }),
+    ]);
+    daemon.listFailedBackups.mockResolvedValueOnce([]);
+    await run('failures');
+    expect(log).toHaveBeenCalledWith('No failed backups.');
   });
 
   it('says when there are no backups', async () => {
