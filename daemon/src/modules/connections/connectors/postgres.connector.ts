@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Client, DatabaseError } from 'pg';
-import { ERRORS, SslMode } from '@backup-manager/shared';
+import { DATABASE_TIMEOUT_MS, ERRORS, SslMode } from '@backup-manager/shared';
 import { DatabaseConnectionException } from '@daemon-exceptions/database.exception';
-import { CONNECTION_TIMEOUT_MS } from '@connections/constants/connections.constants';
 import { SafeConnection } from '@connections/connectors/safe.connection';
 import type {
   ConnectionTarget,
@@ -48,8 +47,8 @@ export class PostgresConnector implements DatabaseConnector {
       // Without it, pg takes PGPASSWORD or ~/.pgpass: another server's.
       password: () => target.password ?? '',
       ssl: sslOptions,
-      connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-      query_timeout: CONNECTION_TIMEOUT_MS,
+      connectionTimeoutMillis: DATABASE_TIMEOUT_MS,
+      query_timeout: DATABASE_TIMEOUT_MS,
     });
     // Unhandled, a dropped connection would stop the daemon.
     client.on('error', () => undefined);

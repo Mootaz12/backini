@@ -1,0 +1,15 @@
+/** How often the daemon checks the databases and tells its clients. */
+export const HEALTH_CHECK_INTERVAL_MS = 30_000;
+
+/** Longer without a message, and the daemon counts as frozen. */
+export const DAEMON_MAX_SILENCE_MS = 3 * HEALTH_CHECK_INTERVAL_MS;
+
+export const DAEMON_RECONNECT_MS = 3000;
+
+export const DAEMON_READ_TIMEOUT_MS = 5000;
+
+/** For the daemon to reach a database, then for its answer. */
+export const DATABASE_TIMEOUT_MS = 5000;
+
+/** Saving can wait 4 times DATABASE_TIMEOUT_MS: with SSL, then without. */
+export const DAEMON_WRITE_TIMEOUT_MS = 6 * DATABASE_TIMEOUT_MS;

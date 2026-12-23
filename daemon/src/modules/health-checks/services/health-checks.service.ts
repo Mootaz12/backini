@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 import { SortOrder } from '@backup-manager/nest-shared';
 import {
   DaemonEvent,
+  HEALTH_CHECK_INTERVAL_MS,
   HEALTH_CHECKS_KEPT_DAYS,
   HEALTH_CHECKS_PAGE_SIZE,
   HealthCheckStatus,
@@ -24,7 +25,6 @@ import {
 import { isForeignKeyViolation } from '@database';
 import { DatabasesService } from '@databases';
 import { EventsService } from '@events';
-import { HEALTH_CHECK_INTERVAL_MS } from '@health-checks/constants/health-checks.constants';
 import type { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthChecksPageDto } from '@health-checks/dto/health-checks-page.dto';
 import type { HealthChecksQueryDto } from '@health-checks/dto/health-checks-query.dto';
