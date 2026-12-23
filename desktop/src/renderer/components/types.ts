@@ -5,6 +5,7 @@ export enum ButtonVariant {
   Primary = 'primary',
   Danger = 'danger',
   Quiet = 'quiet',
+  Icon = 'icon',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -49,6 +50,7 @@ export enum FieldType {
   Number = 'number',
   Password = 'password',
   DateTime = 'datetime-local',
+  Time = 'time',
   Color = 'color',
   Select = 'select',
   Radio = 'radio',
@@ -88,6 +90,16 @@ export interface TextFieldProps extends FieldBaseProps<string> {
   max?: number | string;
 }
 
+export interface TimeFieldProps extends FieldBaseProps<string> {
+  type: FieldType.Time;
+  required?: boolean;
+}
+
+export interface TimeInputProps extends Omit<TimeFieldProps, 'type' | 'hint'> {
+  id: string;
+  hintId?: string;
+}
+
 export interface ChoiceFieldProps<T extends string> extends FieldBaseProps<T> {
   type: FieldType.Select | FieldType.Radio;
   options: FieldOption<T>[];
@@ -98,4 +110,4 @@ export interface CheckboxFieldProps extends FieldBaseProps<boolean> {
 }
 
 export type FieldProps<T extends string> =
-  TextFieldProps | ChoiceFieldProps<T> | CheckboxFieldProps;
+  TextFieldProps | TimeFieldProps | ChoiceFieldProps<T> | CheckboxFieldProps;

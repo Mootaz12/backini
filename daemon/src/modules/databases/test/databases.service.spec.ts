@@ -55,7 +55,12 @@ const secrets: Pick<SecretsService, 'encrypt' | 'decrypt'> = {
   decrypt: (encrypted) => encrypted.slice('encrypted('.length, -1),
 };
 
-const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+const tested = {
+  engine: DatabaseEngine.Postgres,
+  serverVersion: 'PostgreSQL 17.12',
+  serverMajor: 17,
+  durationMs: 42,
+};
 
 const refused = new DatabaseConnectionException(
   ERRORS.Database.MISSING_ON_SERVER,
@@ -67,6 +72,7 @@ describe('DatabasesService', () => {
   let service: DatabasesService;
   let emitted: DaemonEvent[];
   const testConnection = jest.fn<ConnectionsService['test']>();
+  const prepareTool = jest.fn<ConnectionsService['prepareTool']>();
 
   const passwordOf = async (id: string) =>
     (await dataSource.getRepository(DatabaseEntry).findOneByOrFail({ id }))
@@ -74,6 +80,7 @@ describe('DatabasesService', () => {
 
   beforeEach(async () => {
     testConnection.mockReset().mockResolvedValue(tested);
+    prepareTool.mockReset().mockRejectedValue(new Error('offline'));
     dataSource = await new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -88,7 +95,7 @@ describe('DatabasesService', () => {
     service = new DatabasesService(
       dataSource.getRepository(DatabaseEntry),
       secrets as SecretsService,
-      { test: testConnection } as unknown as ConnectionsService,
+      { test: testConnection, prepareTool } as unknown as ConnectionsService,
       events,
       new TagsService(
         dataSource.getRepository(Tag),
@@ -103,6 +110,11 @@ describe('DatabasesService', () => {
   it('has a migration that matches the entity', async () => {
     const { upQueries } = await dataSource.driver.createSchemaBuilder().log();
     expect(upQueries).toEqual([]);
+  });
+
+  it('gets the backup tool ready, and saves without it', async () => {
+    await service.create(request('Shop'));
+    expect(prepareTool).toHaveBeenCalledWith(DatabaseEngine.Postgres, 17);
   });
 
   it('stores the password encrypted', async () => {

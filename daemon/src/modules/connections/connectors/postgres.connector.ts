@@ -1,26 +1,33 @@
 import { Injectable } from '@nestjs/common';
 import { Client } from 'pg';
 import {
-  type BackupFormat,
+  type BackupFileFormat,
   DATABASE_TIMEOUT_MS,
   SslMode,
 } from '@backup-manager/shared';
 import { dumpPostgres } from '@connections/connectors/postgres.dump';
 import { SafeConnection } from '@connections/connectors/safe.connection';
-import { VERSION_QUERY } from '@connections/constants/postgres.constants';
+import {
+  PG_DUMP,
+  VERSION_QUERY,
+} from '@connections/constants/postgres.constants';
 import {
   isSslLoginRefused,
   isSslUnsupported,
   toConnectionException,
 } from '@connections/helpers/postgres-error.helper';
+import { PostgresToolsService } from '@connections/services/postgres-tools.service';
 import type {
   ConnectionTarget,
   DatabaseConnector,
+  ServerVersion,
 } from '@connections/types/connection.types';
 
 @Injectable()
 export class PostgresConnector implements DatabaseConnector {
-  async test(target: ConnectionTarget): Promise<string> {
+  constructor(private readonly tools: PostgresToolsService) {}
+
+  async test(target: ConnectionTarget): Promise<ServerVersion> {
     try {
       return await this.connect(target, target.sslMode !== SslMode.Disable);
     } catch (error) {
@@ -32,18 +39,26 @@ export class PostgresConnector implements DatabaseConnector {
     }
   }
 
-  dump(
+  async prepareTool(serverMajor: number): Promise<string> {
+    const { major } = await this.tools.provide(serverMajor);
+    return `${PG_DUMP} ${major}`;
+  }
+
+  /** Asks the version each time: servers get upgraded. */
+  async *dump(
     target: ConnectionTarget,
-    format: BackupFormat,
+    format: BackupFileFormat,
     signal: AbortSignal,
-  ): AsyncIterable<Buffer> {
-    return dumpPostgres(target, format, signal);
+  ): AsyncGenerator<Buffer> {
+    const { major } = await this.test(target);
+    const tool = await this.tools.provide(major, signal);
+    yield* dumpPostgres(target, format, tool, signal);
   }
 
   private async connect(
     target: ConnectionTarget,
     ssl: boolean,
-  ): Promise<string> {
+  ): Promise<ServerVersion> {
     // Like libpq's "require": encrypted, certificate not verified.
     const sslOptions = ssl && { rejectUnauthorized: false };
     const client = new Client({
@@ -62,8 +77,8 @@ export class PostgresConnector implements DatabaseConnector {
     client.on('error', () => undefined);
     try {
       await client.connect();
-      const { rows } = await client.query<{ version: string }>(VERSION_QUERY);
-      return rows[0].version;
+      const { rows } = await client.query<ServerVersion>(VERSION_QUERY);
+      return rows[0];
     } finally {
       void client.end().catch(() => undefined);
     }

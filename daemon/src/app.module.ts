@@ -7,18 +7,20 @@ import {
   AppDataSource,
   secretsConfig,
   storageConfig,
+  toolsConfig,
   validateEnv,
 } from '@daemon-config';
 import { BackupsModule } from '@backups';
 import { DatabasesModule } from '@databases';
 import { HealthChecksModule } from '@health-checks';
+import { SchedulesModule } from '@schedules';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      load: [appConfig, secretsConfig, storageConfig],
+      load: [appConfig, secretsConfig, storageConfig, toolsConfig],
       validate: validateEnv,
     }),
     TypeOrmModule.forRoot({ ...AppDataSource.options, autoLoadEntities: true }),
@@ -26,6 +28,7 @@ import { HealthChecksModule } from '@health-checks';
     BackupsModule,
     DatabasesModule,
     HealthChecksModule,
+    SchedulesModule,
   ],
 })
 export class AppModule {}

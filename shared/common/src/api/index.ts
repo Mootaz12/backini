@@ -23,9 +23,24 @@ export {
   type UpdateTagRequest,
 } from './tags/tag.schemas';
 export {
+  BackupToolResponseSchema,
+  PrepareBackupToolRequestSchema,
+  type BackupToolResponse,
+  type PrepareBackupToolRequest,
+} from './backup-tools/backup-tool.schemas';
+export {
   BackupResponseSchema,
+  FailedBackupsQuerySchema,
   type BackupResponse,
+  type FailedBackupsQuery,
 } from './backups/backup.schemas';
+export {
+  PauseScheduleRequestSchema,
+  SaveScheduleRequestSchema,
+  ScheduleResponseSchema,
+  type SaveScheduleRequest,
+  type ScheduleResponse,
+} from './schedules/schedule.schemas';
 export {
   HealthCheckResponseSchema,
   HealthChecksPageResponseSchema,

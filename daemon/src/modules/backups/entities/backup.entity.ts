@@ -1,6 +1,10 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { UseDto } from '@backup-manager/nest-shared';
-import { BackupStatus } from '@backup-manager/shared';
+import {
+  type BackupFileFormat,
+  BackupFormat,
+  BackupStatus,
+} from '@backup-manager/shared';
 import { BACKUP_DATABASE_INDEX, BaseEntity } from '@database';
 import { DatabaseEntry } from '@databases';
 import { BackupDto } from '@backups/dto/backup.dto';
@@ -16,6 +20,9 @@ export class Backup extends BaseEntity<BackupDto> {
   @ManyToOne(() => DatabaseEntry, { onDelete: 'CASCADE' })
   @JoinColumn()
   database?: DatabaseEntry;
+
+  @Column({ type: 'varchar', default: BackupFormat.Sql })
+  format: BackupFileFormat;
 
   @Column({ type: 'varchar', default: BackupStatus.Running })
   status: BackupStatus;

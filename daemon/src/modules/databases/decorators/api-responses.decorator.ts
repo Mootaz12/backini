@@ -22,3 +22,9 @@ export const ApiTagNameTakenResponse = () =>
     type: ErrorResponseDto,
     description: 'Name already taken (E0302).',
   });
+
+export const ApiDatabaseNotFoundResponse = () =>
+  ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Database not found (E0101).',
+  });

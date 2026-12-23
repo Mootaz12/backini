@@ -1,5 +1,5 @@
 import type {
-  BackupFormat,
+  BackupFileFormat,
   DatabaseEngine,
   SslMode,
 } from '@backup-manager/shared';
@@ -15,15 +15,24 @@ export interface ConnectionTarget {
   sslMode: SslMode;
 }
 
+export interface ServerVersion {
+  /** As the server says it. */
+  name: string;
+  major: number;
+}
+
 /** What each engine implements. */
 export interface DatabaseConnector {
-  /** The server's version; throws DatabaseConnectionException on failure. */
-  test(target: ConnectionTarget): Promise<string>;
+  /** Throws DatabaseConnectionException on failure. */
+  test(target: ConnectionTarget): Promise<ServerVersion>;
+
+  /** Gets what backs up this version; gives its name. */
+  prepareTool(serverMajor: number): Promise<string>;
 
   /** The backup's content; fails if any is missing, or on `signal`. */
   dump(
     target: ConnectionTarget,
-    format: BackupFormat,
+    format: BackupFileFormat,
     signal: AbortSignal,
   ): AsyncIterable<Buffer>;
 }

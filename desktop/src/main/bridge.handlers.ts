@@ -3,6 +3,8 @@ import type {
   CreateDatabaseInput,
   CreateTagRequest,
   HealthChecksQuery,
+  PrepareBackupToolRequest,
+  SaveScheduleRequest,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
@@ -59,6 +61,27 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   );
   ipcMain.handle(BridgeChannel.DeleteTag, (_event, id: string) =>
     toResult(daemon.deleteTag(id)),
+  );
+  ipcMain.handle(
+    BridgeChannel.PrepareBackupTool,
+    (_event, body: PrepareBackupToolRequest) =>
+      toResult(daemon.prepareBackupTool(body)),
+  );
+  ipcMain.handle(BridgeChannel.ListSchedules, () =>
+    toResult(daemon.listSchedules()),
+  );
+  ipcMain.handle(
+    BridgeChannel.SaveSchedule,
+    (_event, databaseId: string, body: SaveScheduleRequest) =>
+      toResult(daemon.saveSchedule(databaseId, body)),
+  );
+  ipcMain.handle(
+    BridgeChannel.PauseSchedule,
+    (_event, databaseId: string, isPaused: boolean) =>
+      toResult(daemon.pauseSchedule(databaseId, isPaused)),
+  );
+  ipcMain.handle(BridgeChannel.DeleteSchedule, (_event, databaseId: string) =>
+    toResult(daemon.deleteSchedule(databaseId)),
   );
   ipcMain.handle(BridgeChannel.ListBackups, (_event, databaseId: string) =>
     toResult(daemon.listBackups(databaseId)),

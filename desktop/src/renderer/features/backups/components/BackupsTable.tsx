@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import {
   DATE_TIME_FORMAT,
+  FORMAT_LABELS,
   formatDuration,
   formatSize,
 } from '@backup-manager/shared';
@@ -12,11 +13,19 @@ export function BackupsTable({ backups }: BackupsTableProps) {
   return (
     <DataTable
       label="Backups"
-      columns={['Started at', 'Status', 'Size', 'Time taken', 'File or reason']}
+      columns={[
+        'Started at',
+        'Format',
+        'Status',
+        'Size',
+        'Time taken',
+        'File or reason',
+      ]}
       rows={backups.map((backup) => ({
         id: backup.id,
         cells: [
           dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
+          FORMAT_LABELS[backup.format],
           <span className="backup-status" data-status={backup.status}>
             {STATUS_LABELS[backup.status]}
           </span>,

@@ -4,4 +4,5 @@ export enum ErrorCodesPrefix {
   Database = 'E01',
   Backup = 'E02',
   Tag = 'E03',
+  Schedule = 'E04',
 }

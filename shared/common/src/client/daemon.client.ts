@@ -1,12 +1,17 @@
 import type {
   BackupResponse,
+  FailedBackupsQuery,
+  BackupToolResponse,
   ConnectionTestResponse,
+  PrepareBackupToolRequest,
   CreateDatabaseInput,
   CreateTagRequest,
   DatabaseResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
+  SaveScheduleRequest,
+  ScheduleResponse,
   TagResponse,
   TestConnectionInput,
   TestSavedConnectionRequest,
@@ -17,6 +22,7 @@ import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
+  TOOL_DOWNLOAD_TIMEOUT_MS,
 } from '../timing/timing.constants';
 import type { ErrorBody } from './client.types';
 import { DaemonError } from './daemon.error';
@@ -84,9 +90,41 @@ export class DaemonClient {
     return this.request('GET', `${this.databasePath(databaseId)}/backups`);
   }
 
+  /** Of all databases, newest first. */
+  listFailedBackups({ since }: FailedBackupsQuery = {}): Promise<
+    BackupResponse[]
+  > {
+    const query = since ? `?${new URLSearchParams({ since })}` : '';
+    return this.request('GET', `/backups/failed${query}`);
+  }
+
   /** Resolves once started, not once done. */
-  startBackup(databaseId: string): Promise<BackupResponse> {
+  startBackup(databaseId: string): Promise<BackupResponse[]> {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
+  }
+
+  /** At most one per database. */
+  listSchedules(): Promise<ScheduleResponse[]> {
+    return this.request('GET', '/schedules');
+  }
+
+  /** Creates or changes it; a paused one stays paused. */
+  saveSchedule(
+    databaseId: string,
+    body: SaveScheduleRequest,
+  ): Promise<ScheduleResponse> {
+    return this.request('PUT', this.schedulePath(databaseId), body);
+  }
+
+  pauseSchedule(
+    databaseId: string,
+    isPaused: boolean,
+  ): Promise<ScheduleResponse> {
+    return this.request('PATCH', this.schedulePath(databaseId), { isPaused });
+  }
+
+  deleteSchedule(databaseId: string): Promise<void> {
+    return this.request('DELETE', this.schedulePath(databaseId));
   }
 
   /** Resolves once the daemon could log in; throws why it could not. */
@@ -103,6 +141,18 @@ export class DaemonClient {
       'POST',
       `${this.databasePath(id)}/test-connection`,
       changes,
+    );
+  }
+
+  /** Resolves once it is there, downloaded if needed. */
+  prepareBackupTool(
+    body: PrepareBackupToolRequest,
+  ): Promise<BackupToolResponse> {
+    return this.request(
+      'POST',
+      '/backup-tools',
+      body,
+      TOOL_DOWNLOAD_TIMEOUT_MS + DAEMON_WRITE_TIMEOUT_MS,
     );
   }
 
@@ -131,8 +181,9 @@ export class DaemonClient {
     method: string,
     path: string,
     body?: object,
+    timeoutMs?: number,
   ): Promise<T> {
-    const response = await this.send(method, path, body);
+    const response = await this.send(method, path, body, timeoutMs);
     if (!response.ok) throw await this.toError(response);
     if (response.status === 204) return undefined as T;
     try {
@@ -148,18 +199,22 @@ export class DaemonClient {
     method: string,
     path: string,
     body?: object,
+    longTimeoutMs?: number,
   ): Promise<Response> {
+    const timeoutMs =
+      method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS;
     try {
       return await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: body && { 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
         // A frozen daemon counts as not reachable.
-        signal: AbortSignal.timeout(
-          method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS,
-        ),
+        signal: AbortSignal.timeout(longTimeoutMs ?? timeoutMs),
       });
-    } catch {
+    } catch (error) {
+      if (longTimeoutMs && (error as Error).name === 'TimeoutError') {
+        throw new DaemonError('It is taking too long. Try again later.');
+      }
       throw new DaemonError(`The daemon is not reachable at ${this.baseUrl}`);
     }
   }
@@ -170,6 +225,10 @@ export class DaemonClient {
       .flat()
       .join('\n');
     return new DaemonError(message, body?.ErrorCode);
+  }
+
+  private schedulePath(databaseId: string): string {
+    return `${this.databasePath(databaseId)}/schedule`;
   }
 
   private databasePath(id: string): string {

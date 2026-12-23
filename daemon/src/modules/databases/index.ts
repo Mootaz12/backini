@@ -1,3 +1,4 @@
+export { ApiDatabaseNotFoundResponse } from './decorators/api-responses.decorator';
 export { DatabasesModule } from './databases.module';
 export type { DatabaseDto } from './dto/database.dto';
 export { DatabaseEntry } from './entities/database-entry.entity';

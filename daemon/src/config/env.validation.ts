@@ -15,6 +15,7 @@ class DaemonEnvironment {
   @IsOptional() @IsBooleanString() DB_LOGGING?: string;
   @IsOptional() @IsString() @IsNotEmpty() SECRET_KEY_PATH?: string;
   @IsOptional() @IsString() @IsNotEmpty() BACKUPS_DIR?: string;
+  @IsOptional() @IsString() @IsNotEmpty() TOOLS_DIR?: string;
 }
 
 export const validateEnv = createEnvValidator(DaemonEnvironment);

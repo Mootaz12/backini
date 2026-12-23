@@ -1,6 +1,6 @@
 # backup-manager
 
-Backs up databases (PostgreSQL for now). For now a backup starts on demand; schedules come next.
+Backs up databases (PostgreSQL for now). Backups start on demand or on a schedule.
 
 | Part | Folder | Role |
 |---|---|---|
@@ -11,7 +11,7 @@ Backs up databases (PostgreSQL for now). For now a backup starts on demand; sche
 
 ## Run
 
-Needs Node 26 (`nvm use`), pnpm 12, and `pg_dump` at least as recent as your PostgreSQL servers.
+Needs Node 26 (`nvm use`) and pnpm 12. On Debian and Ubuntu the daemon downloads the `pg_dump` it needs; elsewhere, install one as recent as your PostgreSQL servers.
 
 ```bash
 pnpm install
@@ -37,6 +37,7 @@ pnpm cli databases health <id> --from "2026-12-22 14:00" --to "2026-12-22 18:00"
 pnpm cli databases update <id> --port 5433 --tag prod
 pnpm cli databases backup <id>       # back up now
 pnpm cli databases backups <id>      # list its backups
+pnpm cli databases failures          # of all databases; --since 2026-12-22
 pnpm cli databases remove <id>       # --delete-backups to delete its files too
 ```
 
@@ -54,14 +55,47 @@ The tag and the format are settings of the database:
 |---|---|---|
 | SQL (default) | `.sql` | `psql -d <database> -f <file>` |
 | Compressed | `.bak` | `pg_restore -d <database> <file>` |
+| Both | a backup of each | |
 
-- The last 30 backups of each database are kept. A failed one never replaces a good one.
+- The last 30 backups of each database are kept, per format. A failed one never replaces a good one.
+- Both makes two backups, one after the other. Each is listed, and succeeds or fails, on its own.
 - A file appears only once it is complete.
 - A backup is stopped when the server sends nothing for 10 minutes, or when the daemon stops.
 - A database can't be removed while it is being backed up.
 - Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
 
-To store them elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
+### When a backup fails
+
+The desktop app shows a notification with the reason, for scheduled backups and those you start. Only while it is open: what failed while it was closed is reported when it opens again. `databases failures` lists them all in the CLI.
+
+To store backups elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
+
+### pg_dump
+
+Before each backup the daemon asks the server its version, and uses the `pg_dump` of that version:
+
+1. one installed on the computer, or
+2. one it downloads from [PostgreSQL's own repository](https://wiki.postgresql.org/wiki/Apt) into `daemon/tools`, or the folder in `TOOLS_DIR`. `apt` checks its signature; nothing is installed and no admin rights are needed. After 30 days it downloads it again in the background, for the fixes.
+3. If it can't be downloaded, the closest newer one there is. Such a backup may show errors when restored on the older server.
+
+Servers older than PostgreSQL 10 are read with `pg_dump` 10. Testing a connection, in the app or with the CLI, also gets the tool ready.
+
+`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared.
+
+## Schedules
+
+A database can have one schedule, which backs it up automatically: every day at a time, except some days, or a cron expression with 5 parts. Set it on the app's Backups page, or with the CLI:
+
+```bash
+pnpm cli databases schedule                                   # all of them, with their next run
+pnpm cli databases schedule <id> --at 03:00 --except sat,sun
+pnpm cli databases schedule <id> --cron "0 3 1 * *"
+pnpm cli databases schedule <id> --pause                      # --resume, --remove
+```
+
+- Times are those of the computer the daemon runs on, and backups start within 10 seconds.
+- Runs missed while the daemon was off are made up for by one backup when it starts. Those missed while paused are not.
+- A run is skipped while another backup of the database is running.
 
 ## Tags
 
@@ -82,11 +116,11 @@ Every 30 seconds, and when it starts, the daemon logs in to each database and sa
 
 ## Live updates
 
-`GET /api/events` streams what changes (server-sent events): `databases`, `tags`, `backups` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
+`GET /api/events` streams what changes (server-sent events): `databases`, `tags`, `schedules`, `backups` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
 
 ## Add an engine
 
-Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
+Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection, gets its backup tool ready and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
 
 ## Test
 

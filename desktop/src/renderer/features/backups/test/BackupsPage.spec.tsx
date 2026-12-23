@@ -9,7 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { BackupStatus } from '@backup-manager/shared';
+import { BackupFormat, BackupStatus } from '@backup-manager/shared';
 import type {
   BackupResponse,
   DatabaseResponse,
@@ -22,6 +22,7 @@ const running: BackupResponse = {
   createdAt: '2026-12-22T09:00:00.000Z',
   updatedAt: '2026-12-22T09:00:00.000Z',
   databaseId: 'id-1',
+  format: BackupFormat.Sql,
   status: BackupStatus.Running,
   location: null,
   sizeBytes: null,
@@ -70,8 +71,9 @@ describe('BackupsPage', () => {
     window.backupManager = {
       listBackups,
       startBackup,
+      listSchedules: () => Promise.resolve({ ok: true, data: [] }),
     } as unknown as BackupManagerBridge;
-    startBackup.mockResolvedValue({ ok: true, data: running });
+    startBackup.mockResolvedValue({ ok: true, data: [running] });
   });
 
   afterEach(cleanup);
@@ -82,6 +84,14 @@ describe('BackupsPage', () => {
     const rows = await screen.findAllByRole('row');
     expect(rows[1].textContent).toContain('FailedDisk full');
     expect(rows[2].textContent).toContain('Done1.5 KB4.2 s/backups/shop.sql');
+  });
+
+  it('lists each format on its own', async () => {
+    answer({ ...failed, format: BackupFormat.Compressed }, done);
+    open();
+    const rows = await screen.findAllByRole('row');
+    expect(rows[1].textContent).toContain('BAKFailedDisk full');
+    expect(rows[2].textContent).toContain('SQLDone1.5 KB');
   });
 
   it('starts one at a time', async () => {

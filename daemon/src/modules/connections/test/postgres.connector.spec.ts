@@ -4,13 +4,18 @@ import { createServer, type AddressInfo, type Server } from 'node:net';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { DatabaseError } from 'pg';
 import {
+  type BackupFileFormat,
   BackupFormat,
   DatabaseEngine,
   ERRORS,
   SslMode,
 } from '@backup-manager/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
-import type { ConnectionTarget } from '@connections/types/connection.types';
+import type { PostgresToolsService } from '@connections/services/postgres-tools.service';
+import type {
+  ConnectionTarget,
+  ServerVersion,
+} from '@connections/types/connection.types';
 
 const { TEST_POSTGRES_URL } = process.env;
 const { Database } = ERRORS;
@@ -34,13 +39,18 @@ const authentication = (request: number): Buffer => {
   return message('R', body);
 };
 
+/** The one installed here. */
+const tools = {
+  provide: () => Promise.resolve({ major: 17, path: 'pg_dump' }),
+} as unknown as PostgresToolsService;
+
 const WRONG_PASSWORD = message(
   'E',
   Buffer.from('SFATAL\0C28P01\0Mrefused\0\0'),
 );
 
 describe('PostgresConnector, on a fake server', () => {
-  const connector = new PostgresConnector();
+  const connector = new PostgresConnector(tools);
   let server: Server;
   let passwords: string[];
 
@@ -107,7 +117,7 @@ describe('PostgresConnector, on a fake server', () => {
 
 /** The server refuses a login, which a fake one can only do over TLS. */
 describe('PostgresConnector, with SSL mode prefer', () => {
-  const connector = new PostgresConnector();
+  const connector = new PostgresConnector(tools);
   const target: ConnectionTarget = {
     engine: DatabaseEngine.Postgres,
     host: 'localhost',
@@ -122,7 +132,7 @@ describe('PostgresConnector, with SSL mode prefer', () => {
   const connect = () =>
     jest.spyOn(
       connector as unknown as {
-        connect: (to: ConnectionTarget, ssl: boolean) => Promise<string>;
+        connect: (to: ConnectionTarget, ssl: boolean) => Promise<ServerVersion>;
       },
       'connect',
     );
@@ -134,8 +144,11 @@ describe('PostgresConnector, with SSL mode prefer', () => {
   it('retries without SSL when the SSL login is refused', async () => {
     const spy = connect()
       .mockRejectedValueOnce(refusal('28000'))
-      .mockResolvedValueOnce('PostgreSQL 17.2');
-    await expect(connector.test(target)).resolves.toBe('PostgreSQL 17.2');
+      .mockResolvedValueOnce({ name: 'PostgreSQL 17.2', major: 17 });
+    await expect(connector.test(target)).resolves.toEqual({
+      name: 'PostgreSQL 17.2',
+      major: 17,
+    });
     expect(spy.mock.calls.map(([, ssl]) => ssl)).toEqual([true, false]);
   });
 
@@ -165,7 +178,7 @@ const describeWithServer = TEST_POSTGRES_URL ? describe : describe.skip;
 
 describeWithServer('PostgresConnector, on a real server', () => {
   const url = new URL(TEST_POSTGRES_URL ?? 'postgres://unused');
-  const connector = new PostgresConnector();
+  const connector = new PostgresConnector(tools);
   const target: ConnectionTarget = {
     engine: DatabaseEngine.Postgres,
     host: url.hostname,
@@ -178,7 +191,7 @@ describeWithServer('PostgresConnector, on a real server', () => {
   const test = (change: Partial<ConnectionTarget> = {}) =>
     connector.test({ ...target, ...change });
 
-  it.each([
+  it.each<[BackupFileFormat, string]>([
     [BackupFormat.Sql, 'PostgreSQL database dump complete'],
     [BackupFormat.Compressed, 'PGDMP'],
   ])('dumps the database as %s', async (format, content) => {
@@ -194,13 +207,18 @@ describeWithServer('PostgresConnector, on a real server', () => {
       BackupFormat.Sql,
       new AbortController().signal,
     );
-    await expect(buffer(dump)).rejects.toThrow('password authentication');
+    await expect(buffer(dump)).rejects.toMatchObject({
+      code: Database.LOGIN_REFUSED.code,
+    });
   });
 
   it.each([SslMode.Disable, SslMode.Prefer])(
     'logs in with SSL mode %s',
     async (sslMode) => {
-      await expect(test({ sslMode })).resolves.toMatch(/^PostgreSQL \d+\.\d+/);
+      await expect(test({ sslMode })).resolves.toEqual({
+        name: expect.stringMatching(/^PostgreSQL \d+\.\d+/),
+        major: expect.any(Number),
+      });
     },
   );
 

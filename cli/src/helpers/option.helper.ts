@@ -25,7 +25,7 @@ export const sslModeOption = () =>
 export const backupFormatOption = () =>
   new Option(
     '--backup-format <format>',
-    'sql (.sql, for psql) or compressed (.bak, for pg_restore)',
+    'sql (.sql, for psql), compressed (.bak, for pg_restore) or both (a backup of each)',
   ).choices(Object.values(BackupFormat));
 
 export const hasConnection = <T extends DatabaseOptions>(

@@ -88,15 +88,8 @@ const BACKUP = {
   TOOL_MISSING: {
     code: 'E0202',
     langs: {
-      fr: "L'outil de sauvegarde n'est pas installé sur cet ordinateur.",
-      en: 'The backup tool is not installed on this computer',
-    },
-  },
-  TOOL_TOO_OLD: {
-    code: 'E0203',
-    langs: {
-      fr: "L'outil de sauvegarde est plus ancien que le serveur : mettez-le à jour.",
-      en: 'The backup tool is older than the server: update it',
+      fr: "L'outil de sauvegarde n'est pas installé et n'a pas pu être téléchargé.",
+      en: 'The backup tool is not installed, and could not be downloaded',
     },
   },
   TOOL_FAILED: {
@@ -146,9 +139,20 @@ const TAG = {
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Tag>;
 
+const SCHEDULE = {
+  NOT_FOUND: {
+    code: 'E0401',
+    langs: {
+      fr: "Cette base de données n'a pas de sauvegarde planifiée.",
+      en: 'This database has no schedule',
+    },
+  },
+} as const satisfies DomainErrors<ErrorCodesPrefix.Schedule>;
+
 export const ERRORS = {
   General: GENERAL,
   Database: DATABASE,
   Backup: BACKUP,
   Tag: TAG,
+  Schedule: SCHEDULE,
 } as const;

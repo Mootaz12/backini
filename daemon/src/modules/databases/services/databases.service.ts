@@ -60,7 +60,7 @@ export class DatabasesService {
   }: CreateDatabaseDto): Promise<DatabaseDto> {
     const tag = await this.tags.findEntity(tagId);
     const target = this.toTarget(connection);
-    await this.connections.test(target);
+    const tested = await this.connections.test(target);
     const entry = this.repo.create({
       ...target,
       name,
@@ -68,7 +68,9 @@ export class DatabasesService {
       backupFormat,
       password: this.encryptPassword(target.password),
     });
-    return (await this.saveUnique(entry)).toDto();
+    const saved = await this.saveUnique(entry);
+    this.prepareTool(tested);
+    return saved.toDto();
   }
 
   /** New connection settings are saved only once they work. */
@@ -78,7 +80,7 @@ export class DatabasesService {
   ): Promise<DatabaseDto> {
     const tag = tagId ? await this.tags.findEntity(tagId) : undefined;
     if (this.changesConnection(await this.findEntry(id), connection)) {
-      await this.testSavedConnection(id, connection);
+      this.prepareTool(await this.testSavedConnection(id, connection));
     }
     // Read again: it may have been removed during the test.
     const entry = await this.findEntry(id);
@@ -133,6 +135,11 @@ export class DatabasesService {
           ? this.decryptPassword(entry.name, entry.password)
           : null,
     };
+  }
+
+  /** Ahead of the first backup, which tries again if it fails. */
+  private prepareTool({ engine, serverMajor }: ConnectionTestDto): void {
+    this.connections.prepareTool(engine, serverMajor).catch(() => undefined);
   }
 
   private toTarget(connection: TestConnectionDto): ConnectionTarget {

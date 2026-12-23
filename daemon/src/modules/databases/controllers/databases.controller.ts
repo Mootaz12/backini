@@ -12,7 +12,6 @@ import {
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -20,7 +19,10 @@ import {
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from '@backup-manager/nest-shared';
 import { ConnectionTestDto } from '@connections';
-import { ApiConnectionFailedResponse } from '@databases/decorators/api-responses.decorator';
+import {
+  ApiConnectionFailedResponse,
+  ApiDatabaseNotFoundResponse,
+} from '@databases/decorators/api-responses.decorator';
 import { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import { DatabaseDto } from '@databases/dto/database.dto';
 import {
@@ -46,10 +48,7 @@ export class DatabasesController {
   @ApiOperation({ summary: 'Get a database by id' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DatabaseDto })
-  @ApiNotFoundResponse({
-    type: ErrorResponseDto,
-    description: 'Database not found (E0101).',
-  })
+  @ApiDatabaseNotFoundResponse()
   findById(@Param('id', ParseUUIDPipe) id: string): Promise<DatabaseDto> {
     return this.databases.findById(id);
   }
@@ -82,10 +81,7 @@ export class DatabasesController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: ConnectionTestDto })
-  @ApiNotFoundResponse({
-    type: ErrorResponseDto,
-    description: 'Database not found (E0101).',
-  })
+  @ApiDatabaseNotFoundResponse()
   @ApiConnectionFailedResponse()
   testSavedConnection(
     @Param('id', ParseUUIDPipe) id: string,
@@ -99,10 +95,7 @@ export class DatabasesController {
   @ApiConnectionFailedResponse()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DatabaseDto })
-  @ApiNotFoundResponse({
-    type: ErrorResponseDto,
-    description: 'Database not found (E0101).',
-  })
+  @ApiDatabaseNotFoundResponse()
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description: 'Name already taken (E0102).',

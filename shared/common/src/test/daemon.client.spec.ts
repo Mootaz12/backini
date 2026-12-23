@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { DaemonClient } from '../client';
+import { DatabaseEngine } from '../index';
 
 const respond = (status: number, body?: unknown) =>
   jest.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -102,5 +103,17 @@ describe('DaemonClient', () => {
     await expect(daemon.listDatabases()).rejects.toThrow(unreachable);
     await expect(daemon.updateDatabase('1', {})).rejects.toThrow(unreachable);
     expect(timeout.mock.calls).toEqual([[5000], [30_000]]);
+  });
+
+  it('does not call the daemon lost when a download is slow', async () => {
+    jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() =>
+        AbortSignal.abort(new DOMException('Too long', 'TimeoutError')),
+      );
+    const body = { engine: DatabaseEngine.Postgres, serverMajor: 17 };
+    await expect(daemon.prepareBackupTool(body)).rejects.toThrow(
+      'It is taking too long',
+    );
   });
 });

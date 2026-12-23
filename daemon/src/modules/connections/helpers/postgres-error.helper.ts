@@ -66,10 +66,5 @@ export function toDumpException(
   const detail =
     messages.replace(/^pg_dump: (error: |detail: )?/gm, '').trim() ||
     startError?.message;
-  return new BackupFailedException(
-    messages.includes('server version mismatch')
-      ? Backup.TOOL_TOO_OLD
-      : Backup.TOOL_FAILED,
-    detail,
-  );
+  return new BackupFailedException(Backup.TOOL_FAILED, detail);
 }

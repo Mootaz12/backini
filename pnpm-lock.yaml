@@ -222,6 +222,9 @@ catalogs:
     class-validator:
       specifier: ^0.15.1
       version: 0.15.1
+    croner:
+      specifier: ^11.2.0
+      version: 11.2.0
     dayjs:
       specifier: ^1.11.23
       version: 1.11.23
@@ -369,6 +372,9 @@ importers:
       class-validator:
         specifier: 'catalog:'
         version: 0.15.1
+      croner:
+        specifier: 'catalog:'
+        version: 11.2.0
       dayjs:
         specifier: 'catalog:'
         version: 1.11.23
@@ -470,6 +476,9 @@ importers:
 
   shared/common:
     dependencies:
+      croner:
+        specifier: 'catalog:'
+        version: 11.2.0
       dayjs:
         specifier: 'catalog:'
         version: 1.11.23
@@ -2436,6 +2445,10 @@ packages:
   cron@4.4.0:
     resolution: {integrity: sha512-fkdfq+b+AHI4cKdhZlppHveI/mgz2qpiYxcm+t5E5TsxX7QrLS1VE0+7GENEk9z0EeGPcpSciGv6ez24duWhwQ==}
     engines: {node: '>=18.x'}
+
+  croner@11.2.0:
+    resolution: {integrity: sha512-+Aq6/3KuXdJLKVS7sjykUMyqgfIOogCJwcaqhB/6QU/toTrOnEWNhr5EPblhms5Wx+rlOr63N9m7al6lQR0NrQ==}
+    engines: {node: '>=18.0'}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -6175,6 +6188,8 @@ snapshots:
     dependencies:
       '@types/luxon': 3.7.6
       luxon: 3.7.2
+
+  croner@11.2.0: {}
 
   cross-spawn@7.1.2:
     dependencies:

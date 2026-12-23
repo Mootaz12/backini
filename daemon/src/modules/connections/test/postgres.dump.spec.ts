@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import {
+  type BackupFileFormat,
   BackupFormat,
   DatabaseEngine,
   ERRORS,
@@ -23,6 +24,8 @@ const target = {
   sslMode: SslMode.Require,
 };
 
+const tool = { major: 17, path: 'pg_dump' };
+
 describe('dumpPostgres', () => {
   const { PATH } = process.env;
   let folder: string;
@@ -35,8 +38,8 @@ describe('dumpPostgres', () => {
     process.env.PATH = `${folder}:${PATH}`;
   };
 
-  const dump = (format = BackupFormat.Sql) =>
-    text(dumpPostgres(target, format));
+  const dump = (format: BackupFileFormat = BackupFormat.Sql) =>
+    text(dumpPostgres(target, format, tool));
 
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), 'pg-dump-'));
@@ -49,7 +52,12 @@ describe('dumpPostgres', () => {
 
   it('gives the connection to pg_dump, the password out of sight', async () => {
     await install('echo "$@"; env');
-    const output = await dump(BackupFormat.Compressed);
+    const output = await text(
+      dumpPostgres(target, BackupFormat.Compressed, {
+        ...tool,
+        libraries: '/tools/lib',
+      }),
+    );
     const [args] = output.split('\n');
     expect(args).toContain('--format=custom');
     expect(args).not.toContain('p@ss');
@@ -60,6 +68,7 @@ describe('dumpPostgres', () => {
       'PGUSER=admin',
       'PGPASSWORD=p@ss',
       'PGSSLMODE=require',
+      'LD_LIBRARY_PATH=/tools/lib',
     ]) {
       expect(output).toContain(`${setting}\n`);
     }
@@ -82,7 +91,13 @@ describe('dumpPostgres', () => {
 
   it('stops a dump when the server goes silent', async () => {
     await install('echo half; exec sleep 60');
-    const content = dumpPostgres(target, BackupFormat.Sql, undefined, 300);
+    const content = dumpPostgres(
+      target,
+      BackupFormat.Sql,
+      tool,
+      undefined,
+      300,
+    );
     await expect(text(content)).rejects.toMatchObject({
       code: Backup.STALLED.code,
       message: `${Backup.STALLED.langs.en}: 300 ms`,
@@ -95,6 +110,7 @@ describe('dumpPostgres', () => {
     for await (const chunk of dumpPostgres(
       target,
       BackupFormat.Sql,
+      tool,
       undefined,
       400,
     )) {
@@ -107,18 +123,9 @@ describe('dumpPostgres', () => {
   it('stops on the signal', async () => {
     await install('echo half; exec sleep 60');
     const signal = AbortSignal.timeout(200);
-    const content = dumpPostgres(target, BackupFormat.Sql, signal);
+    const content = dumpPostgres(target, BackupFormat.Sql, tool, signal);
     await expect(text(content)).rejects.toMatchObject({
       code: Backup.TOOL_FAILED.code,
-    });
-  });
-
-  it('says when pg_dump is older than the server', async () => {
-    await install(
-      'echo "pg_dump: error: aborting because of server version mismatch" >&2; exit 1',
-    );
-    await expect(dump()).rejects.toMatchObject({
-      code: Backup.TOOL_TOO_OLD.code,
     });
   });
 
@@ -132,7 +139,7 @@ describe('dumpPostgres', () => {
   it('stops pg_dump when nobody reads any more', async () => {
     await install('echo $$; exec sleep 60');
     let pid = 0;
-    for await (const chunk of dumpPostgres(target, BackupFormat.Sql)) {
+    for await (const chunk of dumpPostgres(target, BackupFormat.Sql, tool)) {
       pid = Number(chunk.toString());
       break;
     }

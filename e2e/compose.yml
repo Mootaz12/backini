@@ -1,0 +1,48 @@
+name: backup-manager-e2e
+
+x-postgres: &postgres
+  environment:
+    POSTGRES_PASSWORD: secret
+    POSTGRES_DB: shop
+  tmpfs: [/var/lib/postgresql]
+  volumes: ['backups:/backups:ro']
+  networks: [databases]
+  healthcheck:
+    test: pg_isready -h 127.0.0.1 -U postgres -d shop
+    interval: 1s
+    retries: 60
+
+services:
+  daemon:
+    build:
+      context: ..
+      dockerfile: e2e/Dockerfile
+    init: true
+    volumes: ['backups:/backups']
+    # `internet` can be cut without losing the databases.
+    networks: [databases, internet]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4310/api/tags').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 1s
+      retries: 60
+
+  postgres-9.6: { <<: *postgres, image: 'postgres:9.6-alpine' }
+  postgres-13: { <<: *postgres, image: 'postgres:13-alpine' }
+  postgres-14: { <<: *postgres, image: 'postgres:14-alpine' }
+  postgres-15: { <<: *postgres, image: 'postgres:15-alpine' }
+  postgres-16: { <<: *postgres, image: 'postgres:16-alpine' }
+  postgres-17: { <<: *postgres, image: 'postgres:17-alpine' }
+  postgres-18: { <<: *postgres, image: 'postgres:18-alpine' }
+  postgres-19: { <<: *postgres, image: 'postgres:19-alpine' }
+
+volumes:
+  backups:
+
+networks:
+  databases:
+    internal: true
+  internet:
