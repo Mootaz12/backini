@@ -73,6 +73,7 @@ const backup: BackupResponse = {
   createdAt: '2026-12-22T09:00:00.000Z',
   updatedAt: '2026-12-22T09:00:00.000Z',
   databaseId: 'id-1',
+  format: BackupFormat.Sql,
   status: BackupStatus.Done,
   location: '/backups/shop.sql',
   sizeBytes: 1536,
@@ -94,6 +95,7 @@ describe('DatabasesPage', () => {
     createTag: jest.fn<BackupManagerBridge['createTag']>(),
     updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
     deleteTag: jest.fn<BackupManagerBridge['deleteTag']>(),
+    prepareBackupTool: jest.fn<BackupManagerBridge['prepareBackupTool']>(),
     listSchedules: jest.fn<BackupManagerBridge['listSchedules']>(),
     saveSchedule: jest.fn<BackupManagerBridge['saveSchedule']>(),
     pauseSchedule: jest.fn<BackupManagerBridge['pauseSchedule']>(),
@@ -144,13 +146,22 @@ describe('DatabasesPage', () => {
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
     bridge.listTags.mockResolvedValue({ ok: true, data: [local, prod] });
+    bridge.prepareBackupTool.mockResolvedValue({
+      ok: true,
+      data: { name: 'pg_dump 17' },
+    });
     bridge.listSchedules.mockResolvedValue({ ok: true, data: [] });
     bridge.listBackups.mockResolvedValue({ ok: true, data: [] });
-    bridge.startBackup.mockResolvedValue({ ok: true, data: backup });
+    bridge.startBackup.mockResolvedValue({ ok: true, data: [backup] });
     for (const call of [bridge.testConnection, bridge.testSavedConnection]) {
       call.mockResolvedValue({
         ok: true,
-        data: { serverVersion: 'PostgreSQL 17.12', durationMs: 42 },
+        data: {
+          engine: DatabaseEngine.Postgres,
+          serverVersion: 'PostgreSQL 17.12',
+          serverMajor: 17,
+          durationMs: 42,
+        },
       });
     }
   });
@@ -416,6 +427,25 @@ describe('DatabasesPage', () => {
     );
   });
 
+  it('says when the backup tool can’t be downloaded, and tries again', async () => {
+    bridge.prepareBackupTool.mockResolvedValueOnce({
+      ok: false,
+      message: 'No internet',
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    await screen.findByText('Connected (42 ms)');
+    expect((await screen.findByRole('alert')).textContent).toBe('No internet');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('pg_dump 17');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(bridge.prepareBackupTool).toHaveBeenCalledWith({
+      engine: DatabaseEngine.Postgres,
+      serverMajor: 17,
+    });
+  });
+
   it('tests a new connection once it is filled in, without a name', async () => {
     const user = open();
     await user.click(
@@ -591,7 +621,12 @@ describe('DatabasesPage', () => {
         answer = () =>
           resolve({
             ok: true,
-            data: { serverVersion: 'PostgreSQL 17.12', durationMs: 42 },
+            data: {
+              engine: DatabaseEngine.Postgres,
+              serverVersion: 'PostgreSQL 17.12',
+              serverMajor: 17,
+              durationMs: 42,
+            },
           });
       }),
     );

@@ -23,6 +23,12 @@ export {
   type UpdateTagRequest,
 } from './tags/tag.schemas';
 export {
+  BackupToolResponseSchema,
+  PrepareBackupToolRequestSchema,
+  type BackupToolResponse,
+  type PrepareBackupToolRequest,
+} from './backup-tools/backup-tool.schemas';
+export {
   BackupResponseSchema,
   type BackupResponse,
 } from './backups/backup.schemas';

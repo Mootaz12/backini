@@ -33,6 +33,8 @@ export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
   },
 };
 
+export const BACKUP_TOOL_QUERY_KEY = ['backup-tool'];
+
 export const BACKUP_FORMAT_OPTIONS: FieldOption<BackupFormat>[] = [
   {
     value: BackupFormat.Sql,
@@ -43,6 +45,11 @@ export const BACKUP_FORMAT_OPTIONS: FieldOption<BackupFormat>[] = [
     value: BackupFormat.Compressed,
     label: 'Compressed (.bak)',
     hint: 'Smaller files. Restore them with pg_restore.',
+  },
+  {
+    value: BackupFormat.Both,
+    label: 'Both',
+    hint: 'One backup of each. Takes the most time and room.',
   },
 ];
 

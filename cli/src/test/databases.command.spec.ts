@@ -62,6 +62,7 @@ const backup: BackupResponse = {
   createdAt: '2026-12-22T09:00:00.000Z',
   updatedAt: '2026-12-22T09:00:00.000Z',
   databaseId: ID,
+  format: BackupFormat.Sql,
   status: BackupStatus.Running,
   location: null,
   sizeBytes: null,
@@ -104,6 +105,7 @@ describe('databases command', () => {
     saveSchedule: jest.fn<DaemonClient['saveSchedule']>(),
     pauseSchedule: jest.fn<DaemonClient['pauseSchedule']>(),
     deleteSchedule: jest.fn<DaemonClient['deleteSchedule']>(),
+    prepareBackupTool: jest.fn<DaemonClient['prepareBackupTool']>(),
     testConnection: jest.fn<DaemonClient['testConnection']>(),
     testSavedConnection: jest.fn<DaemonClient['testSavedConnection']>(),
   };
@@ -135,11 +137,17 @@ describe('databases command', () => {
     jest.mocked(readPassword).mockResolvedValue('secret');
     daemon.createDatabase.mockResolvedValue(database);
     daemon.updateDatabase.mockResolvedValue(database);
-    const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+    const tested = {
+      engine: DatabaseEngine.Postgres,
+      serverVersion: 'PostgreSQL 17.12',
+      serverMajor: 17,
+      durationMs: 42,
+    };
     daemon.testConnection.mockResolvedValue(tested);
     daemon.testSavedConnection.mockResolvedValue(tested);
+    daemon.prepareBackupTool.mockResolvedValue({ name: 'pg_dump 17' });
     daemon.listBackups.mockResolvedValue([]);
-    daemon.startBackup.mockResolvedValue(backup);
+    daemon.startBackup.mockResolvedValue([backup]);
     daemon.listSchedules.mockResolvedValue([schedule]);
   });
 
@@ -290,6 +298,24 @@ describe('databases command', () => {
     await expect(run(`backup ${ID}`)).rejects.toThrow('Disk full');
   });
 
+  it('waits for both formats, and shows the one that is done', async () => {
+    const other: BackupResponse = {
+      ...backup,
+      id: 'b-2',
+      format: BackupFormat.Compressed,
+    };
+    const failed = { ...other, status: BackupStatus.Failed, error: 'Full' };
+    daemon.startBackup.mockResolvedValue([backup, other]);
+    daemon.listBackups
+      .mockResolvedValueOnce([done, other])
+      .mockResolvedValueOnce([done, failed]);
+    await expect(run(`backup ${ID}`)).rejects.toThrow('Full');
+    expect(table).toHaveBeenCalledWith([
+      expect.objectContaining({ format: 'SQL', status: 'done' }),
+      expect.objectContaining({ format: 'BAK', status: 'failed' }),
+    ]);
+  });
+
   it('says when there are no backups', async () => {
     await run(`backups ${ID}`);
     expect(log).toHaveBeenCalledWith('No backups.');
@@ -333,7 +359,15 @@ describe('databases command', () => {
     expect(log.mock.calls.flat()).toEqual([
       'Connected (42 ms)',
       'Server: PostgreSQL 17.12',
+      'Getting its backup tool ready…',
+      'Backup tool: pg_dump 17',
     ]);
+  });
+
+  it('fails when the backup tool can’t be there', async () => {
+    daemon.prepareBackupTool.mockRejectedValue(new Error('offline'));
+    await expect(run(`test ${ID}`)).rejects.toThrow('offline');
+    expect(log).toHaveBeenCalledWith('Connected (42 ms)');
   });
 
   it('tests a saved database, with changes', async () => {

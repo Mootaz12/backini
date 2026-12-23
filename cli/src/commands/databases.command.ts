@@ -7,7 +7,7 @@ import {
 } from '@backup-manager/shared';
 import type { HealthChecksQuery } from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
-import { waitForBackup } from '../helpers/backup.helper';
+import { waitForBackups } from '../helpers/backup.helper';
 import { toRangeEnd, toRangeStart, toTime } from '../helpers/date.helper';
 import {
   backupFormatOption,
@@ -76,18 +76,22 @@ export function databasesCommand(daemon: DaemonClient): Command {
           );
         }
         const password = options.password ? await readPassword() : undefined;
-        if (id) {
-          printConnectionTest(
-            await daemon.testSavedConnection(id, {
-              ...toConnection(options),
-              password,
-            }),
-          );
-        } else if (hasConnection(options)) {
-          printConnectionTest(
-            await daemon.testConnection({ ...toConnection(options), password }),
-          );
-        }
+        const result =
+          !id && hasConnection(options)
+            ? await daemon.testConnection({
+                ...toConnection(options),
+                password,
+              })
+            : await daemon.testSavedConnection(id!, {
+                ...toConnection(options),
+                password,
+              });
+        printConnectionTest(result);
+        const { name } = await daemon.prepareBackupTool({
+          engine: result.engine,
+          serverMajor: result.serverMajor,
+        });
+        console.log(`Backup tool: ${name}`);
       },
     );
 
@@ -137,18 +141,23 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .addArgument(idArgument('<id>'))
     .description('Back up a database now, and wait until it is done')
     .action(async (id: string) => {
-      const backup = await waitForBackup(daemon, await daemon.startBackup(id));
-      if (backup.status === BackupStatus.Failed) {
-        throw new DaemonError(backup.error ?? 'The backup failed');
+      const started = await daemon.startBackup(id);
+      const backups = await waitForBackups(daemon, id, started);
+      printBackups(backups);
+      const failed = backups.filter(
+        ({ status }) => status === BackupStatus.Failed,
+      );
+      if (failed.length) {
+        const reasons = failed.map(({ error }) => error ?? 'The backup failed');
+        throw new DaemonError([...new Set(reasons)].join('\n'));
       }
-      printBackups([backup]);
     });
 
   databases
     .command('backups')
     .addArgument(idArgument('<id>'))
     .description(
-      `List the backups of a database, newest first (the last ${BACKUPS_KEPT} are kept)`,
+      `List the backups of a database, newest first (the last ${BACKUPS_KEPT} of each format are kept)`,
     )
     .action(async (id: string) => printBackups(await daemon.listBackups(id)));
 

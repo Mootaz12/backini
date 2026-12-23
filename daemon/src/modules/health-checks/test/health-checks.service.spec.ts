@@ -27,7 +27,12 @@ import { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthCheck } from '@health-checks/entities/health-check.entity';
 import { HealthChecksService } from '@health-checks/services/health-checks.service';
 
-const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+const tested = {
+  engine: DatabaseEngine.Postgres,
+  serverVersion: 'PostgreSQL 17.12',
+  serverMajor: 17,
+  durationMs: 42,
+};
 
 const unreachable = new DatabaseConnectionException(
   ERRORS.Database.SERVER_UNREACHABLE,

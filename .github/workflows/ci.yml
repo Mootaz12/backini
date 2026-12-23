@@ -51,6 +51,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+  e2e:
+    name: Back up and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./e2e/run.sh
+
   build:
     name: Build ${{ matrix.app }}
     runs-on: ubuntu-24.04

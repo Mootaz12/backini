@@ -1,7 +1,9 @@
 import type { DaemonEvent } from '@backup-manager/shared';
 import type {
   BackupResponse,
+  BackupToolResponse,
   ConnectionTestResponse,
+  PrepareBackupToolRequest,
   CreateDatabaseInput,
   CreateTagRequest,
   DatabaseResponse,
@@ -49,6 +51,9 @@ export interface BackupManagerBridge {
     body: UpdateTagRequest,
   ): Promise<BridgeResult<TagResponse>>;
   deleteTag(id: string): Promise<BridgeResult<void>>;
+  prepareBackupTool(
+    body: PrepareBackupToolRequest,
+  ): Promise<BridgeResult<BackupToolResponse>>;
   listSchedules(): Promise<BridgeResult<ScheduleResponse[]>>;
   saveSchedule(
     databaseId: string,
@@ -60,7 +65,7 @@ export interface BackupManagerBridge {
   ): Promise<BridgeResult<ScheduleResponse>>;
   deleteSchedule(databaseId: string): Promise<BridgeResult<void>>;
   listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
-  startBackup(databaseId: string): Promise<BridgeResult<BackupResponse>>;
+  startBackup(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   testConnection(
     body: TestConnectionInput,
   ): Promise<BridgeResult<ConnectionTestResponse>>;

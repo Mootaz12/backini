@@ -14,25 +14,21 @@ import {
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
 import { BACKUPS_KEPT } from '@backup-manager/shared';
+import { ApiDatabaseNotFoundResponse } from '@databases';
 import { ApiRunningResponse } from '@backups/decorators/api-responses.decorator';
 import { BackupDto } from '@backups/dto/backup.dto';
 import { BackupsService } from '@backups/services/backups.service';
 
 @ApiTags('backups')
 @ApiParam({ name: 'id', format: 'uuid' })
-@ApiNotFoundResponse({
-  type: ErrorResponseDto,
-  description: 'Database not found (E0101).',
-})
+@ApiDatabaseNotFoundResponse()
 @Controller('databases/:id')
 export class BackupsController {
   constructor(private readonly backups: BackupsService) {}
@@ -46,12 +42,12 @@ export class BackupsController {
 
   @Post('backups')
   @ApiOperation({
-    summary: 'Start a backup',
-    description: `Answers before it ends. The last ${BACKUPS_KEPT} are kept.`,
+    summary: 'Start a backup in each format of the database',
+    description: `Answers before it ends. The last ${BACKUPS_KEPT} of each format are kept.`,
   })
-  @ApiCreatedResponse({ type: BackupDto })
+  @ApiCreatedResponse({ type: BackupDto, isArray: true })
   @ApiRunningResponse()
-  start(@Param('id', ParseUUIDPipe) id: string): Promise<BackupDto> {
+  start(@Param('id', ParseUUIDPipe) id: string): Promise<BackupDto[]> {
     return this.backups.start(id);
   }
 

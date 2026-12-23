@@ -1,6 +1,6 @@
 # backup-manager
 
-Backs up databases (PostgreSQL for now). For now a backup starts on demand; schedules come next.
+Backs up databases (PostgreSQL for now). Backups start on demand or on a schedule.
 
 | Part | Folder | Role |
 |---|---|---|
@@ -11,7 +11,7 @@ Backs up databases (PostgreSQL for now). For now a backup starts on demand; sche
 
 ## Run
 
-Needs Node 26 (`nvm use`), pnpm 12, and `pg_dump` at least as recent as your PostgreSQL servers.
+Needs Node 26 (`nvm use`) and pnpm 12. On Debian and Ubuntu the daemon downloads the `pg_dump` it needs; elsewhere, install one as recent as your PostgreSQL servers.
 
 ```bash
 pnpm install
@@ -54,14 +54,28 @@ The tag and the format are settings of the database:
 |---|---|---|
 | SQL (default) | `.sql` | `psql -d <database> -f <file>` |
 | Compressed | `.bak` | `pg_restore -d <database> <file>` |
+| Both | a backup of each | |
 
-- The last 30 backups of each database are kept. A failed one never replaces a good one.
+- The last 30 backups of each database are kept, per format. A failed one never replaces a good one.
+- Both makes two backups, one after the other. Each is listed, and succeeds or fails, on its own.
 - A file appears only once it is complete.
 - A backup is stopped when the server sends nothing for 10 minutes, or when the daemon stops.
 - A database can't be removed while it is being backed up.
 - Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
 
 To store them elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
+
+### pg_dump
+
+Before each backup the daemon asks the server its version, and uses the `pg_dump` of that version:
+
+1. one installed on the computer, or
+2. one it downloads from [PostgreSQL's own repository](https://wiki.postgresql.org/wiki/Apt) into `daemon/tools`, or the folder in `TOOLS_DIR`. `apt` checks its signature; nothing is installed and no admin rights are needed. After 30 days it downloads it again in the background, for the fixes.
+3. If it can't be downloaded, the closest newer one there is. Such a backup may show errors when restored on the older server.
+
+Servers older than PostgreSQL 10 are read with `pg_dump` 10. Testing a connection, in the app or with the CLI, also gets the tool ready.
+
+`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared.
 
 ## Schedules
 
@@ -101,7 +115,7 @@ Every 30 seconds, and when it starts, the daemon logs in to each database and sa
 
 ## Add an engine
 
-Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
+Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection, gets its backup tool ready and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
 
 ## Test
 

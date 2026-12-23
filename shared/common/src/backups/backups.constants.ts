@@ -1,11 +1,24 @@
 import { BackupFormat } from './backup-format.enum';
+import type { BackupFileFormat } from './backups.types';
 
-/** Per database; as many failed ones stay listed. */
+/** Per database and format; as many failed ones stay listed. */
 export const BACKUPS_KEPT = 30;
 
-export const BACKUP_EXTENSIONS: Record<BackupFormat, string> = {
+export const BACKUP_EXTENSIONS: Record<BackupFileFormat, string> = {
   [BackupFormat.Sql]: 'sql',
   [BackupFormat.Compressed]: 'bak',
 };
 
 export const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+export const FORMAT_LABELS: Record<BackupFileFormat, string> = {
+  [BackupFormat.Sql]: 'SQL',
+  [BackupFormat.Compressed]: 'BAK',
+};
+
+/** The backups each choice makes. */
+export const FILE_FORMATS: Record<BackupFormat, BackupFileFormat[]> = {
+  [BackupFormat.Sql]: [BackupFormat.Sql],
+  [BackupFormat.Compressed]: [BackupFormat.Compressed],
+  [BackupFormat.Both]: [BackupFormat.Compressed, BackupFormat.Sql],
+};

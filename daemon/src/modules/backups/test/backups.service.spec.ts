@@ -123,7 +123,7 @@ describe('BackupsService', () => {
           finish = () => resolve({ location: name, sizeBytes: 1536 });
         }),
     );
-    const started = await service.start(databaseId);
+    const [started] = await service.start(databaseId);
     expect(started.status).toBe(BackupStatus.Running);
     await expect(service.start(databaseId)).rejects.toMatchObject({
       code: ERRORS.Backup.RUNNING.code,
@@ -153,6 +153,115 @@ describe('BackupsService', () => {
     );
   });
 
+  describe('in both formats', () => {
+    beforeEach(() =>
+      entries.update(databaseId, { backupFormat: BackupFormat.Both }),
+    );
+
+    it('makes one backup of each, one at a time', async () => {
+      let active = 0;
+      storage.save.mockImplementation(async (name) => {
+        expect(++active).toBe(1);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        active--;
+        return { location: name, sizeBytes: 1536 };
+      });
+      await backUp();
+      const backups = await service.findAll(databaseId);
+      expect(backups.map(({ format }) => format).sort()).toEqual([
+        BackupFormat.Compressed,
+        BackupFormat.Sql,
+      ]);
+      for (const { status, format, location } of backups) {
+        expect(status).toBe(BackupStatus.Done);
+        expect(location).toMatch(
+          format === BackupFormat.Sql ? /\.sql$/ : /\.bak$/,
+        );
+      }
+    });
+
+    it.each([
+      [0, BackupFormat.Compressed],
+      [1, BackupFormat.Sql],
+    ])('keeps the other when number %i fails', async (index, format) => {
+      if (index) {
+        storage.save.mockResolvedValueOnce({ location: '/a', sizeBytes: 1 });
+      }
+      storage.save.mockRejectedValueOnce(new Error('Disk full'));
+      await backUp();
+      const backups = await service.findAll(databaseId);
+      expect(backups).toHaveLength(2);
+      for (const backup of backups) {
+        expect(backup).toMatchObject(
+          backup.format === format
+            ? { status: BackupStatus.Failed, error: 'Disk full' }
+            : { status: BackupStatus.Done, error: null },
+        );
+      }
+      expect(storage.delete).not.toHaveBeenCalled();
+    });
+
+    it('starts neither again until both have ended', async () => {
+      let finish: () => void = () => undefined;
+      storage.save
+        .mockResolvedValueOnce({ location: '/a.bak', sizeBytes: 1 })
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = () => resolve({ location: '/a.sql', sizeBytes: 1 });
+            }),
+        );
+      await service.start(databaseId);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect((await statuses()).sort()).toEqual([
+        BackupStatus.Done,
+        BackupStatus.Running,
+      ]);
+      await expect(service.start(databaseId)).rejects.toMatchObject({
+        code: ERRORS.Backup.RUNNING.code,
+      });
+      finish();
+    });
+
+    it('stops both with the daemon', async () => {
+      storage.save.mockImplementation(
+        () =>
+          new Promise((_resolve, reject) => {
+            const signal = dump.mock.calls[0][2];
+            signal.addEventListener('abort', () =>
+              reject(new Error('Aborted')),
+            );
+          }),
+      );
+      await service.start(databaseId);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await service.onModuleDestroy();
+      expect(storage.save).toHaveBeenCalledTimes(1);
+      const error = ERRORS.Backup.INTERRUPTED.langs.en;
+      await expect(service.findAll(databaseId)).resolves.toMatchObject([
+        { status: BackupStatus.Failed, error },
+        { status: BackupStatus.Failed, error },
+      ]);
+    });
+
+    it('keeps the last ones of each format', async () => {
+      await repo.insert(
+        Array.from({ length: BACKUPS_KEPT }, (_, index) => ({
+          databaseId,
+          format: BackupFormat.Sql as const,
+          status: BackupStatus.Done,
+          location: `/old/${index}`,
+          createdAt: dayjs()
+            .subtract(index + 1, 'hour')
+            .toDate(),
+        })),
+      );
+      await backUp();
+      expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
+      await expect(repo.count()).resolves.toBe(BACKUPS_KEPT + 1);
+    });
+  });
+
   it('records why it failed, and can run again', async () => {
     storage.save.mockRejectedValueOnce(new Error('Disk full'));
     await backUp();
@@ -167,6 +276,7 @@ describe('BackupsService', () => {
     const old = (status: BackupStatus) =>
       Array.from({ length: BACKUPS_KEPT }, (_, index) => ({
         databaseId,
+        format: BackupFormat.Compressed as const,
         status,
         location: status === BackupStatus.Done ? `/old/${index}` : null,
         createdAt: dayjs()
@@ -239,6 +349,12 @@ describe('BackupsService', () => {
         error: ERRORS.Backup.INTERRUPTED.langs.en,
       },
     ]);
+  });
+
+  it('starts none once the daemon is stopping', async () => {
+    await service.onModuleDestroy();
+    await expect(service.start(databaseId)).rejects.toThrow();
+    await expect(repo.count()).resolves.toBe(0);
   });
 
   it('gives a single, valid file name', async () => {

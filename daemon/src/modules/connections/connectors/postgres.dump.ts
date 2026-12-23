@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import {
-  type BackupFormat,
+  type BackupFileFormat,
   DUMP_MAX_SILENCE_MS,
   ERRORS,
   formatDuration,
@@ -8,24 +8,25 @@ import {
 import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import {
   MAX_ERROR_LENGTH,
-  PG_DUMP,
   PG_DUMP_ARGS,
   PG_DUMP_FORMATS,
 } from '@connections/constants/postgres.constants';
 import { toEnvironment } from '@connections/helpers/postgres-environment.helper';
 import { toDumpException } from '@connections/helpers/postgres-error.helper';
 import type { ConnectionTarget } from '@connections/types/connection.types';
+import type { PostgresTool } from '@connections/types/postgres-tool.types';
 
 /** What creates the database's content again. */
 export async function* dumpPostgres(
   target: ConnectionTarget,
-  format: BackupFormat,
+  format: BackupFileFormat,
+  tool: PostgresTool,
   signal?: AbortSignal,
   maxSilenceMs = DUMP_MAX_SILENCE_MS,
 ): AsyncGenerator<Buffer> {
   const args = [...PG_DUMP_ARGS, `--format=${PG_DUMP_FORMATS[format]}`];
-  const child = spawn(PG_DUMP, args, {
-    env: toEnvironment(target),
+  const child = spawn(tool.path, args, {
+    env: toEnvironment(target, tool),
     stdio: ['ignore', 'pipe', 'pipe'],
     signal,
     // On SIGTERM it would first try to reach a server that may be frozen.

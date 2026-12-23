@@ -16,7 +16,7 @@ export function BackupsPage({ database, onBack }: BackupsPageProps) {
   return (
     <DetailPage
       title={`Backups of ${database.name}`}
-      note={`The last ${BACKUPS_KEPT} are kept.`}
+      note={`The last ${BACKUPS_KEPT} of each format are kept.`}
       onBack={onBack}
     >
       <ScheduleSection databaseId={database.id} />

@@ -7,6 +7,7 @@ import {
   BACKUPS_KEPT,
   BackupStatus,
   DaemonEvent,
+  FILE_FORMATS,
 } from '@backup-manager/shared';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
@@ -75,18 +76,23 @@ export class BackupsService implements OnModuleDestroy {
     return backups.map((backup) => backup.toDto());
   }
 
-  /** Answers once started; its end is a DaemonEvent. */
-  async start(databaseId: string): Promise<BackupDto> {
-    const { name } = await this.databases.findById(databaseId);
+  /** One per format; answers once started, ends are DaemonEvents. */
+  async start(databaseId: string): Promise<BackupDto[]> {
+    const { name, backupFormat } = await this.databases.findById(databaseId);
     this.stopping.signal.throwIfAborted();
     if (this.running.has(databaseId)) throw new BackupRunningException(name);
     this.running.add(databaseId);
     try {
-      const backup = await this.repo.save(this.repo.create({ databaseId }));
-      const run = this.run(backup);
+      const createdAt = dayjs().toDate();
+      const backups = await this.repo.save(
+        FILE_FORMATS[backupFormat].map((format) =>
+          this.repo.create({ databaseId, format, createdAt }),
+        ),
+      );
+      const run = this.runAll(databaseId, backups);
       this.runs.add(run);
       void run.then(() => this.runs.delete(run));
-      return backup.toDto();
+      return backups.map((backup) => backup.toDto());
     } catch (error) {
       this.running.delete(databaseId);
       if (isForeignKeyViolation(error)) {
@@ -117,33 +123,40 @@ export class BackupsService implements OnModuleDestroy {
     }
   }
 
-  /** Never throws. */
-  private async run({ id, databaseId, createdAt }: Backup): Promise<void> {
-    const start = performance.now();
-    try {
-      const result = await this.dump(databaseId, createdAt);
-      const durationMs = Math.round(performance.now() - start);
-      await this.repo.update({ id }, { ...result, durationMs });
-      await this.removeOld(databaseId, result.status);
-    } catch (error) {
-      this.logger.error('Backup not recorded', error);
-    } finally {
-      this.running.delete(databaseId);
+  /** One at a time; each ends well or badly on its own. */
+  private async runAll(databaseId: string, backups: Backup[]): Promise<void> {
+    for (const backup of backups) {
+      await this.run(backup);
+      if (backup === backups.at(-1)) this.running.delete(databaseId);
       this.events.emit(DaemonEvent.Backups);
     }
   }
 
-  private async dump(databaseId: string, date: Date): Promise<BackupResult> {
+  /** Never throws. */
+  private async run(backup: Backup): Promise<void> {
+    const start = performance.now();
     try {
+      const result = await this.dump(backup);
+      const durationMs = Math.round(performance.now() - start);
+      await this.repo.update({ id: backup.id }, { ...result, durationMs });
+      await this.removeOld(backup, result.status);
+    } catch (error) {
+      this.logger.error('Backup not recorded', error);
+    }
+  }
+
+  private async dump({
+    databaseId,
+    format,
+    createdAt,
+  }: Backup): Promise<BackupResult> {
+    try {
+      this.stopping.signal.throwIfAborted();
       const database = await this.databases.findById(databaseId);
       const target = await this.databases.findTarget(databaseId);
       const file = await this.storage.save(
-        this.toFileName(database, date),
-        this.connections.dump(
-          target,
-          database.backupFormat,
-          this.stopping.signal,
-        ),
+        `${this.toName(database, createdAt)}.${BACKUP_EXTENSIONS[format]}`,
+        this.connections.dump(target, format, this.stopping.signal),
       );
       return { status: BackupStatus.Done, ...file };
     } catch (error) {
@@ -155,11 +168,11 @@ export class BackupsService implements OnModuleDestroy {
 
   /** By status, so that failures never push out a good backup. */
   private async removeOld(
-    databaseId: string,
+    { databaseId, format }: Backup,
     status: BackupStatus,
   ): Promise<void> {
     const old = await this.repo.find({
-      where: { databaseId, status },
+      where: { databaseId, format, status },
       order: NEWEST_FIRST,
       skip: BACKUPS_KEPT,
     });
@@ -173,13 +186,11 @@ export class BackupsService implements OnModuleDestroy {
     }
   }
 
-  private toFileName(
-    { tag, host, databaseName, backupFormat }: DatabaseDto,
-    date: Date,
-  ): string {
+  /** Without the extension. */
+  private toName({ tag, host, databaseName }: DatabaseDto, date: Date): string {
     const server = this.toSafe(host.slice(0, MAX_HOST_LENGTH));
     const time = dayjs(date).format(NAME_DATE_FORMAT);
-    return `backup_${tag.name}_${server}@${this.toSafe(databaseName)}_${time}.${BACKUP_EXTENSIONS[backupFormat]}`;
+    return `backup_${tag.name}_${server}@${this.toSafe(databaseName)}_${time}`;
   }
 
   private toSafe(text: string): string {

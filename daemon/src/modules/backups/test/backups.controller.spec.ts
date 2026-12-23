@@ -47,9 +47,9 @@ describe('BackupsController', () => {
 
   it('lists and starts the backups of a database', async () => {
     service.findAll.mockResolvedValue([backup]);
-    service.start.mockResolvedValue(backup);
+    service.start.mockResolvedValue([backup]);
     await expect(daemon.listBackups(ID)).resolves.toHaveLength(1);
-    await expect(daemon.startBackup(ID)).resolves.toMatchObject({ id: ID });
+    await expect(daemon.startBackup(ID)).resolves.toMatchObject([{ id: ID }]);
     expect(service.findAll).toHaveBeenCalledWith(ID);
     expect(service.start).toHaveBeenCalledWith(ID);
   });

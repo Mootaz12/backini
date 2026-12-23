@@ -124,7 +124,12 @@ describe('DatabasesController', () => {
       databaseName: 'shop',
       username: 'postgres',
     };
-    const result = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
+    const result = {
+      engine: DatabaseEngine.Postgres,
+      serverVersion: 'PostgreSQL 17.12',
+      serverMajor: 17,
+      durationMs: 42,
+    };
     service.testConnection.mockResolvedValue(result);
     service.testSavedConnection.mockResolvedValue(result);
     await expect(daemon.testConnection(connection)).resolves.toEqual(result);

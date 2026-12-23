@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.sqlite*
+**/*.key
+**/*.log
+.git
+.remember
+docs
+daemon/backups
+daemon/tools

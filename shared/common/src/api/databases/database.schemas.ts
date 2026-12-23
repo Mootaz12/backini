@@ -88,7 +88,9 @@ export type TestSavedConnectionRequest = z.infer<
 
 /** Answer of both test-connection routes. */
 export const ConnectionTestResponseSchema = z.object({
+  engine: DatabaseFieldsSchema.shape.engine,
   serverVersion: z.string(),
+  serverMajor: z.int(),
   durationMs: z.int(),
 });
 export type ConnectionTestResponse = z.infer<

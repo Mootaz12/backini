@@ -11,7 +11,13 @@ export { DatabaseEngine } from './databases/database-engine.enum';
 export { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from './tags/tags.constants';
 export { BackupFormat } from './backups/backup-format.enum';
 export { BackupStatus } from './backups/backup-status.enum';
-export { BACKUP_EXTENSIONS, BACKUPS_KEPT } from './backups/backups.constants';
+export type { BackupFileFormat } from './backups/backups.types';
+export {
+  BACKUP_EXTENSIONS,
+  BACKUPS_KEPT,
+  FILE_FORMATS,
+  FORMAT_LABELS,
+} from './backups/backups.constants';
 export { formatDuration, formatSize } from './backups/backups.format';
 export { CRON_MAX_LENGTH, WEEKDAYS } from './schedules/schedules.constants';
 export {
@@ -42,6 +48,7 @@ export {
   DUMP_MAX_SILENCE_MS,
   HEALTH_CHECK_INTERVAL_MS,
   SCHEDULE_CHECK_INTERVAL_MS,
+  TOOL_DOWNLOAD_TIMEOUT_MS,
 } from './timing/timing.constants';
 export { HealthCheckStatus } from './health-checks/health-check-status.enum';
 export { DaemonEvent } from './events/daemon-event.enum';

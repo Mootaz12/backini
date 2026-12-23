@@ -4,9 +4,11 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { PrepareBackupToolRequest } from '@backup-manager/shared/api';
 import { unwrap } from '@/helpers/bridge.helper';
 import { changedFields } from '@/helpers/changes.helper';
 import {
+  BACKUP_TOOL_QUERY_KEY,
   DATABASES_QUERY_KEY,
   HEALTH_QUERY_KEY,
   SAVE_DATABASE_MUTATION_KEY,
@@ -60,6 +62,19 @@ export const useTestConnection = (id?: string) =>
           : window.backupManager.testConnection(body),
       );
     },
+  });
+
+/** What backs up a server; downloaded when it is missing. */
+export const useBackupTool = ({
+  engine,
+  serverMajor,
+}: PrepareBackupToolRequest) =>
+  useQuery({
+    queryKey: [...BACKUP_TOOL_QUERY_KEY, engine, serverMajor],
+    queryFn: () =>
+      unwrap(window.backupManager.prepareBackupTool({ engine, serverMajor })),
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
 export function useDeleteDatabase() {

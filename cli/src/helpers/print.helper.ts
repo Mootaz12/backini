@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import {
   DATE_TIME_FORMAT,
   describeCron,
+  FORMAT_LABELS,
   formatDuration,
   formatSize,
   HEALTH_CHECKS_PAGE_SIZE,
@@ -20,6 +21,7 @@ import type {
 export function printConnectionTest(result: ConnectionTestResponse): void {
   console.log(`Connected (${result.durationMs} ms)`);
   console.log(`Server: ${result.serverVersion}`);
+  console.log('Getting its backup tool ready…');
 }
 
 export function printDatabases(databases: DatabaseResponse[]): void {
@@ -89,6 +91,7 @@ export function printBackups(backups: BackupResponse[]): void {
   console.table(
     backups.map((backup) => ({
       started: dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
+      format: FORMAT_LABELS[backup.format],
       status: backup.status,
       size: backup.sizeBytes === null ? '' : formatSize(backup.sizeBytes),
       time: backup.durationMs === null ? '' : formatDuration(backup.durationMs),

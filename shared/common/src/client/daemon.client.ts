@@ -1,6 +1,8 @@
 import type {
   BackupResponse,
+  BackupToolResponse,
   ConnectionTestResponse,
+  PrepareBackupToolRequest,
   CreateDatabaseInput,
   CreateTagRequest,
   DatabaseResponse,
@@ -19,6 +21,7 @@ import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
+  TOOL_DOWNLOAD_TIMEOUT_MS,
 } from '../timing/timing.constants';
 import type { ErrorBody } from './client.types';
 import { DaemonError } from './daemon.error';
@@ -87,7 +90,7 @@ export class DaemonClient {
   }
 
   /** Resolves once started, not once done. */
-  startBackup(databaseId: string): Promise<BackupResponse> {
+  startBackup(databaseId: string): Promise<BackupResponse[]> {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
   }
 
@@ -132,6 +135,18 @@ export class DaemonClient {
     );
   }
 
+  /** Resolves once it is there, downloaded if needed. */
+  prepareBackupTool(
+    body: PrepareBackupToolRequest,
+  ): Promise<BackupToolResponse> {
+    return this.request(
+      'POST',
+      '/backup-tools',
+      body,
+      TOOL_DOWNLOAD_TIMEOUT_MS + DAEMON_WRITE_TIMEOUT_MS,
+    );
+  }
+
   /** The last health check of each database. */
   listLatestHealthChecks(): Promise<HealthCheckResponse[]> {
     return this.request('GET', '/health-checks');
@@ -157,8 +172,9 @@ export class DaemonClient {
     method: string,
     path: string,
     body?: object,
+    timeoutMs?: number,
   ): Promise<T> {
-    const response = await this.send(method, path, body);
+    const response = await this.send(method, path, body, timeoutMs);
     if (!response.ok) throw await this.toError(response);
     if (response.status === 204) return undefined as T;
     try {
@@ -174,18 +190,22 @@ export class DaemonClient {
     method: string,
     path: string,
     body?: object,
+    longTimeoutMs?: number,
   ): Promise<Response> {
+    const timeoutMs =
+      method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS;
     try {
       return await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: body && { 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
         // A frozen daemon counts as not reachable.
-        signal: AbortSignal.timeout(
-          method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS,
-        ),
+        signal: AbortSignal.timeout(longTimeoutMs ?? timeoutMs),
       });
-    } catch {
+    } catch (error) {
+      if (longTimeoutMs && (error as Error).name === 'TimeoutError') {
+        throw new DaemonError('It is taking too long. Try again later.');
+      }
       throw new DaemonError(`The daemon is not reachable at ${this.baseUrl}`);
     }
   }

@@ -7,6 +7,7 @@ node_modules/
 *.sqlite*
 *.key
 /daemon/backups/
+/daemon/tools/
 *.tsbuildinfo
 .idea
 .vscode/*
