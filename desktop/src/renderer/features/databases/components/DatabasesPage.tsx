@@ -1,31 +1,39 @@
 import { useState } from 'react';
 import type { DatabaseResponse } from '@backup-manager/shared/api';
 import { Button, ButtonVariant } from '@/components';
-import { useDatabases } from '../hooks';
+import { useDatabases, useIsSavingDatabase } from '../hooks';
+import type { DatabasesPageProps } from '../types';
 import { DaemonStatus } from './DaemonStatus';
 import { DatabaseForm } from './DatabaseForm';
 import { DatabasesList } from './DatabasesList';
 import { LoadError } from './LoadError';
 import '../databases.css';
 
-export function DatabasesPage() {
+export function DatabasesPage({ onShowHealth }: DatabasesPageProps) {
   const { data: databases, error, isPending, refetch } = useDatabases();
   const [isAdding, setIsAdding] = useState(false);
-  const [edited, setEdited] = useState<DatabaseResponse>();
+  const [editedId, setEditedId] = useState<string>();
+  /* Gone once a loaded list no longer has it, which closes the form. */
+  const edited = databases?.find(({ id }) => id === editedId);
+  const isSaving = useIsSavingDatabase();
   const isFormOpen = isAdding || Boolean(edited);
 
   const openForm = (database?: DatabaseResponse) => {
     setIsAdding(!database);
-    setEdited(database);
+    setEditedId(database?.id);
   };
 
   const closeForm = () => {
     setIsAdding(false);
-    setEdited(undefined);
+    setEditedId(undefined);
   };
 
   const addButton = (
-    <Button variant={ButtonVariant.Primary} onClick={() => openForm()}>
+    <Button
+      variant={ButtonVariant.Primary}
+      disabled={isSaving}
+      onClick={() => openForm()}
+    >
       Add a database
     </Button>
   );
@@ -54,8 +62,9 @@ export function DatabasesPage() {
           <DatabasesList
             databases={databases ?? []}
             editedId={edited?.id}
+            isSaving={isSaving}
+            onShowHealth={onShowHealth}
             onEdit={openForm}
-            onRemoved={(id) => id === edited?.id && closeForm()}
           />
         )}
       </main>

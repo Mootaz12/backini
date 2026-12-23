@@ -7,12 +7,22 @@ import {
   jest,
 } from '@jest/globals';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { DatabaseEngine, SslMode } from '@backup-manager/shared';
-import type { DatabaseResponse } from '@backup-manager/shared/api';
+import { DaemonEvent, DatabaseEngine, SslMode } from '@backup-manager/shared';
+import type {
+  DatabaseResponse,
+  HealthCheckResponse,
+} from '@backup-manager/shared/api';
 import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
-import { DatabasesPage } from '../components';
+import { App } from '../../../App';
 
 const shop: DatabaseResponse = {
   id: 'id-1',
@@ -28,18 +38,40 @@ const shop: DatabaseResponse = {
   sslMode: SslMode.Prefer,
 };
 
+const check: HealthCheckResponse = {
+  id: 'check-1',
+  createdAt: '2026-12-22T09:00:00.000Z',
+  updatedAt: '2026-12-22T09:00:00.000Z',
+  databaseId: 'id-1',
+  isUp: true,
+  durationMs: 42,
+  error: null,
+};
+
 describe('DatabasesPage', () => {
   const bridge = {
+    onDaemonEvent: jest.fn<BackupManagerBridge['onDaemonEvent']>(),
     listDatabases: jest.fn<BackupManagerBridge['listDatabases']>(),
     createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
     updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
     deleteDatabase: jest.fn<BackupManagerBridge['deleteDatabase']>(),
+    listHealthChecks: jest.fn<BackupManagerBridge['listHealthChecks']>(),
+    listLatestHealthChecks:
+      jest.fn<BackupManagerBridge['listLatestHealthChecks']>(),
     testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
     testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
   };
 
+  const send = (event: DaemonEvent) =>
+    act(() => bridge.onDaemonEvent.mock.calls[0][0](event));
+
   const formToClose = () =>
     waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+
+  const never = () => new Promise<never>(() => undefined);
+
+  const button = (name: string) =>
+    screen.getByRole<HTMLButtonElement>('button', { name });
 
   const open = () => {
     const client = new QueryClient({
@@ -47,7 +79,7 @@ describe('DatabasesPage', () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <DatabasesPage />
+        <App />
       </QueryClientProvider>,
     );
     return userEvent.setup();
@@ -63,7 +95,9 @@ describe('DatabasesPage', () => {
       this.open = false;
     };
     window.backupManager = bridge;
+    bridge.onDaemonEvent.mockReturnValue(() => undefined);
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop] });
+    bridge.listLatestHealthChecks.mockResolvedValue({ ok: true, data: [] });
     bridge.createDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
@@ -83,6 +117,129 @@ describe('DatabasesPage', () => {
     screen.getByText('postgres@localhost:5432/shop');
     screen.getByText('PostgreSQL · Password saved · SSL if available');
     screen.getByText('Daemon connected');
+  });
+
+  it('shows whether each database is up', async () => {
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [
+        shop,
+        { ...shop, id: 'id-2', name: 'Blog' },
+        { ...shop, id: 'id-3', name: 'New' },
+      ],
+    });
+    bridge.listLatestHealthChecks.mockResolvedValue({
+      ok: true,
+      data: [
+        check,
+        {
+          ...check,
+          databaseId: 'id-2',
+          isUp: false,
+          durationMs: null,
+          error: 'Server unreachable',
+        },
+      ],
+    });
+    open();
+    await screen.findByText(/^Up · 42 ms · Checked at /);
+    screen.getByText(/^Down · Server unreachable · Checked at /);
+    screen.getByText('Not checked yet');
+  });
+
+  it('opens the health checks of a database and comes back', async () => {
+    bridge.listHealthChecks.mockResolvedValue({
+      ok: true,
+      data: { items: [check], total: 1 },
+    });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Health checks of Shop' }),
+    );
+    screen.getByRole('heading', { name: 'Health checks of Shop' });
+    expect(bridge.listHealthChecks).toHaveBeenCalledWith('id-1', { page: 1 });
+    await user.click(screen.getByRole('button', { name: '← Databases' }));
+    await screen.findByText('Shop');
+  });
+
+  it('reads again only what the daemon says has changed', async () => {
+    open();
+    await screen.findByText('Not checked yet');
+    bridge.listLatestHealthChecks.mockResolvedValue({
+      ok: true,
+      data: [check],
+    });
+    send(DaemonEvent.HealthChecks);
+    await screen.findByText(/^Up · 42 ms/);
+    expect(bridge.listDatabases).toHaveBeenCalledTimes(1);
+
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: [] });
+    send(DaemonEvent.Databases);
+    await screen.findByText('No databases yet');
+  });
+
+  it('does not lose a change made during the first read', async () => {
+    let answerLate: (value: { ok: true; data: DatabaseResponse[] }) => void;
+    bridge.listDatabases.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerLate = resolve;
+      }),
+    );
+    open();
+    send(DaemonEvent.Databases);
+    await screen.findByText('Shop');
+    act(() => answerLate({ ok: true, data: [] }));
+    screen.getByText('Shop');
+  });
+
+  it('says when the health checks can’t be loaded', async () => {
+    bridge.listLatestHealthChecks.mockResolvedValue({
+      ok: false,
+      message: 'Internal error',
+    });
+    open();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The health checks can’t be loaded: Internal error',
+    );
+    expect(screen.queryByText('Not checked yet')).toBeNull();
+  });
+
+  it('keeps an open form while showing health checks', async () => {
+    bridge.listHealthChecks.mockResolvedValue({
+      ok: true,
+      data: { items: [], total: 0 },
+    });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a database' }),
+    );
+    await user.type(screen.getByLabelText('Name'), 'Blog');
+    await user.click(
+      screen.getByRole('button', { name: 'Health checks of Shop' }),
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '← Databases' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Blog');
+  });
+
+  it('follows a rename and a removal while showing health checks', async () => {
+    bridge.listHealthChecks.mockResolvedValue({
+      ok: true,
+      data: { items: [], total: 0 },
+    });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Health checks of Shop' }),
+    );
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, name: 'Store' }],
+    });
+    send(DaemonEvent.Databases);
+    await screen.findByRole('heading', { name: 'Health checks of Store' });
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: [] });
+    send(DaemonEvent.Databases);
+    await screen.findByText('No databases yet');
   });
 
   it('says when there are none', async () => {
@@ -143,15 +300,12 @@ describe('DatabasesPage', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Shop');
   });
 
-  it('keeps the stored password when the field is left empty', async () => {
+  it('sends nothing from an untouched form', async () => {
     const user = open();
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await formToClose();
-    expect(bridge.updateDatabase).toHaveBeenCalledWith(
-      'id-1',
-      expect.objectContaining({ name: 'Shop', password: undefined }),
-    );
+    expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {});
   });
 
   it('clears the stored password when asked', async () => {
@@ -228,5 +382,159 @@ describe('DatabasesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     await screen.findByText('No databases yet');
     expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1');
+  });
+
+  it('shows the test result over the health checks page', async () => {
+    let answer: () => void;
+    bridge.testSavedConnection.mockReturnValue(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({
+            ok: true,
+            data: { serverVersion: 'PostgreSQL 17.12', durationMs: 42 },
+          });
+      }),
+    );
+    bridge.listHealthChecks.mockResolvedValue({
+      ok: true,
+      data: { items: [], total: 0 },
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(button('Test connection'));
+    await user.click(button('Health checks of Shop'));
+    act(() => answer());
+    await screen.findByRole('dialog', { name: 'Connection test' });
+  });
+
+  it('ignores a double-click that lands on the confirming button', async () => {
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove Shop' }),
+    );
+    expect(button('Keep').compareDocumentPosition(button('Remove'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    fireEvent.click(button('Remove'), { detail: 2 });
+    await act(() => Promise.resolve());
+    expect(bridge.deleteDatabase).not.toHaveBeenCalled();
+    fireEvent.click(button('Remove'), { detail: 1 });
+    await waitFor(() =>
+      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1'),
+    );
+  });
+
+  it('disables the fields while saving, not while testing', async () => {
+    bridge.testSavedConnection.mockReturnValue(never());
+    bridge.updateDatabase.mockReturnValue(never());
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const isDisabled = () =>
+      ['Name', 'Engine', 'Password', 'Required'].map((label) =>
+        screen.getByLabelText(label).matches(':disabled'),
+      );
+    await user.click(button('Test connection'));
+    expect(isDisabled()).toEqual([false, false, false, false]);
+    await user.type(screen.getByLabelText('Name'), '2');
+    await user.click(button('Save changes'));
+    await waitFor(() => expect(isDisabled()).toEqual([true, true, true, true]));
+  });
+
+  it('can’t close or replace the form while saving', async () => {
+    let answer: () => void;
+    bridge.updateDatabase.mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => resolve({ ok: false, message: 'Internal error' });
+      }),
+    );
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(button('Save changes'));
+    await waitFor(() => expect(button('Edit Shop').disabled).toBe(true));
+    expect(button('Add a database').disabled).toBe(true);
+    expect(button('Health checks of Shop').disabled).toBe(false);
+    expect(button('Cancel').getAttribute('aria-disabled')).toBe('true');
+    await user.click(button('Cancel'));
+    await user.keyboard('{Escape}');
+    screen.getByRole('form');
+    act(() => answer());
+    await screen.findByText('Internal error');
+    await waitFor(() => expect(button('Edit Shop').disabled).toBe(false));
+  });
+
+  it('keeps the focus in the form during a connection test', async () => {
+    bridge.testSavedConnection.mockReturnValue(never());
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(button('Test connection'));
+    for (const name of ['Test connection', 'Save changes']) {
+      expect(button(name).getAttribute('aria-disabled')).toBe('true');
+      expect(button(name).disabled).toBe(false);
+    }
+    expect(document.activeElement).toBe(button('Test connection'));
+    await user.type(screen.getByLabelText('Name'), '{Escape}');
+    await formToClose();
+  });
+
+  it('closes with Escape after a click on an empty part', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(screen.getByRole('heading', { name: 'Edit Shop' }));
+    expect(document.activeElement).toBe(screen.getByRole('form'));
+    await user.keyboard('{Escape}');
+    await formToClose();
+  });
+
+  it('moves the focus to the save button on Enter', async () => {
+    bridge.updateDatabase.mockReturnValue(never());
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.type(screen.getByLabelText('Name'), '{Enter}');
+    expect(document.activeElement).toBe(button('Save changes'));
+  });
+
+  it('closes the popup while it is still in the page', async () => {
+    const closedInPage: boolean[] = [];
+    HTMLDialogElement.prototype.close = function () {
+      closedInPage.push(this.isConnected);
+      this.open = false;
+    };
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(button('Test connection'));
+    await user.click(await screen.findByRole('button', { name: 'OK' }));
+    expect(closedInPage).toEqual([true]);
+  });
+
+  it('closes the form once its database is removed elsewhere', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    bridge.listDatabases.mockResolvedValue({
+      ok: false,
+      message: 'Cannot reach the daemon',
+    });
+    send(DaemonEvent.Databases);
+    await screen.findByRole('alert');
+    screen.getByRole('form', { name: 'Edit Shop' });
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: [] });
+    send(DaemonEvent.Databases);
+    await formToClose();
+  });
+
+  it('does not undo a rename made elsewhere', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, name: 'Store' }],
+    });
+    send(DaemonEvent.Databases);
+    await screen.findByRole('form', { name: 'Edit Store' });
+    await user.type(screen.getByLabelText('Host'), '2');
+    await user.click(button('Save changes'));
+    await formToClose();
+    expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {
+      host: 'localhost2',
+    });
   });
 });

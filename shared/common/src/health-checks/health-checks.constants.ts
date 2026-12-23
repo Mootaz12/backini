@@ -1,0 +1,3 @@
+export const HEALTH_CHECKS_PAGE_SIZE = 50;
+
+export const HEALTH_CHECKS_KEPT_DAYS = 30;

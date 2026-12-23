@@ -6,9 +6,15 @@ import {
   it,
   jest,
 } from '@jest/globals';
+import dayjs from 'dayjs';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
-import { DatabaseEngine, ERRORS, SslMode } from '@backup-manager/shared';
+import {
+  DaemonEvent,
+  DatabaseEngine,
+  ERRORS,
+  SslMode,
+} from '@backup-manager/shared';
 import type { ConnectionsService } from '@connections';
 import { AppDataSource } from '@daemon-config';
 import {
@@ -19,6 +25,7 @@ import {
 import { DatabaseDto } from '@databases/dto/database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
 import { DatabasesService } from '@databases/services/databases.service';
+import { EventsService } from '@events';
 import type { SecretsService } from '@secrets';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -49,6 +56,7 @@ const refused = new DatabaseConnectionException(
 describe('DatabasesService', () => {
   let dataSource: DataSource;
   let service: DatabasesService;
+  let emitted: DaemonEvent[];
   const testConnection = jest.fn<ConnectionsService['test']>();
 
   const passwordOf = async (id: string) =>
@@ -65,10 +73,14 @@ describe('DatabasesService', () => {
       migrationsRun: true,
       namingStrategy: new SnakeNamingStrategy(),
     }).initialize();
+    const events = new EventsService();
+    emitted = [];
+    events.stream().subscribe((event) => emitted.push(event));
     service = new DatabasesService(
       dataSource.getRepository(DatabaseEntry),
       secrets as SecretsService,
       { test: testConnection } as unknown as ConnectionsService,
+      events,
     );
   });
 
@@ -141,7 +153,7 @@ describe('DatabasesService', () => {
 
   it('refreshes updatedAt on update', async () => {
     const { id } = await service.create(request('Shop'));
-    const old = new Date('2020-01-01T00:00:00.000Z');
+    const old = dayjs('2020-01-01T00:00:00.000Z').toDate();
     await dataSource
       .getRepository(DatabaseEntry)
       .update({ id }, { updatedAt: old });
@@ -214,11 +226,33 @@ describe('DatabasesService', () => {
     );
   });
 
+  it('says so when the saved password cannot be read', async () => {
+    const { id } = await service.create(request('Shop', 'secret'));
+    jest.spyOn(secrets, 'decrypt').mockImplementationOnce(() => {
+      throw new Error('Unsupported state or unable to authenticate data');
+    });
+    const failure = service.testSavedConnection(id, {});
+    await expect(failure).rejects.toThrow(DatabaseConnectionException);
+    await expect(failure).rejects.toMatchObject({
+      code: 'E0108',
+      message: expect.stringContaining('secret.key'),
+    });
+  });
+
   it('removes a database and frees its name', async () => {
     const { id } = await service.create(request('Shop'));
     await service.remove(id);
     await expect(service.findAll()).resolves.toEqual([]);
     await expect(service.create(request('Shop'))).resolves.toBeDefined();
+  });
+
+  it('tells the clients about each change, not about failures', async () => {
+    const { id } = await service.create(request('Shop'));
+    await service.update(id, { name: 'New' });
+    await service.remove(id);
+    expect(emitted).toEqual(Array(3).fill(DaemonEvent.Databases));
+    await expect(service.remove(id)).rejects.toThrow();
+    expect(emitted).toHaveLength(3);
   });
 
   it('throws on an unknown id', async () => {

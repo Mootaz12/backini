@@ -1,7 +1,9 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme } from 'electron';
 import { DaemonClient } from '@backup-manager/shared/client';
+import { DAEMON_EVENT_CHANNEL } from '../bridge/bridge.constants';
 import { registerBridgeHandlers } from './bridge.handlers';
+import { watchDaemon } from './daemon.events';
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -23,7 +25,13 @@ app.on('window-all-closed', () => {
 });
 
 void app.whenReady().then(() => {
-  registerBridgeHandlers(new DaemonClient(process.env.DAEMON_URL));
+  const daemon = new DaemonClient(process.env.DAEMON_URL);
+  registerBridgeHandlers(daemon);
+  watchDaemon(daemon.eventsUrl, (event) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      window.webContents.send(DAEMON_EVENT_CHANNEL, event);
+    }
+  });
   createWindow();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();

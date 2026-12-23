@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   appConfig,
@@ -8,6 +9,7 @@ import {
   validateEnv,
 } from '@daemon-config';
 import { DatabasesModule } from '@databases';
+import { HealthChecksModule } from '@health-checks';
 
 @Module({
   imports: [
@@ -18,7 +20,9 @@ import { DatabasesModule } from '@databases';
       validate: validateEnv,
     }),
     TypeOrmModule.forRoot({ ...AppDataSource.options, autoLoadEntities: true }),
+    ScheduleModule.forRoot(),
     DatabasesModule,
+    HealthChecksModule,
   ],
 })
 export class AppModule {}

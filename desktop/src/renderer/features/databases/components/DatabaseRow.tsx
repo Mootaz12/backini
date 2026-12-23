@@ -5,12 +5,15 @@ import { SSL_MODE_TEXTS } from '../constants';
 import { connectionOf } from '../helpers';
 import { useDeleteDatabase } from '../hooks';
 import type { DatabaseRowProps } from '../types';
+import { HealthStatus } from './HealthStatus';
 
 export function DatabaseRow({
   database,
+  health,
   isEdited,
+  isSaving,
+  onShowHealth,
   onEdit,
-  onRemoved,
 }: DatabaseRowProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   const remove = useDeleteDatabase();
@@ -28,6 +31,7 @@ export function DatabaseRow({
           {' · '}
           {SSL_MODE_TEXTS[database.sslMode].summary}
         </p>
+        {health !== undefined && <HealthStatus health={health} />}
         {remove.error && (
           <p className="databases-error" role="alert">
             {remove.error.message}
@@ -37,24 +41,31 @@ export function DatabaseRow({
       {isConfirming ? (
         <div className="databases-actions" role="group" aria-label="Confirm">
           <span>Remove from the list?</span>
+          <Button autoFocus onClick={() => setIsConfirming(false)}>
+            Keep
+          </Button>
           <Button
             variant={ButtonVariant.Danger}
             disabled={remove.isPending}
-            onClick={() =>
-              remove.mutate(id, { onSuccess: () => onRemoved(id) })
-            }
+            /* A double-click on the first "Remove" must not confirm. */
+            onClick={(e) => e.detail <= 1 && remove.mutate(id)}
           >
             Remove
-          </Button>
-          <Button autoFocus onClick={() => setIsConfirming(false)}>
-            Keep
           </Button>
         </div>
       ) : (
         <div className="databases-actions">
           <Button
             variant={ButtonVariant.Quiet}
+            aria-label={`Health checks of ${name}`}
+            onClick={() => onShowHealth(database)}
+          >
+            Health checks
+          </Button>
+          <Button
+            variant={ButtonVariant.Quiet}
             aria-label={`Edit ${name}`}
+            disabled={isSaving}
             onClick={() => onEdit(database)}
           >
             Edit

@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SortOrder } from '@backup-manager/nest-shared';
-import { DATABASE_ENGINES } from '@backup-manager/shared';
+import { DaemonEvent, DATABASE_ENGINES, ERRORS } from '@backup-manager/shared';
 import {
+  DatabaseConnectionException,
   DatabaseNameTakenException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
@@ -21,6 +22,7 @@ import type {
 } from '@databases/dto/test-connection.dto';
 import type { UpdateDatabaseDto } from '@databases/dto/update-database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
+import { EventsService } from '@events';
 import { SecretsService } from '@secrets';
 
 @Injectable()
@@ -30,6 +32,7 @@ export class DatabasesService {
     private readonly repo: Repository<DatabaseEntry>,
     private readonly secrets: SecretsService,
     private readonly connections: ConnectionsService,
+    private readonly events: EventsService,
   ) {}
 
   /** Newest first. */
@@ -81,6 +84,7 @@ export class DatabasesService {
   async remove(id: string): Promise<void> {
     const { affected } = await this.repo.delete({ id });
     if (!affected) throw new DatabaseNotFoundException(id);
+    this.events.emit(DaemonEvent.Databases);
   }
 
   testConnection(connection: TestConnectionDto): Promise<ConnectionTestDto> {
@@ -101,7 +105,9 @@ export class DatabasesService {
       databaseName: changes.databaseName ?? entry.databaseName,
       username: changes.username ?? entry.username,
       sslMode: changes.sslMode ?? entry.sslMode,
-      password: stored ? this.secrets.decrypt(stored) : password || null,
+      password: stored
+        ? this.decryptPassword(entry.name, stored)
+        : password || null,
     });
   }
 
@@ -118,6 +124,18 @@ export class DatabasesService {
     return password ? this.secrets.encrypt(password) : null;
   }
 
+  /** Fails when secret.key is not the one that encrypted it. */
+  private decryptPassword(name: string, encrypted: string): string {
+    try {
+      return this.secrets.decrypt(encrypted);
+    } catch {
+      throw new DatabaseConnectionException(
+        ERRORS.Database.PASSWORD_UNREADABLE,
+        name,
+      );
+    }
+  }
+
   private async findEntry(id: string): Promise<DatabaseEntry> {
     const entry = await this.repo.findOneBy({ id });
     if (!entry) throw new DatabaseNotFoundException(id);
@@ -126,7 +144,9 @@ export class DatabasesService {
 
   private async saveUnique(entry: DatabaseEntry): Promise<DatabaseEntry> {
     try {
-      return await this.repo.save(entry);
+      const saved = await this.repo.save(entry);
+      this.events.emit(DaemonEvent.Databases);
+      return saved;
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new DatabaseNameTakenException(entry.name);

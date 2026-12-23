@@ -1,18 +1,17 @@
-import { DATABASE_ENGINES, type DatabaseEngine } from '@backup-manager/shared';
+import dayjs from 'dayjs';
+import {
+  DATABASE_ENGINES,
+  type DatabaseEngine,
+  TIME_FORMAT,
+} from '@backup-manager/shared';
 import type {
   CreateDatabaseInput,
   DatabaseResponse,
+  HealthCheckResponse,
+  UpdateDatabaseRequest,
 } from '@backup-manager/shared/api';
-import type { BridgeResult } from '../../../bridge/bridge.types';
 import { EMPTY_DATABASE_FORM } from './constants';
 import type { DatabaseFormValues } from './types';
-
-/** The result's data, or its failure thrown for react-query. */
-export async function unwrap<T>(result: Promise<BridgeResult<T>>): Promise<T> {
-  const settled = await result;
-  if (!settled.ok) throw new Error(settled.message);
-  return settled.data;
-}
 
 export const toFormValues = (
   database?: DatabaseResponse,
@@ -43,8 +42,29 @@ export const toRequest = ({
   password: clearPassword ? null : password || undefined,
 });
 
+/** Only what was edited, so a change made elsewhere isn't undone. */
+export function toChanges(
+  values: DatabaseFormValues,
+  initial: DatabaseFormValues,
+): UpdateDatabaseRequest {
+  const before = toRequest(initial);
+  return Object.fromEntries(
+    Object.entries(toRequest(values)).filter(
+      ([key, value]) => value !== before[key as keyof CreateDatabaseInput],
+    ),
+  );
+}
+
 export const connectionOf = (database: DatabaseResponse): string =>
   `${database.username}@${database.host}:${database.port}/${database.databaseName}`;
+
+export function healthText(health: HealthCheckResponse | null): string {
+  if (!health) return 'Not checked yet';
+  const time = dayjs(health.createdAt).format(TIME_FORMAT);
+  return health.isUp
+    ? `Up · ${health.durationMs} ms · Checked at ${time}`
+    : `Down · ${health.error} · Checked at ${time}`;
+}
 
 /** Everything a connection needs is filled in. */
 export const canTest = (values: DatabaseFormValues): boolean =>

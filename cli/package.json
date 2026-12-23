@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@inquirer/password": "^7.0.2",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "dayjs": "catalog:"
   },
   "devDependencies": {
     "@backup-manager/shared": "workspace:*"

@@ -9,6 +9,8 @@ export enum ButtonVariant {
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  /** Keeps the focus, which `disabled` drops, but does nothing. */
+  isBusy?: boolean;
 }
 
 export interface DialogProps {
@@ -21,6 +23,7 @@ export enum FieldType {
   Text = 'text',
   Number = 'number',
   Password = 'password',
+  DateTime = 'datetime-local',
   Select = 'select',
   Radio = 'radio',
   Checkbox = 'checkbox',
@@ -42,13 +45,14 @@ interface FieldBaseProps<T> {
 }
 
 export interface TextFieldProps extends FieldBaseProps<string> {
-  type?: FieldType.Text | FieldType.Number | FieldType.Password;
+  type?:
+    FieldType.Text | FieldType.Number | FieldType.Password | FieldType.DateTime;
   required?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
   maxLength?: number;
   min?: number;
-  max?: number;
+  max?: number | string;
 }
 
 export interface ChoiceFieldProps<T extends string> extends FieldBaseProps<T> {

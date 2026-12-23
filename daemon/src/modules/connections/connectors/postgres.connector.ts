@@ -3,6 +3,7 @@ import { Client, DatabaseError } from 'pg';
 import { ERRORS, SslMode } from '@backup-manager/shared';
 import { DatabaseConnectionException } from '@daemon-exceptions/database.exception';
 import { CONNECTION_TIMEOUT_MS } from '@connections/constants/connections.constants';
+import { SafeConnection } from '@connections/connectors/safe.connection';
 import type {
   ConnectionTarget,
   DatabaseConnector,
@@ -15,6 +16,7 @@ const VERSION_QUERY = "SELECT split_part(version(), ' on ', 1) AS version";
 
 /** PostgreSQL error codes (SQLSTATE). */
 const UNKNOWN_DATABASE = '3D000';
+const NO_HBA_ENTRY = '28000';
 const LOGIN_ERROR_CLASS = '28';
 
 @Injectable()
@@ -23,7 +25,8 @@ export class PostgresConnector implements DatabaseConnector {
     try {
       return await this.connect(target, target.sslMode !== SslMode.Disable);
     } catch (error) {
-      if (target.sslMode === SslMode.Prefer && isSslUnsupported(error)) {
+      const retry = isSslUnsupported(error) || isSslLoginRefused(error);
+      if (target.sslMode === SslMode.Prefer && retry) {
         return this.test({ ...target, sslMode: SslMode.Disable });
       }
       throw toConnectionException(error, target);
@@ -34,14 +37,17 @@ export class PostgresConnector implements DatabaseConnector {
     target: ConnectionTarget,
     ssl: boolean,
   ): Promise<string> {
+    // Like libpq's "require": encrypted, certificate not verified.
+    const sslOptions = ssl && { rejectUnauthorized: false };
     const client = new Client({
+      connection: new SafeConnection({ ssl: sslOptions }),
       host: target.host,
       port: target.port,
       database: target.databaseName,
       user: target.username,
-      password: target.password ?? undefined,
-      // Like libpq's "require": encrypted, certificate not verified.
-      ssl: ssl && { rejectUnauthorized: false },
+      // Without it, pg takes PGPASSWORD or ~/.pgpass: another server's.
+      password: () => target.password ?? '',
+      ssl: sslOptions,
       connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
       query_timeout: CONNECTION_TIMEOUT_MS,
     });
@@ -59,6 +65,10 @@ export class PostgresConnector implements DatabaseConnector {
 
 const isSslUnsupported = (error: unknown): boolean =>
   error instanceof Error && error.message === SSL_UNSUPPORTED_MESSAGE;
+
+/** Like psql: pg_hba.conf may only let this login in without SSL. */
+const isSslLoginRefused = (error: unknown): boolean =>
+  error instanceof DatabaseError && error.code === NO_HBA_ENTRY;
 
 /** pg fails this way when the server wants a password and has none. */
 const isPasswordMissing = (error: unknown): boolean =>

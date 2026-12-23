@@ -2,6 +2,13 @@ import type { ErrorCodesPrefix } from './error-codes-prefix.enum';
 import type { DomainErrors } from './error.types';
 
 const GENERAL = {
+  REQUEST_NOT_LOCAL: {
+    code: 'E0001',
+    langs: {
+      fr: "Requête refusée : seul cet ordinateur peut s'adresser au démon.",
+      en: 'The daemon only answers requests made from this computer',
+    },
+  },
   INTERNAL: {
     code: 'E0099',
     langs: {
@@ -59,6 +66,13 @@ const DATABASE = {
     langs: {
       fr: 'Le serveur a refusé la connexion.',
       en: 'The server refused the connection',
+    },
+  },
+  PASSWORD_UNREADABLE: {
+    code: 'E0108',
+    langs: {
+      fr: 'Le mot de passe enregistré est illisible avec cette clé : restaurez secret.key ou saisissez à nouveau le mot de passe.',
+      en: "The saved password can't be read with this key: restore secret.key or enter the password again",
     },
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Database>;
