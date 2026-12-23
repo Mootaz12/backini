@@ -2,6 +2,7 @@ import type {
   ConnectionTestResponse,
   DatabaseResponse,
   HealthCheckResponse,
+  ScheduleResponse,
 } from '@backup-manager/shared/api';
 import type {
   BackupFormat,
@@ -61,6 +62,7 @@ export interface DatabaseRowProps extends Omit<
   database: DatabaseResponse;
   /** The last check; null before the first one, absent until loaded. */
   health?: HealthCheckResponse | null;
+  schedule?: ScheduleResponse;
   isEdited: boolean;
 }
 
@@ -77,6 +79,10 @@ export interface DatabaseRemoval {
 export interface HealthStatusProps {
   /** The last check; null before the first one. */
   health: HealthCheckResponse | null;
+}
+
+export interface ScheduleStatusProps {
+  schedule: ScheduleResponse;
 }
 
 export interface LoadErrorProps {

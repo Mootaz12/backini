@@ -8,6 +8,8 @@ import type {
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
+  SaveScheduleRequest,
+  ScheduleResponse,
   TagResponse,
   TestConnectionInput,
   TestSavedConnectionRequest,
@@ -47,6 +49,16 @@ export interface BackupManagerBridge {
     body: UpdateTagRequest,
   ): Promise<BridgeResult<TagResponse>>;
   deleteTag(id: string): Promise<BridgeResult<void>>;
+  listSchedules(): Promise<BridgeResult<ScheduleResponse[]>>;
+  saveSchedule(
+    databaseId: string,
+    body: SaveScheduleRequest,
+  ): Promise<BridgeResult<ScheduleResponse>>;
+  pauseSchedule(
+    databaseId: string,
+    isPaused: boolean,
+  ): Promise<BridgeResult<ScheduleResponse>>;
+  deleteSchedule(databaseId: string): Promise<BridgeResult<void>>;
   listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   startBackup(databaseId: string): Promise<BridgeResult<BackupResponse>>;
   testConnection(

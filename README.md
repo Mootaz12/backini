@@ -63,6 +63,21 @@ The tag and the format are settings of the database:
 
 To store them elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
 
+## Schedules
+
+A database can have one schedule, which backs it up automatically: every day at a time, except some days, or a cron expression with 5 parts. Set it on the app's Backups page, or with the CLI:
+
+```bash
+pnpm cli databases schedule                                   # all of them, with their next run
+pnpm cli databases schedule <id> --at 03:00 --except sat,sun
+pnpm cli databases schedule <id> --cron "0 3 1 * *"
+pnpm cli databases schedule <id> --pause                      # --resume, --remove
+```
+
+- Times are those of the computer the daemon runs on, and backups start within 10 seconds.
+- Runs missed while the daemon was off are made up for by one backup when it starts. Those missed while paused are not.
+- A run is skipped while another backup of the database is running.
+
 ## Tags
 
 Each database has one tag, a name and a color. `local`, `dev` and `prod` are there from the start; add, rename, recolor or delete them on the app's Tags page, or with the CLI:
@@ -82,7 +97,7 @@ Every 30 seconds, and when it starts, the daemon logs in to each database and sa
 
 ## Live updates
 
-`GET /api/events` streams what changes (server-sent events): `databases`, `tags`, `backups` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
+`GET /api/events` streams what changes (server-sent events): `databases`, `tags`, `schedules`, `backups` or `health-checks`. The desktop app reads that part again when it is told to, so it never polls.
 
 ## Add an engine
 

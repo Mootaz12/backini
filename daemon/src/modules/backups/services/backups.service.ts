@@ -45,6 +45,10 @@ export class BackupsService implements OnModuleDestroy {
     private readonly events: EventsService,
   ) {}
 
+  get isStopping(): boolean {
+    return this.stopping.signal.aborted;
+  }
+
   /** Stops the backups while they can still be recorded as failed. */
   async onModuleDestroy(): Promise<void> {
     this.stopping.abort();
@@ -74,6 +78,7 @@ export class BackupsService implements OnModuleDestroy {
   /** Answers once started; its end is a DaemonEvent. */
   async start(databaseId: string): Promise<BackupDto> {
     const { name } = await this.databases.findById(databaseId);
+    this.stopping.signal.throwIfAborted();
     if (this.running.has(databaseId)) throw new BackupRunningException(name);
     this.running.add(databaseId);
     try {
@@ -142,7 +147,7 @@ export class BackupsService implements OnModuleDestroy {
       );
       return { status: BackupStatus.Done, ...file };
     } catch (error) {
-      if (this.stopping.signal.aborted) return INTERRUPTED;
+      if (this.isStopping) return INTERRUPTED;
       const message = error instanceof Error ? error.message : String(error);
       return { status: BackupStatus.Failed, error: message };
     }

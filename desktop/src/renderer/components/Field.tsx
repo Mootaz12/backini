@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { keepEscapeInOpenList } from './helpers';
+import { TimeInput } from './TimeInput';
 import { FieldType, type FieldProps } from './types';
 import './field.css';
 
@@ -79,6 +80,22 @@ export function Field<T extends string>(props: FieldProps<T>) {
               </option>
             ))}
           </select>
+          {hintText}
+        </div>
+      );
+    case FieldType.Time:
+      return (
+        <div className="field">
+          <label htmlFor={id}>{label}</label>
+          <TimeInput
+            id={id}
+            hintId={hintId}
+            label={label}
+            value={props.value}
+            required={props.required}
+            disabled={disabled}
+            onChange={props.onChange}
+          />
           {hintText}
         </div>
       );

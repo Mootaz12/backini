@@ -29,6 +29,13 @@ const bridge: BackupManagerBridge = {
   updateTag: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateTag, id, body),
   deleteTag: (id) => ipcRenderer.invoke(BridgeChannel.DeleteTag, id),
+  listSchedules: () => ipcRenderer.invoke(BridgeChannel.ListSchedules),
+  saveSchedule: (databaseId, body) =>
+    ipcRenderer.invoke(BridgeChannel.SaveSchedule, databaseId, body),
+  pauseSchedule: (databaseId, isPaused) =>
+    ipcRenderer.invoke(BridgeChannel.PauseSchedule, databaseId, isPaused),
+  deleteSchedule: (databaseId) =>
+    ipcRenderer.invoke(BridgeChannel.DeleteSchedule, databaseId),
   listBackups: (databaseId) =>
     ipcRenderer.invoke(BridgeChannel.ListBackups, databaseId),
   startBackup: (databaseId) =>

@@ -31,6 +31,15 @@ export interface RemoveOptions {
   deleteBackups?: boolean;
 }
 
+export interface ScheduleOptions {
+  at?: string;
+  except?: number[];
+  cron?: string;
+  pause?: boolean;
+  resume?: boolean;
+  remove?: boolean;
+}
+
 export interface TagOptions {
   name: string;
   color: string;

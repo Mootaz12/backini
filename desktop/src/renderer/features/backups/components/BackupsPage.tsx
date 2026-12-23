@@ -1,5 +1,6 @@
 import { BACKUPS_KEPT } from '@backup-manager/shared';
 import { Button, ButtonVariant, DetailPage } from '@/components';
+import { ScheduleSection } from '@/features/schedules/components';
 import { isBackingUp } from '../helpers';
 import { useBackups, useStartBackup } from '../hooks';
 import type { BackupsPageProps } from '../types';
@@ -18,6 +19,7 @@ export function BackupsPage({ database, onBack }: BackupsPageProps) {
       note={`The last ${BACKUPS_KEPT} are kept.`}
       onBack={onBack}
     >
+      <ScheduleSection databaseId={database.id} />
       <Button
         variant={ButtonVariant.Primary}
         isBusy={isRunning || start.isPending}

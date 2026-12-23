@@ -1,9 +1,11 @@
 import dayjs from 'dayjs';
 import {
   DATE_TIME_FORMAT,
+  describeCron,
   formatDuration,
   formatSize,
   HEALTH_CHECKS_PAGE_SIZE,
+  RUN_FORMAT,
 } from '@backup-manager/shared';
 import type {
   BackupResponse,
@@ -11,6 +13,7 @@ import type {
   DatabaseResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
+  ScheduleResponse,
   TagResponse,
 } from '@backup-manager/shared/api';
 
@@ -100,4 +103,23 @@ export function printTags(tags: TagResponse[]): void {
     return;
   }
   console.table(tags.map(({ name, color }) => ({ name, color })));
+}
+
+export function printSchedules(
+  schedules: ScheduleResponse[],
+  databases: DatabaseResponse[],
+): void {
+  if (!schedules.length) {
+    console.log('No schedule.');
+    return;
+  }
+  const rows = schedules.map(({ databaseId, cron, nextRunAt }) => [
+    databaseId,
+    {
+      name: databases.find(({ id }) => id === databaseId)?.name ?? '',
+      schedule: describeCron(cron),
+      next: nextRunAt ? dayjs(nextRunAt).format(RUN_FORMAT) : 'paused',
+    },
+  ]);
+  console.table(Object.fromEntries(rows));
 }

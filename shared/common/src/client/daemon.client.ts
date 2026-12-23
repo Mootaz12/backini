@@ -7,6 +7,8 @@ import type {
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
+  SaveScheduleRequest,
+  ScheduleResponse,
   TagResponse,
   TestConnectionInput,
   TestSavedConnectionRequest,
@@ -87,6 +89,30 @@ export class DaemonClient {
   /** Resolves once started, not once done. */
   startBackup(databaseId: string): Promise<BackupResponse> {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
+  }
+
+  /** At most one per database. */
+  listSchedules(): Promise<ScheduleResponse[]> {
+    return this.request('GET', '/schedules');
+  }
+
+  /** Creates or changes it; a paused one stays paused. */
+  saveSchedule(
+    databaseId: string,
+    body: SaveScheduleRequest,
+  ): Promise<ScheduleResponse> {
+    return this.request('PUT', this.schedulePath(databaseId), body);
+  }
+
+  pauseSchedule(
+    databaseId: string,
+    isPaused: boolean,
+  ): Promise<ScheduleResponse> {
+    return this.request('PATCH', this.schedulePath(databaseId), { isPaused });
+  }
+
+  deleteSchedule(databaseId: string): Promise<void> {
+    return this.request('DELETE', this.schedulePath(databaseId));
   }
 
   /** Resolves once the daemon could log in; throws why it could not. */
@@ -170,6 +196,10 @@ export class DaemonClient {
       .flat()
       .join('\n');
     return new DaemonError(message, body?.ErrorCode);
+  }
+
+  private schedulePath(databaseId: string): string {
+    return `${this.databasePath(databaseId)}/schedule`;
   }
 
   private databasePath(id: string): string {

@@ -11,6 +11,7 @@ import type {
   BackupResponse,
   DatabaseResponse,
   HealthCheckResponse,
+  ScheduleResponse,
   TagResponse,
 } from '@backup-manager/shared/api';
 import type { DaemonClient } from '@backup-manager/shared/client';
@@ -67,6 +68,15 @@ const backup: BackupResponse = {
   durationMs: null,
   error: null,
 };
+const schedule: ScheduleResponse = {
+  id: 'schedule-1',
+  createdAt: '2026-12-22T09:00:00.000Z',
+  updatedAt: '2026-12-22T09:00:00.000Z',
+  databaseId: ID,
+  cron: '0 3 * * 1,2,3,4,5',
+  isPaused: false,
+  nextRunAt: new Date(2026, 11, 24, 3).toISOString(),
+};
 const done: BackupResponse = {
   ...backup,
   status: BackupStatus.Done,
@@ -90,6 +100,10 @@ describe('databases command', () => {
     listTags: jest.fn<DaemonClient['listTags']>(),
     listBackups: jest.fn<DaemonClient['listBackups']>(),
     startBackup: jest.fn<DaemonClient['startBackup']>(),
+    listSchedules: jest.fn<DaemonClient['listSchedules']>(),
+    saveSchedule: jest.fn<DaemonClient['saveSchedule']>(),
+    pauseSchedule: jest.fn<DaemonClient['pauseSchedule']>(),
+    deleteSchedule: jest.fn<DaemonClient['deleteSchedule']>(),
     testConnection: jest.fn<DaemonClient['testConnection']>(),
     testSavedConnection: jest.fn<DaemonClient['testSavedConnection']>(),
   };
@@ -126,6 +140,65 @@ describe('databases command', () => {
     daemon.testSavedConnection.mockResolvedValue(tested);
     daemon.listBackups.mockResolvedValue([]);
     daemon.startBackup.mockResolvedValue(backup);
+    daemon.listSchedules.mockResolvedValue([schedule]);
+  });
+
+  it('prints the schedules', async () => {
+    daemon.listDatabases.mockResolvedValue([database]);
+    await run('schedule');
+    expect(table).toHaveBeenCalledWith({
+      [ID]: {
+        name: 'Shop',
+        schedule: 'Every day at 03:00, except Sat, Sun',
+        next: 'Thu 2026-12-24 03:00',
+      },
+    });
+  });
+
+  it.each([
+    ['--at 3:05 --except sat,Sun', '5 3 * * 1,2,3,4,5'],
+    ['--at 03:00', '0 3 * * *'],
+  ])('schedules with %s', async (options, cron) => {
+    daemon.getDatabase.mockResolvedValue(database);
+    await run(`schedule ${ID} ${options}`);
+    expect(daemon.saveSchedule).toHaveBeenCalledWith(ID, { cron });
+    expect(table).toHaveBeenCalled();
+  });
+
+  it('sends a cron expression as it is', async () => {
+    daemon.getDatabase.mockResolvedValue(database);
+    await refused(['schedule', ID, '--cron', '0 3 1 * *']);
+    expect(daemon.saveSchedule).toHaveBeenCalledWith(ID, { cron: '0 3 1 * *' });
+  });
+
+  it('pauses, resumes and removes a schedule', async () => {
+    daemon.getDatabase.mockResolvedValue(database);
+    await run(`schedule ${ID} --pause`);
+    await run(`schedule ${ID} --resume`);
+    await run(`schedule ${ID} --remove`);
+    expect(daemon.pauseSchedule.mock.calls).toEqual([
+      [ID, true],
+      [ID, false],
+    ]);
+    expect(daemon.deleteSchedule).toHaveBeenCalledWith(ID);
+    expect(daemon.saveSchedule).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['--at 03:00', 'give the id'],
+    [`${ID} --at 25:00`, 'Use a time'],
+    [`${ID} --at 03:00 --except foo`, 'Use days among'],
+    [`${ID} --except sat`, 'needs --at'],
+    [`${ID} --at 03:00 --except mon,tue,wed,thu,fri,sat,sun`, 'no day'],
+    [`${ID} --at 03:00 --cron x`, 'cannot be used'],
+    [`${ID} --pause --resume`, 'cannot be used'],
+    [`${ID} --remove --at 03:00`, 'cannot be used'],
+  ])('refuses schedule %s', async (args, message) => {
+    await expect(refused(['schedule', ...args.split(' ')])).rejects.toThrow(
+      message,
+    );
+    expect(daemon.saveSchedule).not.toHaveBeenCalled();
+    expect(daemon.deleteSchedule).not.toHaveBeenCalled();
   });
 
   it('prints the databases by id', async () => {

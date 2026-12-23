@@ -8,7 +8,7 @@ import {
 import type { HealthChecksQuery } from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
 import { waitForBackup } from '../helpers/backup.helper';
-import { toRangeEnd, toRangeStart } from '../helpers/date.helper';
+import { toRangeEnd, toRangeStart, toTime } from '../helpers/date.helper';
 import {
   backupFormatOption,
   engineOption,
@@ -23,10 +23,17 @@ import {
   printDatabases,
   printHealth,
   printHealthChecks,
+  printSchedules,
 } from '../helpers/print.helper';
 import { readPassword } from '../helpers/password.helper';
+import { toCron, toDays } from '../helpers/schedule.helper';
 import { findTag } from '../helpers/tag.helper';
-import type { DatabaseOptions, RemoveOptions, RequiredOptions } from '../types';
+import type {
+  DatabaseOptions,
+  RemoveOptions,
+  RequiredOptions,
+  ScheduleOptions,
+} from '../types';
 
 export function databasesCommand(daemon: DaemonClient): Command {
   const databases = new Command('databases')
@@ -144,6 +151,64 @@ export function databasesCommand(daemon: DaemonClient): Command {
       `List the backups of a database, newest first (the last ${BACKUPS_KEPT} are kept)`,
     )
     .action(async (id: string) => printBackups(await daemon.listBackups(id)));
+
+  databases
+    .command('schedule')
+    .addArgument(idArgument('[id]'))
+    .description('Show the scheduled backups, or set when one is made')
+    .addOption(
+      new Option('--at <time>', 'with an id: every day at this local time')
+        .argParser(toTime)
+        .conflicts('cron'),
+    )
+    .option('--except <days>', 'with --at: not on these, like sat,sun', toDays)
+    .option('--cron <expression>', 'with an id: like "0 3 * * 1-5"')
+    .addOption(
+      new Option('--pause', 'with an id: stop until resumed').conflicts([
+        'resume',
+        'remove',
+      ]),
+    )
+    .addOption(
+      new Option('--resume', 'with an id: start again').conflicts('remove'),
+    )
+    .addOption(
+      new Option('--remove', 'with an id: delete the schedule').conflicts([
+        'at',
+        'cron',
+      ]),
+    )
+    .action(
+      async (
+        id: string | undefined,
+        options: ScheduleOptions,
+        command: Command,
+      ) => {
+        if (!id && Object.keys(options).length) {
+          command.error('error: give the id of a database');
+        }
+        const cron = toCron(options, command);
+        if (id && options.remove) {
+          await daemon.deleteSchedule(id);
+          console.log('Schedule removed.');
+          return;
+        }
+        if (id && cron !== undefined) await daemon.saveSchedule(id, { cron });
+        if (id && (options.pause || options.resume)) {
+          await daemon.pauseSchedule(id, Boolean(options.pause));
+        }
+        const [schedules, registered] = await Promise.all([
+          daemon.listSchedules(),
+          id
+            ? daemon.getDatabase(id).then((one) => [one])
+            : daemon.listDatabases(),
+        ]);
+        printSchedules(
+          schedules.filter(({ databaseId }) => !id || databaseId === id),
+          registered,
+        );
+      },
+    );
 
   databases
     .command('add')

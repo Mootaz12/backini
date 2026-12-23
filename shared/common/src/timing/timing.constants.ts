@@ -16,3 +16,6 @@ export const DAEMON_WRITE_TIMEOUT_MS = 6 * DATABASE_TIMEOUT_MS;
 
 /** A server silent for longer during a backup counts as frozen. */
 export const DUMP_MAX_SILENCE_MS = 10 * 60_000;
+
+/** How late a scheduled backup can start. */
+export const SCHEDULE_CHECK_INTERVAL_MS = 10_000;

@@ -71,6 +71,12 @@
       "@storage/*": [
         "./daemon/src/modules/storage/*"
       ],
+      "@schedules": [
+        "./daemon/src/modules/schedules"
+      ],
+      "@schedules/*": [
+        "./daemon/src/modules/schedules/*"
+      ],
       "@backups": [
         "./daemon/src/modules/backups"
       ],

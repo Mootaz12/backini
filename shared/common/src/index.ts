@@ -13,6 +13,14 @@ export { BackupFormat } from './backups/backup-format.enum';
 export { BackupStatus } from './backups/backup-status.enum';
 export { BACKUP_EXTENSIONS, BACKUPS_KEPT } from './backups/backups.constants';
 export { formatDuration, formatSize } from './backups/backups.format';
+export { CRON_MAX_LENGTH, WEEKDAYS } from './schedules/schedules.constants';
+export {
+  cronToDaily,
+  dailyToCron,
+  describeCron,
+  nextRun,
+} from './schedules/schedules.cron';
+export type { DailySchedule, Weekday } from './schedules/schedules.types';
 export { SslMode } from './databases/ssl-mode.enum';
 export { ErrorCodesPrefix } from './errors/error-codes-prefix.enum';
 export type { ErrorCode, ErrorEntry, Lang } from './errors/error.types';
@@ -33,11 +41,15 @@ export {
   DATABASE_TIMEOUT_MS,
   DUMP_MAX_SILENCE_MS,
   HEALTH_CHECK_INTERVAL_MS,
+  SCHEDULE_CHECK_INTERVAL_MS,
 } from './timing/timing.constants';
 export { HealthCheckStatus } from './health-checks/health-check-status.enum';
 export { DaemonEvent } from './events/daemon-event.enum';
 export {
   DATE_FORMAT,
   DATE_TIME_FORMAT,
+  DAY_WITHOUT_CLOCK_CHANGE,
+  MINUTE_FORMAT,
+  RUN_FORMAT,
   TIME_FORMAT,
 } from './dates/date-formats.constants';

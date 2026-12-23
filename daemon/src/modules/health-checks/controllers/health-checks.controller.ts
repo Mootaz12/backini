@@ -1,13 +1,12 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import {
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
 import { HEALTH_CHECKS_PAGE_SIZE } from '@backup-manager/shared';
+import { ApiDatabaseNotFoundResponse } from '@databases';
 import { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthChecksPageDto } from '@health-checks/dto/health-checks-page.dto';
 import { HealthChecksQueryDto } from '@health-checks/dto/health-checks-query.dto';
@@ -31,10 +30,7 @@ export class HealthChecksController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: HealthChecksPageDto })
-  @ApiNotFoundResponse({
-    type: ErrorResponseDto,
-    description: 'Database not found (E0101).',
-  })
+  @ApiDatabaseNotFoundResponse()
   findPage(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: HealthChecksQueryDto,

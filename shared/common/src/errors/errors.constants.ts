@@ -146,9 +146,20 @@ const TAG = {
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Tag>;
 
+const SCHEDULE = {
+  NOT_FOUND: {
+    code: 'E0401',
+    langs: {
+      fr: "Cette base de données n'a pas de sauvegarde planifiée.",
+      en: 'This database has no schedule',
+    },
+  },
+} as const satisfies DomainErrors<ErrorCodesPrefix.Schedule>;
+
 export const ERRORS = {
   General: GENERAL,
   Database: DATABASE,
   Backup: BACKUP,
   Tag: TAG,
+  Schedule: SCHEDULE,
 } as const;

@@ -32,6 +32,7 @@
     "better-sqlite3": "catalog:",
     "class-transformer": "catalog:",
     "class-validator": "catalog:",
+    "croner": "catalog:",
     "dayjs": "catalog:",
     "dotenv": "catalog:",
     "nestjs-zod": "catalog:",

@@ -6,10 +6,12 @@ import { connectionOf } from '../helpers';
 import type { DatabaseRowProps } from '../types';
 import { HealthStatus } from './HealthStatus';
 import { RemoveDatabaseDialog } from './RemoveDatabaseDialog';
+import { ScheduleStatus } from './ScheduleStatus';
 
 export function DatabaseRow({
   database,
   health,
+  schedule,
   isEdited,
   isSaving,
   onShowHealth,
@@ -34,6 +36,7 @@ export function DatabaseRow({
           {SSL_MODE_TEXTS[database.sslMode].summary}
         </p>
         {health !== undefined && <HealthStatus health={health} />}
+        {schedule && <ScheduleStatus schedule={schedule} />}
       </div>
       <div className="databases-actions">
         <Button

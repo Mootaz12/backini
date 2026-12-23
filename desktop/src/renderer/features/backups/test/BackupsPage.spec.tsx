@@ -70,6 +70,7 @@ describe('BackupsPage', () => {
     window.backupManager = {
       listBackups,
       startBackup,
+      listSchedules: () => Promise.resolve({ ok: true, data: [] }),
     } as unknown as BackupManagerBridge;
     startBackup.mockResolvedValue({ ok: true, data: running });
   });

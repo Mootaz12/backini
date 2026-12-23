@@ -27,6 +27,13 @@ export {
   type BackupResponse,
 } from './backups/backup.schemas';
 export {
+  PauseScheduleRequestSchema,
+  SaveScheduleRequestSchema,
+  ScheduleResponseSchema,
+  type SaveScheduleRequest,
+  type ScheduleResponse,
+} from './schedules/schedule.schemas';
+export {
   HealthCheckResponseSchema,
   HealthChecksPageResponseSchema,
   HealthChecksQuerySchema,

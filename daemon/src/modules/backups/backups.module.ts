@@ -18,5 +18,6 @@ import { StorageModule } from '@storage';
   ],
   controllers: [BackupsController],
   providers: [BackupsService],
+  exports: [BackupsService],
 })
 export class BackupsModule {}

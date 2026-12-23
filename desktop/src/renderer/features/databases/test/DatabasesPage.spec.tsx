@@ -94,6 +94,10 @@ describe('DatabasesPage', () => {
     createTag: jest.fn<BackupManagerBridge['createTag']>(),
     updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
     deleteTag: jest.fn<BackupManagerBridge['deleteTag']>(),
+    listSchedules: jest.fn<BackupManagerBridge['listSchedules']>(),
+    saveSchedule: jest.fn<BackupManagerBridge['saveSchedule']>(),
+    pauseSchedule: jest.fn<BackupManagerBridge['pauseSchedule']>(),
+    deleteSchedule: jest.fn<BackupManagerBridge['deleteSchedule']>(),
     listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
     startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
     testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
@@ -140,6 +144,7 @@ describe('DatabasesPage', () => {
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
     bridge.listTags.mockResolvedValue({ ok: true, data: [local, prod] });
+    bridge.listSchedules.mockResolvedValue({ ok: true, data: [] });
     bridge.listBackups.mockResolvedValue({ ok: true, data: [] });
     bridge.startBackup.mockResolvedValue({ ok: true, data: backup });
     for (const call of [bridge.testConnection, bridge.testSavedConnection]) {
@@ -151,6 +156,25 @@ describe('DatabasesPage', () => {
   });
 
   afterEach(cleanup);
+
+  it('shows the next scheduled backup', async () => {
+    bridge.listSchedules.mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 'schedule-1',
+          createdAt: shop.createdAt,
+          updatedAt: shop.updatedAt,
+          databaseId: shop.id,
+          cron: '0 3 * * *',
+          isPaused: false,
+          nextRunAt: new Date(2026, 11, 24, 3).toISOString(),
+        },
+      ],
+    });
+    open();
+    await screen.findByText('Next backup: Thu 2026-12-24 03:00');
+  });
 
   it('lists the databases', async () => {
     open();

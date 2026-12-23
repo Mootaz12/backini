@@ -1,3 +1,4 @@
+import { useSchedules } from '@/features/schedules/hooks';
 import { useLatestHealthChecks } from '../hooks';
 import type { DatabasesListProps } from '../types';
 import { DatabaseRow } from './DatabaseRow';
@@ -8,6 +9,7 @@ export function DatabasesList({
   ...actions
 }: DatabasesListProps) {
   const { data: checks, error } = useLatestHealthChecks();
+  const { data: schedules } = useSchedules();
 
   return (
     <>
@@ -25,6 +27,9 @@ export function DatabasesList({
               checks &&
               (checks.find((check) => check.databaseId === database.id) ?? null)
             }
+            schedule={schedules?.find(
+              ({ databaseId }) => databaseId === database.id,
+            )}
             isEdited={database.id === editedId}
             {...actions}
           />
