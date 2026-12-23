@@ -60,6 +60,32 @@ describe('DaemonClient', () => {
     await expect(daemon.listDatabases()).rejects.toThrow('HTTP 502');
   });
 
+  it.each([
+    ['HTML', '<html></html>'],
+    ['an empty body', ''],
+  ])('says when a 200 answer is %s', async (_, body) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
+    await expect(daemon.listDatabases()).rejects.toMatchObject({
+      name: 'DaemonError',
+      message: 'Unexpected answer from http://daemon/api. Is it the daemon?',
+    });
+  });
+
+  it('says when the answer is cut off', async () => {
+    const body = new ReadableStream({
+      start: (stream) => stream.error(new TypeError('terminated')),
+    });
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
+    await expect(daemon.listDatabases()).rejects.toMatchObject({
+      name: 'DaemonError',
+    });
+  });
+
+  it('falls back to the status when the error body is null', async () => {
+    respond(500, null);
+    await expect(daemon.listDatabases()).rejects.toThrow('HTTP 500');
+  });
+
   it('says when the daemon cannot be reached', async () => {
     jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('failed'));
     await expect(daemon.listDatabases()).rejects.toThrow(

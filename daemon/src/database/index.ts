@@ -1,2 +1,5 @@
 export { BaseEntity } from './entities/base.entity';
-export { isUniqueViolation } from './helpers/sqlite-error.helper';
+export {
+  isForeignKeyViolation,
+  isUniqueViolation,
+} from './helpers/sqlite-error.helper';

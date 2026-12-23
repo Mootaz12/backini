@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import type {
   CreateDatabaseInput,
+  HealthChecksQuery,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
@@ -34,6 +35,14 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   );
   ipcMain.handle(BridgeChannel.DeleteDatabase, (_event, id: string) =>
     toResult(daemon.deleteDatabase(id)),
+  );
+  ipcMain.handle(
+    BridgeChannel.ListHealthChecks,
+    (_event, databaseId: string, query: HealthChecksQuery) =>
+      toResult(daemon.listHealthChecks(databaseId, query)),
+  );
+  ipcMain.handle(BridgeChannel.ListLatestHealthChecks, () =>
+    toResult(daemon.listLatestHealthChecks()),
   );
   ipcMain.handle(
     BridgeChannel.TestConnection,

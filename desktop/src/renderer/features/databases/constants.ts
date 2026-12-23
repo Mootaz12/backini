@@ -1,4 +1,5 @@
 import {
+  DaemonEvent,
   DATABASE_ENGINES,
   DatabaseEngine,
   DEFAULT_DATABASE_ENGINE,
@@ -7,10 +8,11 @@ import {
 import type { FieldOption } from '@/components';
 import type { DatabaseFormValues, SslModeText } from './types';
 
-export const DATABASES_QUERY_KEY = ['databases'];
+export const DATABASES_QUERY_KEY = [DaemonEvent.Databases];
 
-/** Picks up changes made from the CLI, and a daemon that comes back. */
-export const DATABASES_REFRESH_MS = 5000;
+export const HEALTH_QUERY_KEY = [DaemonEvent.HealthChecks];
+
+export const SAVE_DATABASE_MUTATION_KEY = ['save-database'];
 
 export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
   [SslMode.Disable]: {

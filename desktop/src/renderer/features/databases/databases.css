@@ -105,6 +105,20 @@
   font-size: 13px;
 }
 
+.database-health {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.database-health[data-up='true'] {
+  color: var(--good);
+}
+
+.database-health[data-up='false'] {
+  color: var(--danger);
+}
+
 .databases-actions {
   display: flex;
   flex-wrap: wrap;
@@ -143,11 +157,21 @@
 .databases-error {
   color: var(--danger);
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .database-form {
   display: grid;
   gap: 16px;
+}
+
+.database-form:focus {
+  outline: none;
+}
+
+/* Only there to disable the fields. */
+.database-form-fields {
+  display: contents;
 }
 
 .database-form h2 {

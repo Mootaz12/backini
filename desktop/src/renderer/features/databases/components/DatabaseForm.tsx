@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import {
   DATABASE_HOST_MAX_LENGTH,
   DATABASE_NAME_MAX_LENGTH,
@@ -13,8 +13,9 @@ import { ConnectionTestDialog } from './ConnectionTestDialog';
 import type { DatabaseFormProps, DatabaseFormValues } from '../types';
 
 export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
-  const [values, setValues] = useState(() => toFormValues(database));
-  const save = useSaveDatabase(database?.id);
+  const [initial] = useState(() => toFormValues(database));
+  const [values, setValues] = useState(initial);
+  const save = useSaveDatabase(initial, database?.id);
   const test = useTestConnection(database?.id);
   const isBusy = save.isPending || test.isPending;
   const error = save.error ?? test.error;
@@ -25,8 +26,10 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
     test.reset();
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    /* The fields are about to be disabled, which would drop the focus. */
+    event.nativeEvent.submitter?.focus();
     test.reset();
     save.mutate(values, { onSuccess: onClose });
   };
@@ -36,86 +39,89 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
       <form
         className="database-form"
         aria-labelledby="database-form-title"
+        tabIndex={-1}
         onSubmit={submit}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        onKeyDown={(e) => e.key === 'Escape' && !save.isPending && onClose()}
       >
         <h2 id="database-form-title">
           {database ? `Edit ${database.name}` : 'New database'}
         </h2>
-        <Field
-          label="Name"
-          required
-          autoFocus
-          placeholder="Shop production"
-          maxLength={DATABASE_NAME_MAX_LENGTH}
-          value={values.name}
-          onChange={(name) => change({ name })}
-        />
-        <Field
-          label="Engine"
-          type={FieldType.Select}
-          options={ENGINE_OPTIONS}
-          value={values.engine}
-          onChange={(engine) => change(withEngine(values, engine))}
-        />
-        <div className="database-form-server">
+        <fieldset className="database-form-fields" disabled={save.isPending}>
           <Field
-            label="Host"
+            label="Name"
             required
-            maxLength={DATABASE_HOST_MAX_LENGTH}
-            value={values.host}
-            onChange={(host) => change({ host })}
+            autoFocus
+            placeholder="Shop production"
+            maxLength={DATABASE_NAME_MAX_LENGTH}
+            value={values.name}
+            onChange={(name) => change({ name })}
           />
           <Field
-            label="Port"
-            type={FieldType.Number}
+            label="Engine"
+            type={FieldType.Select}
+            options={ENGINE_OPTIONS}
+            value={values.engine}
+            onChange={(engine) => change(withEngine(values, engine))}
+          />
+          <div className="database-form-server">
+            <Field
+              label="Host"
+              required
+              maxLength={DATABASE_HOST_MAX_LENGTH}
+              value={values.host}
+              onChange={(host) => change({ host })}
+            />
+            <Field
+              label="Port"
+              type={FieldType.Number}
+              required
+              min={1}
+              max={65535}
+              value={values.port}
+              onChange={(port) => change({ port })}
+            />
+          </div>
+          <Field
+            label="Database"
             required
-            min={1}
-            max={65535}
-            value={values.port}
-            onChange={(port) => change({ port })}
+            maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
+            value={values.databaseName}
+            onChange={(databaseName) => change({ databaseName })}
           />
-        </div>
-        <Field
-          label="Database"
-          required
-          maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
-          value={values.databaseName}
-          onChange={(databaseName) => change({ databaseName })}
-        />
-        <Field
-          label="User"
-          required
-          maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
-          value={values.username}
-          onChange={(username) => change({ username })}
-        />
-        <Field
-          label="Password"
-          type={FieldType.Password}
-          maxLength={DATABASE_PASSWORD_MAX_LENGTH}
-          disabled={values.clearPassword}
-          placeholder={
-            database?.hasPassword ? 'Leave empty to keep it' : 'Optional'
-          }
-          value={values.password}
-          onChange={(password) => change({ password })}
-        />
-        {database?.hasPassword && (
           <Field
-            label="Remove the saved password"
-            type={FieldType.Checkbox}
-            value={values.clearPassword}
-            onChange={(clearPassword) => change({ clearPassword })}
+            label="User"
+            required
+            maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
+            value={values.username}
+            onChange={(username) => change({ username })}
           />
-        )}
-        <Field
-          label="SSL encryption"
-          type={FieldType.Radio}
-          options={SSL_MODE_OPTIONS}
-          value={values.sslMode}
-          onChange={(sslMode) => change({ sslMode })}
-        />
+          <Field
+            label="Password"
+            type={FieldType.Password}
+            maxLength={DATABASE_PASSWORD_MAX_LENGTH}
+            disabled={values.clearPassword}
+            placeholder={
+              database?.hasPassword ? 'Leave empty to keep it' : 'Optional'
+            }
+            value={values.password}
+            onChange={(password) => change({ password })}
+          />
+          {database?.hasPassword && (
+            <Field
+              label="Remove the saved password"
+              type={FieldType.Checkbox}
+              value={values.clearPassword}
+              onChange={(clearPassword) => change({ clearPassword })}
+            />
+          )}
+          <Field
+            label="SSL encryption"
+            type={FieldType.Radio}
+            options={SSL_MODE_OPTIONS}
+            value={values.sslMode}
+            onChange={(sslMode) => change({ sslMode })}
+          />
+        </fieldset>
         {error && (
           <p className="databases-error" role="alert">
             {error.message}
@@ -125,15 +131,12 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
           {isBusy && 'Connecting to the database…'}
         </p>
         <div className="databases-actions">
-          <Button
-            type="submit"
-            variant={ButtonVariant.Primary}
-            disabled={isBusy}
-          >
+          <Button type="submit" variant={ButtonVariant.Primary} isBusy={isBusy}>
             {database ? 'Save changes' : 'Add database'}
           </Button>
           <Button
-            disabled={isBusy || !canTest(values)}
+            disabled={!canTest(values)}
+            isBusy={isBusy}
             onClick={() => {
               save.reset();
               test.mutate(values);
@@ -141,7 +144,9 @@ export function DatabaseForm({ database, onClose }: DatabaseFormProps) {
           >
             Test connection
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button isBusy={save.isPending} onClick={onClose}>
+            Cancel
+          </Button>
         </div>
       </form>
       {test.data && (

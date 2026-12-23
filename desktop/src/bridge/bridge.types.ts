@@ -1,7 +1,11 @@
+import type { DaemonEvent } from '@backup-manager/shared';
 import type {
   ConnectionTestResponse,
   CreateDatabaseInput,
   DatabaseResponse,
+  HealthCheckResponse,
+  HealthChecksPageResponse,
+  HealthChecksQuery,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
@@ -13,6 +17,8 @@ export type BridgeResult<T> =
 
 /** What the preload script exposes as `window.backupManager`. */
 export interface BackupManagerBridge {
+  /** Returns how to stop listening. */
+  onDaemonEvent(listener: (event: DaemonEvent) => void): () => void;
   listDatabases(): Promise<BridgeResult<DatabaseResponse[]>>;
   createDatabase(
     body: CreateDatabaseInput,
@@ -22,6 +28,11 @@ export interface BackupManagerBridge {
     body: UpdateDatabaseRequest,
   ): Promise<BridgeResult<DatabaseResponse>>;
   deleteDatabase(id: string): Promise<BridgeResult<void>>;
+  listHealthChecks(
+    databaseId: string,
+    query: HealthChecksQuery,
+  ): Promise<BridgeResult<HealthChecksPageResponse>>;
+  listLatestHealthChecks(): Promise<BridgeResult<HealthCheckResponse[]>>;
   testConnection(
     body: TestConnectionInput,
   ): Promise<BridgeResult<ConnectionTestResponse>>;

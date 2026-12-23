@@ -1,14 +1,28 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import { BridgeChannel } from '../bridge/bridge.constants';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { DaemonEvent } from '@backup-manager/shared';
+import {
+  BridgeChannel,
+  DAEMON_EVENT_CHANNEL,
+} from '../bridge/bridge.constants';
 import type { BackupManagerBridge } from '../bridge/bridge.types';
 
 const bridge: BackupManagerBridge = {
+  onDaemonEvent: (listener) => {
+    const forward = (_event: IpcRendererEvent, event: DaemonEvent) =>
+      listener(event);
+    ipcRenderer.on(DAEMON_EVENT_CHANNEL, forward);
+    return () => void ipcRenderer.off(DAEMON_EVENT_CHANNEL, forward);
+  },
   listDatabases: () => ipcRenderer.invoke(BridgeChannel.ListDatabases),
   createDatabase: (body) =>
     ipcRenderer.invoke(BridgeChannel.CreateDatabase, body),
   updateDatabase: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateDatabase, id, body),
   deleteDatabase: (id) => ipcRenderer.invoke(BridgeChannel.DeleteDatabase, id),
+  listHealthChecks: (databaseId, query) =>
+    ipcRenderer.invoke(BridgeChannel.ListHealthChecks, databaseId, query),
+  listLatestHealthChecks: () =>
+    ipcRenderer.invoke(BridgeChannel.ListLatestHealthChecks),
   testConnection: (body) =>
     ipcRenderer.invoke(BridgeChannel.TestConnection, body),
   testSavedConnection: (id, changes) =>

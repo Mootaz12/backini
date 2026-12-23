@@ -1,6 +1,7 @@
 import type {
   ConnectionTestResponse,
   DatabaseResponse,
+  HealthCheckResponse,
 } from '@backup-manager/shared/api';
 import type { DatabaseEngine, SslMode } from '@backup-manager/shared';
 
@@ -27,12 +28,17 @@ export interface ConnectionTestDialogProps {
   onClose: () => void;
 }
 
-export interface DatabasesListProps {
+export interface DatabasesPageProps {
+  onShowHealth: (database: DatabaseResponse) => void;
+}
+
+export interface DatabasesListProps extends DatabasesPageProps {
   databases: DatabaseResponse[];
   /** The database open in the form. */
   editedId?: string;
+  /** A save is running: the form can't be replaced. */
+  isSaving: boolean;
   onEdit: (database: DatabaseResponse) => void;
-  onRemoved: (id: string) => void;
 }
 
 export interface DatabaseRowProps extends Omit<
@@ -40,7 +46,14 @@ export interface DatabaseRowProps extends Omit<
   'databases' | 'editedId'
 > {
   database: DatabaseResponse;
+  /** The last check; null before the first one, absent until loaded. */
+  health?: HealthCheckResponse | null;
   isEdited: boolean;
+}
+
+export interface HealthStatusProps {
+  /** The last check; null before the first one. */
+  health: HealthCheckResponse | null;
 }
 
 export interface LoadErrorProps {

@@ -2,6 +2,9 @@ import type {
   ConnectionTestResponse,
   CreateDatabaseInput,
   DatabaseResponse,
+  HealthCheckResponse,
+  HealthChecksPageResponse,
+  HealthChecksQuery,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
@@ -23,6 +26,11 @@ export class DaemonClient {
 
   constructor(baseUrl: string = DEFAULT_DAEMON_URL) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  /** Server-sent events: each message is a DaemonEvent. */
+  get eventsUrl(): string {
+    return `${this.baseUrl}/events`;
   }
 
   listDatabases(): Promise<DatabaseResponse[]> {
@@ -61,6 +69,27 @@ export class DaemonClient {
     return this.request('POST', `${databasePath(id)}/test-connection`, changes);
   }
 
+  /** The last health check of each database. */
+  listLatestHealthChecks(): Promise<HealthCheckResponse[]> {
+    return this.request('GET', '/health-checks');
+  }
+
+  /** A page of a database's health checks, newest first. */
+  listHealthChecks(
+    databaseId: string,
+    query: HealthChecksQuery = {},
+  ): Promise<HealthChecksPageResponse> {
+    const params = new URLSearchParams(
+      Object.entries(query).flatMap(([name, value]) =>
+        value === undefined ? [] : [[name, String(value)]],
+      ),
+    );
+    return this.request(
+      'GET',
+      `${databasePath(databaseId)}/health-checks?${params}`,
+    );
+  }
+
   private async request<T>(
     method: string,
     path: string,
@@ -68,7 +97,14 @@ export class DaemonClient {
   ): Promise<T> {
     const response = await this.send(method, path, body);
     if (!response.ok) throw await toDaemonError(response);
-    return (response.status === 204 ? undefined : await response.json()) as T;
+    if (response.status === 204) return undefined as T;
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw new DaemonError(
+        `Unexpected answer from ${this.baseUrl}. Is it the daemon?`,
+      );
+    }
   }
 
   private async send(
@@ -91,7 +127,9 @@ export class DaemonClient {
 }
 
 async function toDaemonError(response: Response): Promise<DaemonError> {
-  const body = (await response.json().catch(() => ({}))) as ErrorBody;
-  const message = [body.message ?? `HTTP ${response.status}`].flat().join('\n');
-  return new DaemonError(message, body.ErrorCode);
+  const body = (await response.json().catch(() => null)) as ErrorBody | null;
+  const message = [body?.message ?? `HTTP ${response.status}`]
+    .flat()
+    .join('\n');
+  return new DaemonError(message, body?.ErrorCode);
 }

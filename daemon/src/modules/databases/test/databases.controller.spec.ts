@@ -7,6 +7,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
+import dayjs from 'dayjs';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
@@ -24,8 +25,8 @@ const ID = '00000000-0000-4000-8000-000000000001';
 
 const entry = Object.assign(new DatabaseEntry(), {
   id: ID,
-  createdAt: new Date('2026-12-22T08:00:00.000Z'),
-  updatedAt: new Date('2026-12-22T09:00:00.000Z'),
+  createdAt: dayjs('2026-12-22T08:00:00.000Z').toDate(),
+  updatedAt: dayjs('2026-12-22T09:00:00.000Z').toDate(),
   name: 'Shop',
   engine: DatabaseEngine.Postgres,
   host: 'localhost',

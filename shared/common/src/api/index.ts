@@ -14,3 +14,11 @@ export {
   type TestSavedConnectionRequest,
   type UpdateDatabaseRequest,
 } from './databases/database.schemas';
+export {
+  HealthCheckResponseSchema,
+  HealthChecksPageResponseSchema,
+  HealthChecksQuerySchema,
+  type HealthCheckResponse,
+  type HealthChecksPageResponse,
+  type HealthChecksQuery,
+} from './health-checks/health-check.schemas';

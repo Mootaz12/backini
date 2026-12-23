@@ -53,6 +53,18 @@
       "@connections/*": [
         "./daemon/src/modules/connections/*"
       ],
+      "@events": [
+        "./daemon/src/modules/events"
+      ],
+      "@events/*": [
+        "./daemon/src/modules/events/*"
+      ],
+      "@health-checks": [
+        "./daemon/src/modules/health-checks"
+      ],
+      "@health-checks/*": [
+        "./daemon/src/modules/health-checks/*"
+      ],
       "@databases": [
         "./daemon/src/modules/databases"
       ],

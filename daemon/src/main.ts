@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { AppConfig } from '@daemon-config';
+import { localOnly } from '@daemon-config/local-only.middleware';
 import {
   HttpExceptionFilter,
   setupSwagger,
@@ -10,11 +11,16 @@ import {
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    // Open event streams would keep the daemon from stopping.
+    forceCloseConnections: true,
+  });
   const { port, host, globalPrefix, swaggerPath } = app
     .get(ConfigService)
     .getOrThrow<AppConfig>('app');
 
+  // First, so that nothing answers a web page.
+  app.use(localOnly);
   app.setGlobalPrefix(globalPrefix);
   app.useGlobalPipes(new ZodValidationPipe());
   app.useGlobalFilters(new HttpExceptionFilter());
