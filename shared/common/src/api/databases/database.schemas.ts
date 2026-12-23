@@ -6,8 +6,10 @@ import {
   DEFAULT_DATABASE_ENGINE,
   POSTGRES_IDENTIFIER_MAX_LENGTH,
 } from '../../databases/database.constants';
+import { BackupFormat } from '../../backups/backup-format.enum';
 import { DatabaseEngine } from '../../databases/database-engine.enum';
 import { SslMode } from '../../databases/ssl-mode.enum';
+import { TagResponseSchema } from '../tags/tag.schemas';
 
 const DatabaseFieldsSchema = z.object({
   name: z
@@ -16,6 +18,7 @@ const DatabaseFieldsSchema = z.object({
     .min(1)
     .max(DATABASE_NAME_MAX_LENGTH)
     .meta({ description: 'Unique, trimmed.', example: 'Shop production' }),
+  tagId: z.uuid(),
   engine: z.enum(DatabaseEngine),
   host: z
     .string()
@@ -44,7 +47,11 @@ const DatabaseFieldsSchema = z.object({
     .nullable()
     .optional(),
   sslMode: z.enum(SslMode),
+  backupFormat: z.enum(BackupFormat),
 });
+
+/** Fields that don't change how to connect. */
+const NOT_CONNECTION = { name: true, tagId: true, backupFormat: true } as const;
 
 /** Body of POST /databases. */
 export const CreateDatabaseRequestSchema = DatabaseFieldsSchema.extend({
@@ -53,6 +60,9 @@ export const CreateDatabaseRequestSchema = DatabaseFieldsSchema.extend({
     .meta({ description: "Defaults to the engine's usual port." })
     .optional(),
   sslMode: DatabaseFieldsSchema.shape.sslMode.default(SslMode.Prefer),
+  backupFormat: DatabaseFieldsSchema.shape.backupFormat.default(
+    BackupFormat.Sql,
+  ),
 });
 export type CreateDatabaseRequest = z.infer<typeof CreateDatabaseRequestSchema>;
 
@@ -60,9 +70,8 @@ export type CreateDatabaseRequest = z.infer<typeof CreateDatabaseRequestSchema>;
 export type CreateDatabaseInput = z.input<typeof CreateDatabaseRequestSchema>;
 
 /** Body of POST /databases/test-connection. */
-export const TestConnectionRequestSchema = CreateDatabaseRequestSchema.omit({
-  name: true,
-});
+export const TestConnectionRequestSchema =
+  CreateDatabaseRequestSchema.omit(NOT_CONNECTION);
 export type TestConnectionRequest = z.infer<typeof TestConnectionRequestSchema>;
 export type TestConnectionInput = z.input<typeof TestConnectionRequestSchema>;
 
@@ -72,7 +81,7 @@ export type UpdateDatabaseRequest = z.infer<typeof UpdateDatabaseRequestSchema>;
 
 /** Body of POST /databases/:id/test-connection: changes to try out. */
 export const TestSavedConnectionRequestSchema =
-  UpdateDatabaseRequestSchema.omit({ name: true });
+  UpdateDatabaseRequestSchema.omit(NOT_CONNECTION);
 export type TestSavedConnectionRequest = z.infer<
   typeof TestSavedConnectionRequestSchema
 >;
@@ -89,8 +98,10 @@ export type ConnectionTestResponse = z.infer<
 /** A database as the daemon returns it; never its password. */
 export const DatabaseResponseSchema = DatabaseFieldsSchema.omit({
   password: true,
+  tagId: true,
 }).extend({
   id: z.uuid(),
+  tag: TagResponseSchema.pick({ id: true, name: true, color: true }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   hasPassword: z.boolean().meta({ description: 'A password is stored.' }),

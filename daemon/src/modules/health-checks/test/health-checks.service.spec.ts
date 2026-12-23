@@ -21,7 +21,7 @@ import {
   DatabaseConnectionException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
-import { DatabaseEntry, type DatabasesService } from '@databases';
+import { DatabaseEntry, Tag, type DatabasesService } from '@databases';
 import { EventsService } from '@events';
 import { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthCheck } from '@health-checks/entities/health-check.entity';
@@ -51,6 +51,7 @@ describe('HealthChecksService', () => {
       username: 'postgres',
       password: null,
       sslMode: SslMode.Prefer,
+      tag: await dataSource.getRepository(Tag).findOneByOrFail({}),
     });
     return (await entries.save(entry)).id;
   };
@@ -77,7 +78,7 @@ describe('HealthChecksService', () => {
     dataSource = await new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
-      entities: [DatabaseEntry, HealthCheck],
+      entities: [DatabaseEntry, Tag, HealthCheck],
       migrations: AppDataSource.options.migrations,
       migrationsRun: true,
       namingStrategy: new SnakeNamingStrategy(),

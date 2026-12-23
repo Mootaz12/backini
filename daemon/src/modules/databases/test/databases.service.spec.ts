@@ -10,6 +10,7 @@ import dayjs from 'dayjs';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import {
+  BackupFormat,
   DaemonEvent,
   DatabaseEngine,
   ERRORS,
@@ -22,13 +23,19 @@ import {
   DatabaseNameTakenException,
   DatabaseNotFoundException,
 } from '@daemon-exceptions/database.exception';
+import { TagNotFoundException } from '@daemon-exceptions/tag.exception';
 import { DatabaseDto } from '@databases/dto/database.dto';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
+import { Tag } from '@databases/entities/tag.entity';
 import { DatabasesService } from '@databases/services/databases.service';
+import { TagsService } from '@databases/services/tags.service';
 import { EventsService } from '@events';
 import type { SecretsService } from '@secrets';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+const LOCAL_ID = '1f0c3b52-6a7e-4d19-8c25-90e4b7d3a601';
+const PROD_ID = '1f0c3b52-6a7e-4d19-8c25-90e4b7d3a603';
 
 const request = (name: string, password?: string) => ({
   name,
@@ -39,6 +46,8 @@ const request = (name: string, password?: string) => ({
   databaseName: 'shop',
   username: 'postgres',
   sslMode: SslMode.Prefer,
+  tagId: LOCAL_ID,
+  backupFormat: BackupFormat.Sql,
 });
 
 const secrets: Pick<SecretsService, 'encrypt' | 'decrypt'> = {
@@ -68,7 +77,7 @@ describe('DatabasesService', () => {
     dataSource = await new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
-      entities: [DatabaseEntry],
+      entities: [DatabaseEntry, Tag],
       migrations: AppDataSource.options.migrations,
       migrationsRun: true,
       namingStrategy: new SnakeNamingStrategy(),
@@ -81,6 +90,11 @@ describe('DatabasesService', () => {
       secrets as SecretsService,
       { test: testConnection } as unknown as ConnectionsService,
       events,
+      new TagsService(
+        dataSource.getRepository(Tag),
+        dataSource.getRepository(DatabaseEntry),
+        events,
+      ),
     );
   });
 
@@ -102,6 +116,29 @@ describe('DatabasesService', () => {
       engine: DatabaseEngine.Postgres,
       port: 5432,
     });
+  });
+
+  it('changes the tag and the backup format without the server', async () => {
+    const { id } = await service.create(request('Shop'));
+    testConnection.mockRejectedValue(refused);
+    const backupFormat = BackupFormat.Compressed;
+    await service.update(id, { tagId: PROD_ID, backupFormat });
+    await expect(service.findById(id)).resolves.toMatchObject({
+      tag: { id: PROD_ID, name: 'prod' },
+      backupFormat,
+    });
+  });
+
+  it('refuses a tag that does not exist, before connecting', async () => {
+    const database = { ...request('Shop'), tagId: UNKNOWN_ID };
+    await expect(service.create(database)).rejects.toThrow(
+      TagNotFoundException,
+    );
+    expect(testConnection).not.toHaveBeenCalled();
+    const { id } = await service.create(request('Shop'));
+    await expect(service.update(id, { tagId: UNKNOWN_ID })).rejects.toThrow(
+      TagNotFoundException,
+    );
   });
 
   it('stores an empty password as none', async () => {

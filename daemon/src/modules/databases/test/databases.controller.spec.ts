@@ -14,14 +14,17 @@ import {
   HttpExceptionFilter,
   ZodValidationPipe,
 } from '@backup-manager/nest-shared';
-import { DatabaseEngine, SslMode } from '@backup-manager/shared';
+import { BackupFormat, DatabaseEngine, SslMode } from '@backup-manager/shared';
 import { DaemonClient } from '@backup-manager/shared/client';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import { DatabasesController } from '@databases/controllers/databases.controller';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';
+import { Tag } from '@databases/entities/tag.entity';
 import { DatabasesService } from '@databases/services/databases.service';
 
 const ID = '00000000-0000-4000-8000-000000000001';
+
+const TAG_ID = '1f0c3b52-6a7e-4d19-8c25-90e4b7d3a603';
 
 const entry = Object.assign(new DatabaseEntry(), {
   id: ID,
@@ -35,6 +38,7 @@ const entry = Object.assign(new DatabaseEntry(), {
   username: 'postgres',
   password: 'encrypted-secret',
   sslMode: SslMode.Prefer,
+  tag: Object.assign(new Tag(), { id: TAG_ID, name: 'prod', color: '#d0453c' }),
 });
 
 describe('DatabasesController', () => {
@@ -79,6 +83,7 @@ describe('DatabasesController', () => {
     service.create.mockResolvedValue(entry.toDto());
     const body = {
       name: 'Shop',
+      tagId: TAG_ID,
       host: 'localhost',
       databaseName: 'shop',
       username: 'postgres',
@@ -88,6 +93,7 @@ describe('DatabasesController', () => {
       ...body,
       engine: DatabaseEngine.Postgres,
       sslMode: SslMode.Prefer,
+      backupFormat: BackupFormat.Sql,
     });
   });
 
@@ -95,6 +101,7 @@ describe('DatabasesController', () => {
     await expect(
       daemon.createDatabase({
         name: 'Shop',
+        tagId: TAG_ID,
         host: 'localhost',
         port: 0,
         databaseName: 'shop',

@@ -1,4 +1,5 @@
 import {
+  BackupFormat,
   DaemonEvent,
   DATABASE_ENGINES,
   DatabaseEngine,
@@ -32,6 +33,19 @@ export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
   },
 };
 
+export const BACKUP_FORMAT_OPTIONS: FieldOption<BackupFormat>[] = [
+  {
+    value: BackupFormat.Sql,
+    label: 'SQL (.sql)',
+    hint: 'Readable text. Restore it with psql.',
+  },
+  {
+    value: BackupFormat.Compressed,
+    label: 'Compressed (.bak)',
+    hint: 'Smaller files. Restore them with pg_restore.',
+  },
+];
+
 export const ENGINE_OPTIONS: FieldOption<DatabaseEngine>[] = Object.values(
   DatabaseEngine,
 ).map((value) => ({ value, label: DATABASE_ENGINES[value].label }));
@@ -46,6 +60,7 @@ export const SSL_MODE_OPTIONS: FieldOption<SslMode>[] = Object.values(
 
 export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
   name: '',
+  tagId: '',
   engine: DEFAULT_DATABASE_ENGINE,
   host: 'localhost',
   port: String(DATABASE_ENGINES[DEFAULT_DATABASE_ENGINE].defaultPort),
@@ -54,4 +69,5 @@ export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
   password: '',
   clearPassword: false,
   sslMode: SslMode.Prefer,
+  backupFormat: BackupFormat.Sql,
 };

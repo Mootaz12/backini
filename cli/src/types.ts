@@ -1,0 +1,37 @@
+import type {
+  BackupFormat,
+  DatabaseEngine,
+  SslMode,
+} from '@backup-manager/shared';
+
+export interface DatabaseOptions {
+  name?: string;
+  tag?: string;
+  engine?: DatabaseEngine;
+  host?: string;
+  port?: number;
+  database?: string;
+  user?: string;
+  sslMode?: SslMode;
+  backupFormat?: BackupFormat;
+  password?: boolean;
+  clearPassword?: boolean;
+}
+
+export type RequiredConnection = Required<
+  Pick<DatabaseOptions, 'host' | 'database' | 'user'>
+>;
+
+export type RequiredOptions = RequiredConnection & {
+  name: string;
+  tag: string;
+};
+
+export interface RemoveOptions {
+  deleteBackups?: boolean;
+}
+
+export interface TagOptions {
+  name: string;
+  color: string;
+}

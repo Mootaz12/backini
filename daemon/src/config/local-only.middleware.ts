@@ -1,10 +1,8 @@
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import type { NextFunction, Request, Response } from 'express';
 import { HttpExceptionFilter } from '@backup-manager/nest-shared';
+import { LOCAL_HOST } from '@daemon-config/constants/local-only.constants';
 import { RequestNotLocalException } from '@daemon-exceptions/request.exception';
-
-/** The loopback names, with any port. */
-const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 const filter = new HttpExceptionFilter();
 

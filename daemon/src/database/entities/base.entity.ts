@@ -4,9 +4,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import type { AbstractDto } from '@backup-manager/nest-shared';
-
-// SQLite's own default has no milliseconds.
-const NOW = () => "STRFTIME('%Y-%m-%d %H:%M:%f', 'now')";
+import { NOW } from '@database/constants/time.constants';
 
 /** Columns every table has: a uuid id and creation/update timestamps. */
 export abstract class BaseEntity<DTO extends AbstractDto = AbstractDto> {

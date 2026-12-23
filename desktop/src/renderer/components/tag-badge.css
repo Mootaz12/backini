@@ -1,0 +1,26 @@
+/* Same hue as the tag, light or dark enough to read. */
+.tag-badge {
+  --tag-text: light-dark(
+    oklch(from var(--tag) 0.42 c h),
+    oklch(from var(--tag) 0.84 c h)
+  );
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--tag-text);
+  border-radius: 999px;
+  color: var(--tag-text);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Its exact color. */
+.tag-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tag);
+}

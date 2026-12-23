@@ -18,11 +18,21 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.CreateDatabase, body),
   updateDatabase: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateDatabase, id, body),
-  deleteDatabase: (id) => ipcRenderer.invoke(BridgeChannel.DeleteDatabase, id),
+  deleteDatabase: (id, deleteBackups) =>
+    ipcRenderer.invoke(BridgeChannel.DeleteDatabase, id, deleteBackups),
   listHealthChecks: (databaseId, query) =>
     ipcRenderer.invoke(BridgeChannel.ListHealthChecks, databaseId, query),
   listLatestHealthChecks: () =>
     ipcRenderer.invoke(BridgeChannel.ListLatestHealthChecks),
+  listTags: () => ipcRenderer.invoke(BridgeChannel.ListTags),
+  createTag: (body) => ipcRenderer.invoke(BridgeChannel.CreateTag, body),
+  updateTag: (id, body) =>
+    ipcRenderer.invoke(BridgeChannel.UpdateTag, id, body),
+  deleteTag: (id) => ipcRenderer.invoke(BridgeChannel.DeleteTag, id),
+  listBackups: (databaseId) =>
+    ipcRenderer.invoke(BridgeChannel.ListBackups, databaseId),
+  startBackup: (databaseId) =>
+    ipcRenderer.invoke(BridgeChannel.StartBackup, databaseId),
   testConnection: (body) =>
     ipcRenderer.invoke(BridgeChannel.TestConnection, body),
   testSavedConnection: (id, changes) =>

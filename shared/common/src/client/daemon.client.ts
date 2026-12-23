@@ -1,28 +1,25 @@
 import type {
+  BackupResponse,
   ConnectionTestResponse,
   CreateDatabaseInput,
+  CreateTagRequest,
   DatabaseResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
+  TagResponse,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
+  UpdateTagRequest,
 } from '../api';
 import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
 } from '../timing/timing.constants';
+import type { ErrorBody } from './client.types';
 import { DaemonError } from './daemon.error';
-
-interface ErrorBody {
-  message?: string | string[];
-  ErrorCode?: string;
-}
-
-const databasePath = (id: string): string =>
-  `/databases/${encodeURIComponent(id)}`;
 
 /** HTTP client of the daemon, used by the CLI and the desktop app. */
 export class DaemonClient {
@@ -42,7 +39,7 @@ export class DaemonClient {
   }
 
   getDatabase(id: string): Promise<DatabaseResponse> {
-    return this.request('GET', databasePath(id));
+    return this.request('GET', this.databasePath(id));
   }
 
   createDatabase(body: CreateDatabaseInput): Promise<DatabaseResponse> {
@@ -53,11 +50,43 @@ export class DaemonClient {
     id: string,
     body: UpdateDatabaseRequest,
   ): Promise<DatabaseResponse> {
-    return this.request('PATCH', databasePath(id), body);
+    return this.request('PATCH', this.databasePath(id), body);
   }
 
-  deleteDatabase(id: string): Promise<void> {
-    return this.request('DELETE', databasePath(id));
+  /** Refused while a backup runs; its backup files are kept unless asked. */
+  deleteDatabase(id: string, deleteBackups = false): Promise<void> {
+    return this.request(
+      'DELETE',
+      `${this.databasePath(id)}?deleteBackups=${deleteBackups}`,
+    );
+  }
+
+  /** Oldest first. */
+  listTags(): Promise<TagResponse[]> {
+    return this.request('GET', '/tags');
+  }
+
+  createTag(body: CreateTagRequest): Promise<TagResponse> {
+    return this.request('POST', '/tags', body);
+  }
+
+  updateTag(id: string, body: UpdateTagRequest): Promise<TagResponse> {
+    return this.request('PATCH', `/tags/${encodeURIComponent(id)}`, body);
+  }
+
+  /** Refused while a database uses it. */
+  deleteTag(id: string): Promise<void> {
+    return this.request('DELETE', `/tags/${encodeURIComponent(id)}`);
+  }
+
+  /** Newest first. */
+  listBackups(databaseId: string): Promise<BackupResponse[]> {
+    return this.request('GET', `${this.databasePath(databaseId)}/backups`);
+  }
+
+  /** Resolves once started, not once done. */
+  startBackup(databaseId: string): Promise<BackupResponse> {
+    return this.request('POST', `${this.databasePath(databaseId)}/backups`);
   }
 
   /** Resolves once the daemon could log in; throws why it could not. */
@@ -70,7 +99,11 @@ export class DaemonClient {
     id: string,
     changes: TestSavedConnectionRequest = {},
   ): Promise<ConnectionTestResponse> {
-    return this.request('POST', `${databasePath(id)}/test-connection`, changes);
+    return this.request(
+      'POST',
+      `${this.databasePath(id)}/test-connection`,
+      changes,
+    );
   }
 
   /** The last health check of each database. */
@@ -90,7 +123,7 @@ export class DaemonClient {
     );
     return this.request(
       'GET',
-      `${databasePath(databaseId)}/health-checks?${params}`,
+      `${this.databasePath(databaseId)}/health-checks?${params}`,
     );
   }
 
@@ -100,7 +133,7 @@ export class DaemonClient {
     body?: object,
   ): Promise<T> {
     const response = await this.send(method, path, body);
-    if (!response.ok) throw await toDaemonError(response);
+    if (!response.ok) throw await this.toError(response);
     if (response.status === 204) return undefined as T;
     try {
       return (await response.json()) as T;
@@ -130,12 +163,16 @@ export class DaemonClient {
       throw new DaemonError(`The daemon is not reachable at ${this.baseUrl}`);
     }
   }
-}
 
-async function toDaemonError(response: Response): Promise<DaemonError> {
-  const body = (await response.json().catch(() => null)) as ErrorBody | null;
-  const message = [body?.message ?? `HTTP ${response.status}`]
-    .flat()
-    .join('\n');
-  return new DaemonError(message, body?.ErrorCode);
+  private async toError(response: Response): Promise<DaemonError> {
+    const body = (await response.json().catch(() => null)) as ErrorBody | null;
+    const message = [body?.message ?? `HTTP ${response.status}`]
+      .flat()
+      .join('\n');
+    return new DaemonError(message, body?.ErrorCode);
+  }
+
+  private databasePath(id: string): string {
+    return `/databases/${encodeURIComponent(id)}`;
+  }
 }

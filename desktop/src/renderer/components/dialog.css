@@ -21,8 +21,12 @@
 .dialog h2 {
   font-size: 18px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.dialog .button {
-  justify-self: end;
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
 }

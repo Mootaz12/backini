@@ -65,6 +65,18 @@
       "@health-checks/*": [
         "./daemon/src/modules/health-checks/*"
       ],
+      "@storage": [
+        "./daemon/src/modules/storage"
+      ],
+      "@storage/*": [
+        "./daemon/src/modules/storage/*"
+      ],
+      "@backups": [
+        "./daemon/src/modules/backups"
+      ],
+      "@backups/*": [
+        "./daemon/src/modules/backups/*"
+      ],
       "@databases": [
         "./daemon/src/modules/databases"
       ],

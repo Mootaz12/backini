@@ -1,13 +1,17 @@
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
+  BackupFormat,
+  BackupStatus,
   DatabaseEngine,
   HealthCheckStatus,
   SslMode,
 } from '@backup-manager/shared';
 import type {
+  BackupResponse,
   DatabaseResponse,
   HealthCheckResponse,
+  TagResponse,
 } from '@backup-manager/shared/api';
 import type { DaemonClient } from '@backup-manager/shared/client';
 import { databasesCommand } from '../commands/databases.command';
@@ -30,6 +34,16 @@ const database: DatabaseResponse = {
   username: 'postgres',
   hasPassword: true,
   sslMode: SslMode.Prefer,
+  tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
+  backupFormat: BackupFormat.Sql,
+};
+
+const local: TagResponse = {
+  id: 'tag-1',
+  createdAt: '2026-12-22T08:00:00.000Z',
+  updatedAt: '2026-12-22T08:00:00.000Z',
+  name: 'local',
+  color: '#7a8896',
 };
 
 const check: HealthCheckResponse = {
@@ -42,7 +56,27 @@ const check: HealthCheckResponse = {
   error: null,
 };
 
-const ADD = 'add --name Shop --host db --database shop --user postgres';
+const backup: BackupResponse = {
+  id: 'backup-1',
+  createdAt: '2026-12-22T09:00:00.000Z',
+  updatedAt: '2026-12-22T09:00:00.000Z',
+  databaseId: ID,
+  status: BackupStatus.Running,
+  location: null,
+  sizeBytes: null,
+  durationMs: null,
+  error: null,
+};
+const done: BackupResponse = {
+  ...backup,
+  status: BackupStatus.Done,
+  location: '/backups/shop.sql',
+  sizeBytes: 1536,
+  durationMs: 4200,
+};
+
+const ADD =
+  'add --name Shop --tag local --host db --database shop --user postgres';
 
 describe('databases command', () => {
   const daemon = {
@@ -53,6 +87,9 @@ describe('databases command', () => {
     deleteDatabase: jest.fn<DaemonClient['deleteDatabase']>(),
     listHealthChecks: jest.fn<DaemonClient['listHealthChecks']>(),
     listLatestHealthChecks: jest.fn<DaemonClient['listLatestHealthChecks']>(),
+    listTags: jest.fn<DaemonClient['listTags']>(),
+    listBackups: jest.fn<DaemonClient['listBackups']>(),
+    startBackup: jest.fn<DaemonClient['startBackup']>(),
     testConnection: jest.fn<DaemonClient['testConnection']>(),
     testSavedConnection: jest.fn<DaemonClient['testSavedConnection']>(),
   };
@@ -75,6 +112,10 @@ describe('databases command', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    daemon.listTags.mockResolvedValue([
+      local,
+      { ...local, id: 'tag-2', name: 'prod' },
+    ]);
     log.mockImplementation(() => undefined);
     table.mockImplementation(() => undefined);
     jest.mocked(readPassword).mockResolvedValue('secret');
@@ -83,6 +124,8 @@ describe('databases command', () => {
     const tested = { serverVersion: 'PostgreSQL 17.12', durationMs: 42 };
     daemon.testConnection.mockResolvedValue(tested);
     daemon.testSavedConnection.mockResolvedValue(tested);
+    daemon.listBackups.mockResolvedValue([]);
+    daemon.startBackup.mockResolvedValue(backup);
   });
 
   it('prints the databases by id', async () => {
@@ -109,6 +152,8 @@ describe('databases command', () => {
       databaseName: 'shop',
       username: 'postgres',
       sslMode: undefined,
+      tagId: 'tag-1',
+      backupFormat: undefined,
       password: undefined,
     });
     expect(readPassword).not.toHaveBeenCalled();
@@ -126,6 +171,69 @@ describe('databases command', () => {
         password: 'secret',
       }),
     );
+  });
+
+  it('sends the tag and the backup format', async () => {
+    const changes = { tagId: 'tag-2', backupFormat: 'compressed' };
+    const options = '--tag prod --backup-format compressed';
+    await run(`${ADD.replace('--tag local ', '')} ${options}`);
+    expect(daemon.createDatabase).toHaveBeenCalledWith(
+      expect.objectContaining(changes),
+    );
+    await run(`update ${ID} ${options}`);
+    expect(daemon.updateDatabase).toHaveBeenCalledWith(
+      ID,
+      expect.objectContaining(changes),
+    );
+  });
+
+  it('says which tags exist when the one given does not', async () => {
+    await expect(run(`update ${ID} --tag nope`)).rejects.toThrow(
+      'No tag is named "nope". Tags: local, prod',
+    );
+    expect(daemon.updateDatabase).not.toHaveBeenCalled();
+  });
+
+  it('waits for the backup to end, then prints it', async () => {
+    daemon.listBackups
+      .mockResolvedValueOnce([backup])
+      .mockResolvedValueOnce([done]);
+    await run(`backup ${ID}`);
+    expect(daemon.startBackup).toHaveBeenCalledWith(ID);
+    expect(table).toHaveBeenCalledWith([
+      expect.objectContaining({
+        status: 'done',
+        size: '1.5 KB',
+        time: '4.2 s',
+        result: '/backups/shop.sql',
+      }),
+    ]);
+  });
+
+  it('fails with the reason of a failed backup', async () => {
+    daemon.listBackups.mockResolvedValue([
+      { ...backup, status: BackupStatus.Failed, error: 'Disk full' },
+    ]);
+    await expect(run(`backup ${ID}`)).rejects.toThrow('Disk full');
+  });
+
+  it('says when there are no backups', async () => {
+    await run(`backups ${ID}`);
+    expect(log).toHaveBeenCalledWith('No backups.');
+  });
+
+  it('keeps the backups of a removed database, and says where', async () => {
+    daemon.listBackups.mockResolvedValue([done]);
+    await run(`remove ${ID}`);
+    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
+    expect(log).toHaveBeenLastCalledWith('Backups kept:\n/backups/shop.sql');
+  });
+
+  it('deletes the backups too when asked', async () => {
+    daemon.listBackups.mockResolvedValue([done]);
+    await run(`remove ${ID} --delete-backups`);
+    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, true);
+    expect(log).toHaveBeenLastCalledWith('Backups deleted: 1.');
   });
 
   it('keeps the password on update unless told to clear it', async () => {
@@ -231,11 +339,11 @@ describe('databases command', () => {
 
   it('accepts an id typed in capitals', async () => {
     await run(`remove ${ID.toUpperCase()}`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID);
+    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
   });
 
   it('removes a database', async () => {
     await run(`remove ${ID}`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID);
+    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
   });
 });

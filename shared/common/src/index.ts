@@ -5,13 +5,18 @@ export {
   DATABASE_PASSWORD_MAX_LENGTH,
   DEFAULT_DATABASE_ENGINE,
   POSTGRES_IDENTIFIER_MAX_LENGTH,
-  type DatabaseEngineInfo,
 } from './databases/database.constants';
+export type { DatabaseEngineInfo } from './databases/database.types';
 export { DatabaseEngine } from './databases/database-engine.enum';
+export { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from './tags/tags.constants';
+export { BackupFormat } from './backups/backup-format.enum';
+export { BackupStatus } from './backups/backup-status.enum';
+export { BACKUP_EXTENSIONS, BACKUPS_KEPT } from './backups/backups.constants';
+export { formatDuration, formatSize } from './backups/backups.format';
 export { SslMode } from './databases/ssl-mode.enum';
 export { ErrorCodesPrefix } from './errors/error-codes-prefix.enum';
-export type { ErrorEntry, Lang } from './errors/error.types';
-export { ERRORS, type ErrorCode } from './errors/errors.constants';
+export type { ErrorCode, ErrorEntry, Lang } from './errors/error.types';
+export { ERRORS } from './errors/errors.constants';
 export {
   DEFAULT_DAEMON_PORT,
   DEFAULT_DAEMON_URL,
@@ -26,6 +31,7 @@ export {
   DAEMON_RECONNECT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
   DATABASE_TIMEOUT_MS,
+  DUMP_MAX_SILENCE_MS,
   HEALTH_CHECK_INTERVAL_MS,
 } from './timing/timing.constants';
 export { HealthCheckStatus } from './health-checks/health-check-status.enum';

@@ -1,4 +1,5 @@
 import type { ErrorCodesPrefix } from './error-codes-prefix.enum';
+import type { ERRORS } from './errors.constants';
 
 export type Lang = 'fr' | 'en';
 
@@ -14,3 +15,7 @@ export type DomainErrors<Prefix extends ErrorCodesPrefix> = Record<
   string,
   ErrorEntry<`${Prefix}${Digit}${Digit}`>
 >;
+
+type CodesOf<T> = T extends Record<string, { code: infer C }> ? C : never;
+
+export type ErrorCode = CodesOf<(typeof ERRORS)[keyof typeof ERRORS]>;

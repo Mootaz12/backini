@@ -1,12 +1,14 @@
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { UseDto } from '@backup-manager/nest-shared';
 import {
+  BackupFormat,
   DatabaseEngine,
   DEFAULT_DATABASE_ENGINE,
   SslMode,
 } from '@backup-manager/shared';
 import { BaseEntity, DATABASE_NAME_INDEX } from '@database';
 import { DatabaseDto } from '@databases/dto/database.dto';
+import { Tag } from '@databases/entities/tag.entity';
 
 /** A database to back up, and how to connect to it. */
 @Entity('databases')
@@ -15,6 +17,10 @@ import { DatabaseDto } from '@databases/dto/database.dto';
 export class DatabaseEntry extends BaseEntity<DatabaseDto> {
   @Column({ type: 'varchar' })
   name: string;
+
+  @ManyToOne(() => Tag, { eager: true, nullable: false, onDelete: 'RESTRICT' })
+  @JoinColumn()
+  tag: Tag;
 
   @Column({ type: 'varchar', default: DEFAULT_DATABASE_ENGINE })
   engine: DatabaseEngine;
@@ -37,4 +43,7 @@ export class DatabaseEntry extends BaseEntity<DatabaseDto> {
 
   @Column({ type: 'varchar' })
   sslMode: SslMode;
+
+  @Column({ type: 'varchar', default: BackupFormat.Sql })
+  backupFormat: BackupFormat;
 }

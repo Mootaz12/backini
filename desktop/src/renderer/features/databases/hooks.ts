@@ -5,13 +5,14 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { unwrap } from '@/helpers/bridge.helper';
+import { changedFields } from '@/helpers/changes.helper';
 import {
   DATABASES_QUERY_KEY,
   HEALTH_QUERY_KEY,
   SAVE_DATABASE_MUTATION_KEY,
 } from './constants';
-import { toChanges, toRequest } from './helpers';
-import type { DatabaseFormValues } from './types';
+import { toRequest } from './helpers';
+import type { DatabaseFormValues, DatabaseRemoval } from './types';
 
 export const useDatabases = () =>
   useQuery({
@@ -34,7 +35,10 @@ export function useSaveDatabase(initial: DatabaseFormValues, id?: string) {
     mutationFn: (values: DatabaseFormValues) =>
       unwrap(
         id
-          ? window.backupManager.updateDatabase(id, toChanges(values, initial))
+          ? window.backupManager.updateDatabase(
+              id,
+              changedFields(toRequest(values), toRequest(initial)),
+            )
           : window.backupManager.createDatabase(toRequest(values)),
       ),
     onSuccess: () =>
@@ -61,7 +65,8 @@ export const useTestConnection = (id?: string) =>
 export function useDeleteDatabase() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => unwrap(window.backupManager.deleteDatabase(id)),
+    mutationFn: ({ id, deleteBackups }: DatabaseRemoval) =>
+      unwrap(window.backupManager.deleteDatabase(id, deleteBackups)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: DATABASES_QUERY_KEY }),
   });

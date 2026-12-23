@@ -1,0 +1,11 @@
+.backup-status {
+  color: var(--muted);
+}
+
+.backup-status[data-status='done'] {
+  color: var(--good);
+}
+
+.backup-status[data-status='failed'] {
+  color: var(--danger);
+}

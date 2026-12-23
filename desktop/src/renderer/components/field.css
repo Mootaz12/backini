@@ -123,3 +123,10 @@ select.field-control::picker(select) {
   color: var(--muted);
   font-size: 13px;
 }
+
+.field-control[type='color'] {
+  width: 64px;
+  height: 37px;
+  padding: 4px;
+  cursor: pointer;
+}

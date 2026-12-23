@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { DATABASE_ENGINES } from '@backup-manager/shared';
-import { Button, ButtonVariant } from '@/components';
+import { Button, ButtonVariant, TagBadge } from '@/components';
 import { SSL_MODE_TEXTS } from '../constants';
 import { connectionOf } from '../helpers';
-import { useDeleteDatabase } from '../hooks';
 import type { DatabaseRowProps } from '../types';
 import { HealthStatus } from './HealthStatus';
+import { RemoveDatabaseDialog } from './RemoveDatabaseDialog';
 
 export function DatabaseRow({
   database,
@@ -13,16 +13,18 @@ export function DatabaseRow({
   isEdited,
   isSaving,
   onShowHealth,
+  onShowBackups,
   onEdit,
 }: DatabaseRowProps) {
-  const [isConfirming, setIsConfirming] = useState(false);
-  const remove = useDeleteDatabase();
-  const { id, name } = database;
+  const [isRemoving, setIsRemoving] = useState(false);
+  const { name, tag } = database;
 
   return (
     <li className="database-row" data-edited={isEdited}>
       <div className="database-row-text">
-        <h2>{name}</h2>
+        <h2>
+          {name} <TagBadge name={tag.name} color={tag.color} />
+        </h2>
         <p className="database-row-connection">{connectionOf(database)}</p>
         <p className="database-row-details">
           {DATABASE_ENGINES[database.engine].label}
@@ -32,52 +34,43 @@ export function DatabaseRow({
           {SSL_MODE_TEXTS[database.sslMode].summary}
         </p>
         {health !== undefined && <HealthStatus health={health} />}
-        {remove.error && (
-          <p className="databases-error" role="alert">
-            {remove.error.message}
-          </p>
-        )}
       </div>
-      {isConfirming ? (
-        <div className="databases-actions" role="group" aria-label="Confirm">
-          <span>Remove from the list?</span>
-          <Button autoFocus onClick={() => setIsConfirming(false)}>
-            Keep
-          </Button>
-          <Button
-            variant={ButtonVariant.Danger}
-            disabled={remove.isPending}
-            /* A double-click on the first "Remove" must not confirm. */
-            onClick={(e) => e.detail <= 1 && remove.mutate(id)}
-          >
-            Remove
-          </Button>
-        </div>
-      ) : (
-        <div className="databases-actions">
-          <Button
-            variant={ButtonVariant.Quiet}
-            aria-label={`Health checks of ${name}`}
-            onClick={() => onShowHealth(database)}
-          >
-            Health checks
-          </Button>
-          <Button
-            variant={ButtonVariant.Quiet}
-            aria-label={`Edit ${name}`}
-            disabled={isSaving}
-            onClick={() => onEdit(database)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant={ButtonVariant.Quiet}
-            aria-label={`Remove ${name}`}
-            onClick={() => setIsConfirming(true)}
-          >
-            Remove
-          </Button>
-        </div>
+      <div className="databases-actions">
+        <Button
+          variant={ButtonVariant.Quiet}
+          aria-label={`Health checks of ${name}`}
+          onClick={() => onShowHealth(database)}
+        >
+          Health checks
+        </Button>
+        <Button
+          variant={ButtonVariant.Quiet}
+          aria-label={`Backups of ${name}`}
+          onClick={() => onShowBackups(database)}
+        >
+          Backups
+        </Button>
+        <Button
+          variant={ButtonVariant.Quiet}
+          aria-label={`Edit ${name}`}
+          disabled={isSaving}
+          onClick={() => onEdit(database)}
+        >
+          Edit
+        </Button>
+        <Button
+          variant={ButtonVariant.Quiet}
+          aria-label={`Remove ${name}`}
+          onClick={() => setIsRemoving(true)}
+        >
+          Remove
+        </Button>
+      </div>
+      {isRemoving && (
+        <RemoveDatabaseDialog
+          database={database}
+          onClose={() => setIsRemoving(false)}
+        />
       )}
     </li>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HEALTH_CHECKS_KEPT_DAYS } from '@backup-manager/shared';
-import { Button, ButtonVariant, Field, FieldType } from '@/components';
+import { Button, DetailPage, Field, FieldType } from '@/components';
 import {
   ALL_HEALTH_CHECKS,
   MAX_DATE_INPUT,
@@ -28,14 +28,11 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
   };
 
   return (
-    <main className="health-checks-page">
-      <Button autoFocus variant={ButtonVariant.Quiet} onClick={onBack}>
-        ← Databases
-      </Button>
-      <h1>Health checks of {database.name}</h1>
-      <p className="health-checks-kept">
-        Kept for {HEALTH_CHECKS_KEPT_DAYS} days.
-      </p>
+    <DetailPage
+      title={`Health checks of ${database.name}`}
+      note={`Kept for ${HEALTH_CHECKS_KEPT_DAYS} days.`}
+      onBack={onBack}
+    >
       <div className="health-checks-filter" role="group" aria-label="Filter">
         <Field
           label="From"
@@ -66,13 +63,13 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
         </Button>
       </div>
       {error && (
-        <p className="health-checks-error" role="alert">
+        <p className="detail-page-error" role="alert">
           {error.message}
         </p>
       )}
-      {isPending && <p className="health-checks-empty">Loading…</p>}
+      {isPending && <p className="detail-page-empty">Loading…</p>}
       {!error && data?.total === 0 && (
-        <p className="health-checks-empty">
+        <p className="detail-page-empty">
           {isFiltered ? 'No health checks match.' : 'Not checked yet.'}
         </p>
       )}
@@ -87,6 +84,6 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
           />
         </>
       )}
-    </main>
+    </DetailPage>
   );
 }

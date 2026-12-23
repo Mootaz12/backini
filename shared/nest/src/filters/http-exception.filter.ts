@@ -8,19 +8,10 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ERRORS } from '@backup-manager/shared';
+import type { ErrorResponseDto } from '../dto/error-response.dto';
 import { INTERNAL_ERROR_CODE } from '../exceptions/error-codes.constants';
 import dayjs from 'dayjs';
 import { ServiceException } from '../exceptions/service.exception';
-
-/** Body of every error answer. */
-interface ErrorResponseBody {
-  statusCode: number;
-  ErrorCode?: string;
-  message: string | string[];
-  error: string;
-  timestamp: string;
-  path: string;
-}
 
 /**
  * One error format for the whole app: domain exceptions (ServiceException) with
@@ -50,7 +41,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     response.status(body.statusCode).json(body);
   }
 
-  private toBody(exception: unknown, path: string): ErrorResponseBody {
+  private toBody(exception: unknown, path: string): ErrorResponseDto {
     const timestamp = dayjs().toISOString();
     if (exception instanceof ServiceException) {
       return {

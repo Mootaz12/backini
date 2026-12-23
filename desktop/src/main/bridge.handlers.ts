@@ -1,10 +1,12 @@
 import { ipcMain } from 'electron';
 import type {
   CreateDatabaseInput,
+  CreateTagRequest,
   HealthChecksQuery,
   TestConnectionInput,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
+  UpdateTagRequest,
 } from '@backup-manager/shared/api';
 import type { DaemonClient } from '@backup-manager/shared/client';
 import { BridgeChannel } from '../bridge/bridge.constants';
@@ -33,8 +35,10 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
     (_event, id: string, body: UpdateDatabaseRequest) =>
       toResult(daemon.updateDatabase(id, body)),
   );
-  ipcMain.handle(BridgeChannel.DeleteDatabase, (_event, id: string) =>
-    toResult(daemon.deleteDatabase(id)),
+  ipcMain.handle(
+    BridgeChannel.DeleteDatabase,
+    (_event, id: string, deleteBackups: boolean) =>
+      toResult(daemon.deleteDatabase(id, deleteBackups)),
   );
   ipcMain.handle(
     BridgeChannel.ListHealthChecks,
@@ -43,6 +47,24 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   );
   ipcMain.handle(BridgeChannel.ListLatestHealthChecks, () =>
     toResult(daemon.listLatestHealthChecks()),
+  );
+  ipcMain.handle(BridgeChannel.ListTags, () => toResult(daemon.listTags()));
+  ipcMain.handle(BridgeChannel.CreateTag, (_event, body: CreateTagRequest) =>
+    toResult(daemon.createTag(body)),
+  );
+  ipcMain.handle(
+    BridgeChannel.UpdateTag,
+    (_event, id: string, body: UpdateTagRequest) =>
+      toResult(daemon.updateTag(id, body)),
+  );
+  ipcMain.handle(BridgeChannel.DeleteTag, (_event, id: string) =>
+    toResult(daemon.deleteTag(id)),
+  );
+  ipcMain.handle(BridgeChannel.ListBackups, (_event, databaseId: string) =>
+    toResult(daemon.listBackups(databaseId)),
+  );
+  ipcMain.handle(BridgeChannel.StartBackup, (_event, databaseId: string) =>
+    toResult(daemon.startBackup(databaseId)),
   );
   ipcMain.handle(
     BridgeChannel.TestConnection,

@@ -3,10 +3,16 @@ import type {
   DatabaseResponse,
   HealthCheckResponse,
 } from '@backup-manager/shared/api';
-import type { DatabaseEngine, SslMode } from '@backup-manager/shared';
+import type {
+  BackupFormat,
+  DatabaseEngine,
+  SslMode,
+} from '@backup-manager/shared';
 
 export interface DatabaseFormValues {
   name: string;
+  /** Empty until chosen: the first tag is used. */
+  tagId: string;
   engine: DatabaseEngine;
   host: string;
   port: string;
@@ -15,11 +21,13 @@ export interface DatabaseFormValues {
   password: string;
   clearPassword: boolean;
   sslMode: SslMode;
+  backupFormat: BackupFormat;
 }
 
 export interface DatabaseFormProps {
   /** The database to edit; absent to add one. */
   database?: DatabaseResponse;
+  onShowTags: () => void;
   onClose: () => void;
 }
 
@@ -28,11 +36,16 @@ export interface ConnectionTestDialogProps {
   onClose: () => void;
 }
 
-export interface DatabasesPageProps {
+export interface DatabaseActions {
   onShowHealth: (database: DatabaseResponse) => void;
+  onShowBackups: (database: DatabaseResponse) => void;
 }
 
-export interface DatabasesListProps extends DatabasesPageProps {
+export interface DatabasesPageProps extends DatabaseActions {
+  onShowTags: () => void;
+}
+
+export interface DatabasesListProps extends DatabaseActions {
   databases: DatabaseResponse[];
   /** The database open in the form. */
   editedId?: string;
@@ -49,6 +62,16 @@ export interface DatabaseRowProps extends Omit<
   /** The last check; null before the first one, absent until loaded. */
   health?: HealthCheckResponse | null;
   isEdited: boolean;
+}
+
+export interface RemoveDatabaseDialogProps {
+  database: DatabaseResponse;
+  onClose: () => void;
+}
+
+export interface DatabaseRemoval {
+  id: string;
+  deleteBackups: boolean;
 }
 
 export interface HealthStatusProps {
