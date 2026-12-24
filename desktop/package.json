@@ -4,7 +4,7 @@
   "desktopName": "backup-manager-desktop.desktop",
   "version": "0.0.1",
   "private": true,
-  "description": "Electron client of the daemon",
+  "description": "Back up PostgreSQL and SQLite databases on a schedule, and test that each backup restores",
   "homepage": "https://github.com/Mootaz12/backup-manager",
   "main": "dist/main.js",
   "scripts": {

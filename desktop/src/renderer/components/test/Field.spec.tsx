@@ -23,6 +23,26 @@ describe('Field', () => {
     },
   );
 
+  it('shows the password typed only when asked', async () => {
+    render(
+      <Field
+        label="Password"
+        type={FieldType.Password}
+        value="secret"
+        onChange={jest.fn()}
+      />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>('Password');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show the password' }),
+    );
+    expect(input.type).toBe('text');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Hide the password' }),
+    );
+    expect(input.type).toBe('password');
+  });
+
   it('gives the option chosen in a select', async () => {
     const onChange = jest.fn();
     render(

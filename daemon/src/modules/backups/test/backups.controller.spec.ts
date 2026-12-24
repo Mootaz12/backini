@@ -16,7 +16,7 @@ import {
 import { DaemonClient } from '@backup-manager/shared/client';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { BackupsController } from '@backups/controllers/backups.controller';
-import { FailedBackupsController } from '@backups/controllers/failed-backups.controller';
+import { AllBackupsController } from '@backups/controllers/all-backups.controller';
 import { Backup } from '@backups/entities/backup.entity';
 import { BackupsService } from '@backups/services/backups.service';
 
@@ -25,8 +25,9 @@ const backup = Object.assign(new Backup(), { id: ID, databaseId: ID }).toDto();
 
 describe('BackupsController', () => {
   const service = {
+    defaultFolder: '/data/backups',
     findAll: jest.fn<BackupsService['findAll']>(),
-    findFailed: jest.fn<BackupsService['findFailed']>(),
+    findOfAll: jest.fn<BackupsService['findOfAll']>(),
     start: jest.fn<BackupsService['start']>(),
     removeDatabase: jest.fn<BackupsService['removeDatabase']>(),
   };
@@ -35,7 +36,7 @@ describe('BackupsController', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [BackupsController, FailedBackupsController],
+      controllers: [BackupsController, AllBackupsController],
       providers: [{ provide: BackupsService, useValue: service }],
     }).compile();
     app = module.createNestApplication({ logger: false });
@@ -51,15 +52,21 @@ describe('BackupsController', () => {
 
   afterAll(() => app.close());
 
-  it('lists the failures since a date', async () => {
-    service.findFailed.mockResolvedValue([backup]);
+  it('lists the backups of all databases, or since a date', async () => {
+    service.findOfAll.mockResolvedValue([backup]);
     const since = '2026-12-22T09:00:00.000Z';
-    await expect(daemon.listFailedBackups({ since })).resolves.toHaveLength(1);
-    await daemon.listFailedBackups();
-    expect(service.findFailed.mock.calls).toEqual([[{ since }], [{}]]);
-    await expect(
-      daemon.listFailedBackups({ since: 'yesterday' }),
-    ).rejects.toThrow('since');
+    await expect(daemon.listAllBackups({ since })).resolves.toHaveLength(1);
+    await daemon.listAllBackups();
+    expect(service.findOfAll.mock.calls).toEqual([[{ since }], [{}]]);
+    await expect(daemon.listAllBackups({ since: 'yesterday' })).rejects.toThrow(
+      'since',
+    );
+  });
+
+  it('says where backups go by default', async () => {
+    await expect(daemon.getDefaultFolder()).resolves.toEqual({
+      folder: '/data/backups',
+    });
   });
 
   it('lists and starts the backups of a database', async () => {

@@ -5,8 +5,8 @@ import { DaemonClient } from '@backup-manager/shared/client';
 import { DAEMON_EVENT_CHANNEL } from '../bridge/bridge.constants';
 import { registerBridgeHandlers } from './bridge.handlers';
 import { watchDaemon } from './daemon.events';
-import { FailureAlerts } from './failure-alerts';
-import { ALERTS_FILE } from './failure-alerts.constants';
+import { BackupAlerts } from './backup-alerts';
+import { ALERTS_FILE } from './backup-alerts.constants';
 import { notify } from './notifications';
 
 const ICON = join(__dirname, '..', 'assets', 'icon.png');
@@ -41,12 +41,12 @@ app.on('window-all-closed', () => {
 void app.whenReady().then(() => {
   const daemon = new DaemonClient(process.env.DAEMON_URL);
   registerBridgeHandlers(daemon);
-  const alerts = new FailureAlerts(
+  const alerts = new BackupAlerts(
     daemon,
     join(app.getPath('userData'), ALERTS_FILE),
     (alert) => notify(alert, ICON, showWindow),
   );
-  // Also sent on connecting: what failed meanwhile is then reported.
+  // Also sent on connecting: what happened meanwhile is then reported.
   watchDaemon(daemon.eventsUrl, (event) => {
     if (event === DaemonEvent.Backups) void alerts.check();
     for (const window of BrowserWindow.getAllWindows()) {

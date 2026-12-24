@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   ConnectionTestResponse,
   DatabaseResponse,
@@ -35,6 +36,17 @@ export interface DatabaseFormProps {
   onClose: () => void;
 }
 
+export interface PathFieldProps {
+  label: string;
+  path: string;
+  /** Shown without a path. */
+  emptyText: string;
+  /** Chosen, but lost if the form is closed now. */
+  isUnsaved: boolean;
+  /** The buttons. */
+  children: ReactNode;
+}
+
 export interface ConnectionTestDialogProps {
   result: ConnectionTestResponse;
   onClose: () => void;
@@ -47,6 +59,7 @@ export interface DatabaseActions {
 
 export interface DatabasesPageProps extends DatabaseActions {
   onShowTags: () => void;
+  onShowAllBackups: () => void;
   onShowImages: () => void;
 }
 

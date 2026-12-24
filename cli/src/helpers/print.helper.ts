@@ -25,6 +25,9 @@ import type {
   TestImageResponse,
 } from '@backup-manager/shared/api';
 
+const nameOf = (databases: DatabaseResponse[], databaseId: string): string =>
+  databases.find(({ id }) => id === databaseId)?.name ?? '';
+
 export function printConnectionTest(result: ConnectionTestResponse): void {
   console.log(`Connected (${result.durationMs} ms)`);
   console.log(`Version: ${result.serverVersion}`);
@@ -93,13 +96,20 @@ export function printHealthChecks(
   console.log(`Page ${page} of ${pages}, ${total} health checks`);
 }
 
-export function printBackups(backups: BackupResponse[]): void {
+/** With the databases, says which one each is of. */
+export function printBackups(
+  backups: BackupResponse[],
+  databases?: DatabaseResponse[],
+): void {
   if (!backups.length) {
     console.log('No backups.');
     return;
   }
   console.table(
     backups.map((backup) => ({
+      ...(databases && {
+        database: nameOf(databases, backup.databaseId),
+      }),
       started: dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
       format: FORMAT_LABELS[backup.format],
       status: backup.status,
@@ -134,8 +144,7 @@ export function printFailures(
   }
   console.table(
     failed.map((backup) => ({
-      database:
-        databases.find(({ id }) => id === backup.databaseId)?.name ?? '',
+      database: nameOf(databases, backup.databaseId),
       started: dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
       reason: failureOf(backup) ?? '',
     })),
@@ -176,7 +185,7 @@ export function printSchedules(
   const rows = schedules.map(({ databaseId, cron, nextRunAt }) => [
     databaseId,
     {
-      name: databases.find(({ id }) => id === databaseId)?.name ?? '',
+      name: nameOf(databases, databaseId),
       schedule: describeCron(cron),
       next: nextRunAt ? dayjs(nextRunAt).format(RUN_FORMAT) : 'paused',
     },

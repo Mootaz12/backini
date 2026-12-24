@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { type ChangeEvent, useId } from 'react';
 import { keepEscapeInOpenList } from './helpers';
+import { PasswordInput } from './PasswordInput';
 import { TimeInput } from './TimeInput';
 import { FieldType, type FieldProps } from './types';
 import './field.css';
@@ -99,29 +100,34 @@ export function Field<T extends string>(props: FieldProps<T>) {
           {hintText}
         </div>
       );
-    default:
+    default: {
+      const control = {
+        id,
+        value: props.value,
+        required: props.required,
+        disabled,
+        autoFocus: props.autoFocus,
+        placeholder: props.placeholder,
+        maxLength: props.maxLength,
+        pattern: props.pattern,
+        title: props.title,
+        min: props.min,
+        max: props.max,
+        'aria-describedby': hintId,
+        onChange: (e: ChangeEvent<HTMLInputElement>) =>
+          props.onChange(e.target.value),
+      };
       return (
         <div className="field">
           <label htmlFor={id}>{label}</label>
-          <input
-            id={id}
-            className="field-control"
-            type={props.type}
-            value={props.value}
-            required={props.required}
-            disabled={disabled}
-            autoFocus={props.autoFocus}
-            placeholder={props.placeholder}
-            maxLength={props.maxLength}
-            pattern={props.pattern}
-            title={props.title}
-            min={props.min}
-            max={props.max}
-            aria-describedby={hintId}
-            onChange={(e) => props.onChange(e.target.value)}
-          />
+          {props.type === FieldType.Password ? (
+            <PasswordInput {...control} />
+          ) : (
+            <input {...control} className="field-control" type={props.type} />
+          )}
           {hintText}
         </div>
       );
+    }
   }
 }

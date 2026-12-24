@@ -123,9 +123,20 @@ For SQLite, see above. For PostgreSQL, after each backup, the daemon restores th
 - It is on by default. Turn it off in the database's settings, or with `databases update <id> --no-test-restore`.
 - It checks that the file restores, not that its data equals the server's.
 
-### When a backup fails
+### What happened to the backups
 
-The desktop app shows a notification with the reason, for scheduled backups and those you start. Only while it is open: what failed while it was closed is reported when it opens again. `databases failures` lists them all in the CLI.
+The app's "All backups" page lists those of every database with their restore tests, and can show only what succeeded, failed or is running. In the CLI:
+
+```bash
+pnpm cli databases backups                   # of all databases; add an id for one
+pnpm cli databases backups --status failed   # or succeeded, or running
+pnpm cli databases failures                  # only the reasons
+```
+
+The app also shows a notification when a backup starts, when it is made and its restore test begins, and when it ends: restored, or failed with the reason. This holds for scheduled backups and those you start.
+
+- A step already over when the app looks is skipped: a small SQLite file may only show the end.
+- It needs the app open. What ended while it was closed is reported when it opens again.
 
 To store backups elsewhere, implement `BackupStorage` next to `LocalStorage` in `daemon/src/modules/storage`.
 

@@ -19,6 +19,7 @@ import { userEvent } from '@testing-library/user-event';
 import {
   BackupFormat,
   BackupStatus,
+  RestoreTestStatus,
   DaemonEvent,
   DatabaseEngine,
   SslMode,
@@ -92,6 +93,7 @@ describe('DatabasesPage', () => {
     createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
     updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
     removeDatabase: jest.fn<BackupManagerBridge['removeDatabase']>(),
+    chooseFile: jest.fn<BackupManagerBridge['chooseFile']>(),
     chooseFolder: jest.fn<BackupManagerBridge['chooseFolder']>(),
     listHealthChecks: jest.fn<BackupManagerBridge['listHealthChecks']>(),
     listLatestHealthChecks:
@@ -107,6 +109,8 @@ describe('DatabasesPage', () => {
     removeSchedule: jest.fn<BackupManagerBridge['removeSchedule']>(),
     listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
     startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
+    getDefaultFolder: jest.fn<BackupManagerBridge['getDefaultFolder']>(),
+    listAllBackups: jest.fn<BackupManagerBridge['listAllBackups']>(),
     listTestImages: jest.fn<BackupManagerBridge['listTestImages']>(),
     testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
     testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
@@ -147,6 +151,10 @@ describe('DatabasesPage', () => {
     window.backupManager = bridge;
     bridge.onDaemonEvent.mockReturnValue(() => undefined);
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop] });
+    bridge.getDefaultFolder.mockResolvedValue({
+      ok: true,
+      data: { folder: '/data/backups' },
+    });
     bridge.listLatestHealthChecks.mockResolvedValue({ ok: true, data: [] });
     bridge.createDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
@@ -390,7 +398,18 @@ describe('DatabasesPage', () => {
     screen.getByText('Readable text. Restore it with sqlite3.');
     await user.click(screen.getByRole('radio', { name: 'Both' }));
     expect(button('Test connection').disabled).toBe(true);
-    await user.type(screen.getByLabelText('File'), '/data/notes.db');
+    expect(button('Add database').disabled).toBe(true);
+    screen.getByText('No file chosen');
+    bridge.chooseFile.mockResolvedValueOnce({
+      ok: true,
+      data: '/data/notes.db',
+    });
+    await user.click(button('Choose a file'));
+    await screen.findByText('/data/notes.db');
+    bridge.chooseFile.mockResolvedValueOnce({ ok: true, data: null });
+    await user.click(button('Choose a file'));
+    expect(bridge.chooseFile).toHaveBeenLastCalledWith('/data/notes.db');
+    expect(button('Test connection').disabled).toBe(false);
     await user.click(button('Add database'));
     await formToClose();
     expect(bridge.createDatabase).toHaveBeenCalledWith({
@@ -427,6 +446,22 @@ describe('DatabasesPage', () => {
     );
   });
 
+  it('gives the path back when the engine is changed back', async () => {
+    const databaseName = '/data/notes.db';
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, engine: DatabaseEngine.Sqlite, databaseName }],
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const engine = screen.getByLabelText('Engine');
+    await user.selectOptions(engine, 'PostgreSQL');
+    expect(screen.getByLabelText<HTMLInputElement>('Database').value).toBe('');
+    await user.selectOptions(engine, 'SQLite');
+    expect(screen.getAllByText(databaseName)).toHaveLength(2);
+    expect(screen.queryByText('Not saved yet')).toBeNull();
+  });
+
   it('shows the path of a file, without password or SSL', async () => {
     const databaseName = '/data/notes.db';
     const engine = DatabaseEngine.Sqlite;
@@ -442,10 +477,12 @@ describe('DatabasesPage', () => {
   it('saves the backup folder chosen, and keeps it on cancel', async () => {
     const user = open();
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
-    screen.getByText('Default folder');
+    await screen.findByText('Default: /data/backups');
     bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: '/mnt/disk' });
+    expect(screen.queryByText('Not saved yet')).toBeNull();
     await user.click(button('Choose a folder'));
     await screen.findByText('/mnt/disk');
+    screen.getByText('Not saved yet');
     bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: null });
     await user.click(button('Choose a folder'));
     expect(bridge.chooseFolder).toHaveBeenLastCalledWith('/mnt/disk');
@@ -465,7 +502,7 @@ describe('DatabasesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
     await user.click(button('Use the default'));
     expect(document.activeElement).toBe(button('Choose a folder'));
-    screen.getByText('Default folder');
+    await screen.findByText('Default: /data/backups');
     await user.click(button('Save changes'));
     await formToClose();
     expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {
@@ -907,5 +944,43 @@ describe('DatabasesPage', () => {
     await screen.findByText('No images yet.');
     await user.click(button('← Databases'));
     screen.getByRole('heading', { name: 'Databases' });
+    expect(document.activeElement).toBe(button('Images'));
+  });
+
+  it('shows the backups of all databases, by outcome', async () => {
+    const backup = {
+      databaseId: 'id-1',
+      createdAt: shop.createdAt,
+      format: BackupFormat.Sql,
+      sizeBytes: null,
+      durationMs: null,
+      location: null,
+      error: null,
+      restoreTest: null,
+      restoreTestNote: null,
+    };
+    const done = { ...backup, id: '1', status: BackupStatus.Done };
+    const unusable = {
+      ...done,
+      id: '2',
+      restoreTest: RestoreTestStatus.Failed,
+      restoreTestNote: 'Broken',
+    };
+    bridge.listAllBackups.mockResolvedValue({
+      ok: true,
+      data: [done, unusable] as BackupResponse[],
+    });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'All backups' }),
+    );
+    await screen.findByRole('radio', { name: 'All (2)' });
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    await user.click(screen.getByRole('radio', { name: 'Failed (1)' }));
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1].textContent).toMatch(/^Shop.*Restore failed.*Broken$/);
+    await user.click(screen.getByRole('radio', { name: 'Running (0)' }));
+    screen.getByText('No backups match.');
   });
 });

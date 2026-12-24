@@ -10,6 +10,7 @@ import { LoadError } from './LoadError';
 import '../databases.css';
 
 export function DatabasesPage({
+  onShowAllBackups,
   onShowTags,
   onShowImages,
   onShowHealth,
@@ -52,6 +53,7 @@ export function DatabasesPage({
             <DaemonStatus isPending={isPending} isReachable={!error} />
           </div>
           <div className="databases-actions">
+            <Button onClick={onShowAllBackups}>All backups</Button>
             <Button onClick={onShowTags}>Tags</Button>
             <Button onClick={onShowImages}>Images</Button>
             {Boolean(databases?.length) && addButton}

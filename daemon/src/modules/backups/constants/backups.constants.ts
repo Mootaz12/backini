@@ -28,3 +28,11 @@ export const TEST_INTERRUPTED = {
   restoreTest: RestoreTestStatus.Skipped,
   restoreTestNote: ERRORS.Backup.TEST_INTERRUPTED.langs.en,
 } as const;
+
+/** The backups of each run that has one updated since `:since`. */
+export const CHANGED_RUNS = `
+  SELECT own.id FROM backups own
+  JOIN backups changed
+    ON changed.database_id = own.database_id
+    AND changed.created_at = own.created_at
+  WHERE changed.updated_at >= datetime(:since)`;

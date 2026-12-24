@@ -17,8 +17,15 @@ import {
   toTagId,
   withEngine,
 } from '../helpers';
-import { useChooseFolder, useSaveDatabase, useTestConnection } from '../hooks';
+import {
+  useChooseFile,
+  useChooseFolder,
+  useDefaultFolder,
+  useSaveDatabase,
+  useTestConnection,
+} from '../hooks';
 import { ConnectionTestDialog } from './ConnectionTestDialog';
+import { PathField } from './PathField';
 import type { DatabaseFormProps, DatabaseFormValues } from '../types';
 
 export function DatabaseForm({
@@ -30,12 +37,15 @@ export function DatabaseForm({
   const [values, setValues] = useState(initial);
   const save = useSaveDatabase(initial, database?.id);
   const test = useTestConnection(database?.id);
+  const file = useChooseFile();
   const folder = useChooseFolder();
+  const { data: defaultFolder } = useDefaultFolder();
   const folderButton = useRef<HTMLButtonElement>(null);
   const texts = ENGINE_TEXTS[values.engine];
   const isFileEngine = isFile(values.engine);
+  const isChoosing = file.isPending || folder.isPending;
   const isBusy = save.isPending || test.isPending;
-  const error = save.error ?? test.error ?? folder.error;
+  const error = save.error ?? test.error ?? file.error ?? folder.error;
   const { data: tags, error: tagsError } = useTags();
   const tagId = toTagId(values.tagId, database?.tag.id, tags);
   const tagOptions = (tags ?? (database ? [database.tag] : [])).map(
@@ -49,6 +59,15 @@ export function DatabaseForm({
     // A result only holds for the values it was given.
     test.reset();
   };
+
+  /* Adding one, nothing is saved yet anyway. */
+  const isUnsaved = (field: 'databaseName' | 'backupFolder') =>
+    Boolean(database) && values[field] !== initial[field];
+
+  const chooseFile = () =>
+    file.mutate(values.databaseName, {
+      onSuccess: (databaseName) => databaseName && change({ databaseName }),
+    });
 
   const chooseFolder = () =>
     folder.mutate(values.backupFolder, {
@@ -105,7 +124,7 @@ export function DatabaseForm({
             type={FieldType.Select}
             options={ENGINE_OPTIONS}
             value={values.engine}
-            onChange={(engine) => change(withEngine(values, engine))}
+            onChange={(engine) => change(withEngine(values, engine, initial))}
           />
           {!isFileEngine && (
             <div className="database-form-server">
@@ -127,21 +146,28 @@ export function DatabaseForm({
               />
             </div>
           )}
-          <Field
-            label={texts.database}
-            required
-            maxLength={DATABASE_ENGINES[values.engine].nameMaxLength}
-            placeholder={isFileEngine ? '/home/me/shop.db' : undefined}
-            hint={
-              isFileEngine
-                ? 'Its full path, on the computer of the daemon.'
-                : undefined
-            }
-            value={values.databaseName}
-            onChange={(databaseName) => change({ databaseName })}
-          />
-          {!isFileEngine && (
+          {isFileEngine ? (
+            <PathField
+              label={texts.database}
+              path={values.databaseName}
+              emptyText="No file chosen"
+              isUnsaved={
+                Boolean(values.databaseName) && isUnsaved('databaseName')
+              }
+            >
+              <Button isBusy={isChoosing} onClick={chooseFile}>
+                Choose a file
+              </Button>
+            </PathField>
+          ) : (
             <>
+              <Field
+                label={texts.database}
+                required
+                maxLength={DATABASE_ENGINES[values.engine].nameMaxLength}
+                value={values.databaseName}
+                onChange={(databaseName) => change({ databaseName })}
+              />
               <Field
                 label="User"
                 required
@@ -184,26 +210,29 @@ export function DatabaseForm({
             value={values.backupFormat}
             onChange={(backupFormat) => change({ backupFormat })}
           />
-          <fieldset className="field">
-            <legend>Backup folder</legend>
-            <p className="field-hint database-backups-folder">
-              {values.backupFolder || 'Default folder'}
-            </p>
-            <div className="databases-actions">
-              <Button
-                ref={folderButton}
-                isBusy={folder.isPending}
-                onClick={chooseFolder}
-              >
-                Choose a folder
+          <PathField
+            label="Backup folder"
+            path={values.backupFolder}
+            emptyText={
+              defaultFolder
+                ? `Default: ${defaultFolder.folder}`
+                : 'Default folder'
+            }
+            isUnsaved={isUnsaved('backupFolder')}
+          >
+            <Button
+              ref={folderButton}
+              isBusy={isChoosing}
+              onClick={chooseFolder}
+            >
+              Choose a folder
+            </Button>
+            {values.backupFolder && (
+              <Button isBusy={isChoosing} onClick={clearFolder}>
+                Use the default
               </Button>
-              {values.backupFolder && (
-                <Button isBusy={folder.isPending} onClick={clearFolder}>
-                  Use the default
-                </Button>
-              )}
-            </div>
-          </fieldset>
+            )}
+          </PathField>
           <Field
             label="Test each backup by restoring it"
             type={FieldType.Checkbox}
@@ -224,8 +253,8 @@ export function DatabaseForm({
           <Button
             type="submit"
             variant={ButtonVariant.Primary}
-            disabled={!tagId}
-            isBusy={isBusy || folder.isPending}
+            disabled={!tagId || (isFileEngine && !values.databaseName)}
+            isBusy={isBusy || isChoosing}
           >
             {database ? 'Save changes' : 'Add database'}
           </Button>

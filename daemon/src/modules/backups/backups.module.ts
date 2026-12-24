@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BackupsController } from '@backups/controllers/backups.controller';
-import { FailedBackupsController } from '@backups/controllers/failed-backups.controller';
+import { AllBackupsController } from '@backups/controllers/all-backups.controller';
 import { Backup } from '@backups/entities/backup.entity';
 import { BackupsService } from '@backups/services/backups.service';
 import { ConnectionsModule } from '@connections';
@@ -19,7 +19,7 @@ import { StorageModule } from '@storage';
     RestoreTestsModule,
     StorageModule,
   ],
-  controllers: [BackupsController, FailedBackupsController],
+  controllers: [BackupsController, AllBackupsController],
   providers: [BackupsService],
   exports: [BackupsService],
 })

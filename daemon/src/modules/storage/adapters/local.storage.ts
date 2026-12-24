@@ -30,6 +30,10 @@ export class LocalStorage extends BackupStorage {
     super();
   }
 
+  get defaultFolder(): string {
+    return this.config.folder;
+  }
+
   async checkFolder(folder: string): Promise<void> {
     if (!isAbsolute(folder)) {
       throw new BackupFolderException(

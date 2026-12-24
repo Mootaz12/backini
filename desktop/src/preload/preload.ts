@@ -20,6 +20,8 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.UpdateDatabase, id, body),
   removeDatabase: (id, removeBackups) =>
     ipcRenderer.invoke(BridgeChannel.RemoveDatabase, id, removeBackups),
+  chooseFile: (current) =>
+    ipcRenderer.invoke(BridgeChannel.ChooseFile, current),
   chooseFolder: (current) =>
     ipcRenderer.invoke(BridgeChannel.ChooseFolder, current),
   listHealthChecks: (databaseId, query) =>
@@ -42,6 +44,8 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.RemoveSchedule, databaseId),
   listBackups: (databaseId) =>
     ipcRenderer.invoke(BridgeChannel.ListBackups, databaseId),
+  listAllBackups: () => ipcRenderer.invoke(BridgeChannel.ListAllBackups),
+  getDefaultFolder: () => ipcRenderer.invoke(BridgeChannel.GetDefaultFolder),
   startBackup: (databaseId) =>
     ipcRenderer.invoke(BridgeChannel.StartBackup, databaseId),
   listTestImages: () => ipcRenderer.invoke(BridgeChannel.ListTestImages),

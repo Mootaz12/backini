@@ -39,6 +39,7 @@ describe('BackupsService', () => {
   let service: BackupsService;
   let databaseId: string;
   const storage = {
+    defaultFolder: '/backups',
     checkFolder: jest.fn<BackupStorage['checkFolder']>(),
     save: jest.fn<BackupStorage['save']>(),
     open: jest.fn<BackupStorage['open']>(),
@@ -319,7 +320,6 @@ describe('BackupsService', () => {
       expect(storage.open.mock.calls.flat().sort()).toEqual(
         backups.map(({ location }) => location).sort(),
       );
-      await expect(service.findFailed({})).resolves.toHaveLength(2);
     });
 
     it('gives the image of the last one, whatever its result', async () => {
@@ -564,21 +564,36 @@ describe('BackupsService', () => {
     await expect(repo.count()).resolves.toBe(0);
   });
 
-  it('lists what failed since a time, this second included', async () => {
+  it('lists what changed since a time, this second included', async () => {
     const hourAgo = dayjs().subtract(1, 'hour').toDate();
     const failed = { databaseId, status: BackupStatus.Failed, error: 'Old' };
     await repo.insert({ ...failed, createdAt: hourAgo, updatedAt: hourAgo });
     storage.save.mockRejectedValueOnce(new Error('Disk full'));
     await backUp();
     await backUp();
-    await expect(service.findFailed({})).resolves.toHaveLength(2);
+    await expect(service.findOfAll({})).resolves.toHaveLength(3);
     const since = dayjs().subtract(1, 'minute').toISOString();
-    const recent = await service.findFailed({ since });
-    expect(recent).toMatchObject([{ error: 'Disk full' }]);
+    const recent = await service.findOfAll({ since });
+    expect(recent.map(({ error }) => error).sort()).toEqual([
+      'Disk full',
+      null,
+    ]);
     const { updatedAt } = recent[0];
     await expect(
-      service.findFailed({ since: dayjs(updatedAt).toISOString() }),
-    ).resolves.toHaveLength(1);
+      service.findOfAll({ since: dayjs(updatedAt).toISOString() }),
+    ).resolves.not.toHaveLength(0);
+  });
+
+  it('lists a whole run when one of its formats changed', async () => {
+    await entries.update(databaseId, { backupFormat: BackupFormat.Both });
+    await backUp();
+    const hourAgo = dayjs().subtract(1, 'hour').toDate();
+    await repo.update(
+      { format: BackupFormat.Compressed },
+      { updatedAt: hourAgo },
+    );
+    const since = dayjs().subtract(1, 'minute').toISOString();
+    await expect(service.findOfAll({ since })).resolves.toHaveLength(2);
   });
 
   it('gives a single, valid file name', async () => {

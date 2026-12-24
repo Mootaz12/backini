@@ -11,11 +11,12 @@ import { DataTable } from '@/components';
 import { STATUS_LABELS } from '../constants';
 import type { BackupsTableProps } from '../types';
 
-export function BackupsTable({ backups }: BackupsTableProps) {
+export function BackupsTable({ backups, databases }: BackupsTableProps) {
   return (
     <DataTable
       label="Backups"
       columns={[
+        ...(databases ? ['Database'] : []),
         'Started at',
         'Format',
         'Status',
@@ -27,6 +28,9 @@ export function BackupsTable({ backups }: BackupsTableProps) {
       rows={backups.map((backup) => ({
         id: backup.id,
         cells: [
+          ...(databases
+            ? [databases.find(({ id }) => id === backup.databaseId)?.name]
+            : []),
           dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
           FORMAT_LABELS[backup.format],
           <span className="backup-status" data-status={backup.status}>

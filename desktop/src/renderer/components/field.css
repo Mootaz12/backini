@@ -21,6 +21,20 @@
   font: inherit;
 }
 
+.field-with-icon {
+  position: relative;
+}
+
+.field-with-icon .field-control {
+  padding-right: 38px;
+}
+
+.field-with-icon > .button {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  width: 30px;
+}
+
 .field-control:hover:enabled {
   border-color: var(--muted);
 }
