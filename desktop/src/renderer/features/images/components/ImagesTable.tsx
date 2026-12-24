@@ -1,0 +1,31 @@
+import dayjs from 'dayjs';
+import {
+  DATE_TIME_FORMAT,
+  describeImage,
+  formatSize,
+  IMAGE_STATUS_LABELS,
+} from '@backup-manager/shared';
+import { DataTable } from '@/components';
+import type { ImagesTableProps } from '../types';
+
+export function ImagesTable({ images }: ImagesTableProps) {
+  return (
+    <DataTable
+      label="Docker images"
+      columns={['Image', 'Can I remove it?', 'Size', 'Downloaded at', 'Why']}
+      rows={images.map((image) => ({
+        id: image.name,
+        cells: [
+          image.name,
+          <span className="image-status" data-status={image.status}>
+            {IMAGE_STATUS_LABELS[image.status]}
+          </span>,
+          formatSize(image.sizeBytes),
+          image.downloadedAt &&
+            dayjs(image.downloadedAt).format(DATE_TIME_FORMAT),
+          describeImage(image),
+        ],
+      }))}
+    />
+  );
+}

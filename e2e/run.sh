@@ -3,6 +3,10 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+# Their exact images are downloaded: the oldest and a usual one.
+TESTED_RESTORES=' 9.6 17 '
+DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+export DOCKER_GID
 VERSIONS=${*:-9.6 13 14 15 16 17 18 19}
 NETWORK=backup-manager-e2e_internet
 logs=$(mktemp -d)
@@ -21,7 +25,7 @@ trap cleanup EXIT
 # Prints its id.
 add_database() {
   cli databases add --name "$1" --host "postgres-$2" --database shop \
-    --user postgres --tag prod --password <<<secret |
+    --user postgres --tag prod "${@:3}" --password <<<secret |
     grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 }
 
@@ -42,15 +46,18 @@ restore() {
 }
 
 check_version() {
-  local version=$1 id files file expected extension
+  local version=$1 id files file expected extension backup tested=--no-test-restore
+  [[ $TESTED_RESTORES == *" $version "* ]] && tested=--test-restore
   sql "$version" -d shop -f - <seed.sql >/dev/null || fail "$version seed"
   cli databases test --host "postgres-$version" --database shop \
     --user postgres --password <<<secret || fail "$version test"
-  id=$(add_database "PostgreSQL $version" "$version") || fail "$version add"
+  id=$(add_database "PostgreSQL $version" "$version" "$tested") || fail "$version add"
 
   for format in sql compressed both; do
     cli databases update "$id" --backup-format "$format" >/dev/null
-    cli databases backup "$id" || fail "$version $format backup"
+    backup=$(cli databases backup "$id" 2>&1) || fail "$version $format backup: $backup"
+    [[ $tested == --no-test-restore || $backup == *"'Restored'"* && $backup != *'Not tested'* ]] ||
+      fail "$version $format restore test: $backup"
     files=$(last_backups "$id" "$([[ $format == both ]] && echo 2 || echo 1)")
     for file in $files; do
       extension=${file##*.}
@@ -64,12 +71,12 @@ check_version() {
     [[ $(sql "$version" -d "$restored" -f - <fingerprint.sql) == "$expected" ]] ||
       fail "$version $restored: the data differs"
   done
-  echo "OK    PostgreSQL $version: .sql, .bak and both restored, same data"
+  echo "OK    PostgreSQL $version: .sql, .bak and both restored, same data$([[ $tested == --test-restore ]] && echo ', tested by the daemon')"
 }
 
 check_offline() {
   local version=$1 id message
-  id=$(add_database Offline "$version") || fail "offline add"
+  id=$(add_database Offline "$version" --no-test-restore) || fail "offline add"
   cli databases backup "$id" >/dev/null 2>&1 && fail "backup without a tool"
   message=$(last_backups "$id")
   [[ $message == 'pg_dump '*'Failed to fetch'* ]] || fail "offline message: $message"
@@ -78,7 +85,7 @@ check_offline() {
 
 check_schedule() {
   local version=$1 id file
-  id=$(add_database Scheduled "$version") || fail "schedule add"
+  id=$(add_database Scheduled "$version" --no-test-restore) || fail "schedule add"
   cli databases schedule "$id" --cron '* * * * *' >/dev/null
   for _ in $(seq 80); do
     file=$(last_backups "$id")
@@ -120,6 +127,10 @@ for job in $VERSIONS schedule; do
     status=1
     cat "$logs/$job"
   fi
+done
+for version in $VERSIONS; do
+  [[ $TESTED_RESTORES != *" $version "* ]] || cli images | grep -q "'postgres:$version\.[0-9]*-alpine'" ||
+    { echo "FAIL  $version: its image is not listed"; status=1; }
 done
 echo "      Downloaded: $(compose exec -T daemon ls /data/tools/postgres | sort -n | xargs)"
 ((status)) && compose logs daemon | grep -E "WARN|ERROR" | tail -20

@@ -28,6 +28,15 @@ export const backupFormatOption = () =>
     'sql (.sql, for psql), compressed (.bak, for pg_restore) or both (a backup of each)',
   ).choices(Object.values(BackupFormat));
 
+export const testRestoreOption = () =>
+  new Option(
+    '--test-restore',
+    'restore each backup in a throwaway Docker container (the default)',
+  );
+
+export const noTestRestoreOption = () =>
+  new Option('--no-test-restore', 'do not test the backups').default(undefined);
+
 export const hasConnection = <T extends DatabaseOptions>(
   options: T,
 ): options is T & RequiredConnection =>

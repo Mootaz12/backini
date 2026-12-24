@@ -1,0 +1,187 @@
+import { spawn } from 'node:child_process';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { setTimeout as wait } from 'node:timers/promises';
+import { Injectable } from '@nestjs/common';
+import { DOCKER_TIMEOUT_MS, ERRORS } from '@backup-manager/shared';
+import type { TestServer } from '@connections';
+import { DockerUnavailableException } from '@daemon-exceptions/backup.exception';
+import {
+  DOCKER,
+  KILLED,
+  MAX_MESSAGE_LENGTH,
+  READY_CHECK_MS,
+  READY_TIMEOUT_MS,
+  REMOVE_TIMEOUT_MS,
+  SHARED_MEMORY,
+  STOPPED_READING,
+} from '@restore-tests/constants/docker.constants';
+import type {
+  DockerImage,
+  PulledImage,
+} from '@restore-tests/types/docker.types';
+
+/** Throwaway containers, through the `docker` command. */
+@Injectable()
+export class DockerService {
+  /** Gets the first image there is. */
+  async pull(names: string[], signal: AbortSignal): Promise<PulledImage> {
+    let reason: unknown;
+    for (const name of names) {
+      try {
+        await this.run(['image', 'inspect', name], signal);
+        return { name, isDownloaded: false };
+      } catch {
+        signal.throwIfAborted();
+      }
+      try {
+        await this.run(['pull', '--quiet', name], signal);
+        return { name, isDownloaded: true };
+      } catch (error) {
+        signal.throwIfAborted();
+        reason ??= error;
+      }
+    }
+    throw reason;
+  }
+
+  /** Resolves once it answers. */
+  async start(
+    name: string,
+    image: string,
+    { environment, args, isReady }: TestServer,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const variables = Object.entries(environment).flatMap(([key, value]) => [
+      '--env',
+      `${key}=${value}`,
+    ]);
+    const options = ['--name', name, '--network=none', '--shm-size'];
+    await this.run(
+      ['run', '-d', ...options, SHARED_MEMORY, ...variables, image, ...args],
+      signal,
+    );
+    const end = performance.now() + READY_TIMEOUT_MS;
+    for (;;) {
+      try {
+        await this.execute(name, isReady, signal);
+        return;
+      } catch (error) {
+        if (signal.aborted || performance.now() > end) throw error;
+      }
+      await wait(READY_CHECK_MS, undefined, { signal });
+    }
+  }
+
+  /** Runs a command in a container; throws what it complains about. */
+  async execute(
+    name: string,
+    command: string[],
+    signal: AbortSignal,
+    input?: Readable,
+  ): Promise<void> {
+    await this.run(['exec', '-i', name, ...command], signal, input);
+  }
+
+  /** Does nothing when it is already gone. */
+  async remove(name: string): Promise<void> {
+    const signal = AbortSignal.timeout(REMOVE_TIMEOUT_MS);
+    await this.run(['rm', '--force', '--volumes', name], signal);
+  }
+
+  /** Of these repositories. */
+  async findImages(repositories: string[]): Promise<DockerImage[]> {
+    const ids = await Promise.all(
+      repositories.map((repository) =>
+        this.list(['image', 'ls', '--quiet', '--no-trunc', repository]),
+      ),
+    );
+    return this.inspectImages([...new Set(ids.flat())]);
+  }
+
+  async inspectImages(images: string[]): Promise<DockerImage[]> {
+    if (!images.length) return [];
+    const answer = await this.ask(['image', 'inspect', ...images]);
+    return JSON.parse(answer) as DockerImage[];
+  }
+
+  /** Names of those made from an image, also the stopped ones. */
+  findContainers(imageId: string): Promise<string[]> {
+    return this.listContainers(`ancestor=${imageId}`);
+  }
+
+  /** Names that start with this, also of the stopped ones. */
+  findContainersNamed(prefix: string): Promise<string[]> {
+    return this.listContainers(`name=^/?${prefix}`);
+  }
+
+  private listContainers(filter: string): Promise<string[]> {
+    const format = ['--format', '{{.Names}}'];
+    return this.list(['ps', '--all', '--filter', filter, ...format]);
+  }
+
+  private async list(args: string[]): Promise<string[]> {
+    return (await this.ask(args)).split('\n').filter(Boolean);
+  }
+
+  /** For a quick answer; throws DockerUnavailableException. */
+  private async ask(args: string[]): Promise<string> {
+    const signal = AbortSignal.timeout(DOCKER_TIMEOUT_MS);
+    try {
+      return await this.run(args, signal);
+    } catch (error) {
+      throw new DockerUnavailableException(
+        signal.aborted ? 'It takes too long' : (error as Error).message,
+      );
+    }
+  }
+
+  /** Gives what it prints; throws what it complains about. */
+  private async run(
+    args: string[],
+    signal?: AbortSignal,
+    input: Readable = Readable.from([]),
+  ): Promise<string> {
+    const child = spawn(DOCKER, args, {
+      env: process.env,
+      signal,
+      killSignal: 'SIGKILL',
+    });
+    let failure: NodeJS.ErrnoException | undefined;
+    let output = '';
+    let messages = '';
+    child.stdout.setEncoding('utf8').on('data', (text: string) => {
+      output += text;
+    });
+    child.stderr.setEncoding('utf8').on('data', (text: string) => {
+      messages = (messages + text).slice(-MAX_MESSAGE_LENGTH);
+    });
+    const ended = new Promise<number | null>((resolve) => {
+      child.once('close', resolve);
+      child.once('error', (error) => {
+        failure = error;
+        resolve(null);
+      });
+    });
+    const fed = pipeline(input, child.stdin).catch(
+      (error: NodeJS.ErrnoException) => {
+        // It stopped reading: its own message says why.
+        if (STOPPED_READING.includes(error.code ?? '')) return;
+        failure ??= error;
+        child.kill('SIGKILL');
+      },
+    );
+    const exitCode = await ended;
+    await fed;
+    if (exitCode === 0 && !failure) return output;
+    if (failure?.code === 'ENOENT' && failure.syscall?.startsWith('spawn')) {
+      throw new Error(ERRORS.Backup.DOCKER_MISSING.langs.en);
+    }
+    const command = `${DOCKER} ${args[0]}`;
+    const reasons = [
+      messages.trim(),
+      (exitCode ?? 0) >= KILLED && `${command} was killed (exit ${exitCode})`,
+    ].filter(Boolean);
+    throw failure ?? new Error(reasons.join('\n') || `${command} failed`);
+  }
+}

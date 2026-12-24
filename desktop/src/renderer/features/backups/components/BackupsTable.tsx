@@ -4,6 +4,8 @@ import {
   FORMAT_LABELS,
   formatDuration,
   formatSize,
+  RESTORE_TEST_LABELS,
+  RestoreTestStatus,
 } from '@backup-manager/shared';
 import { DataTable } from '@/components';
 import { STATUS_LABELS } from '../constants';
@@ -17,6 +19,7 @@ export function BackupsTable({ backups }: BackupsTableProps) {
         'Started at',
         'Format',
         'Status',
+        'Restore test',
         'Size',
         'Time taken',
         'File or reason',
@@ -29,9 +32,23 @@ export function BackupsTable({ backups }: BackupsTableProps) {
           <span className="backup-status" data-status={backup.status}>
             {STATUS_LABELS[backup.status]}
           </span>,
+          backup.restoreTest && (
+            <span className="backup-status" data-status={backup.restoreTest}>
+              {RESTORE_TEST_LABELS[backup.restoreTest]}
+            </span>
+          ),
           backup.sizeBytes !== null && formatSize(backup.sizeBytes),
           backup.durationMs !== null && formatDuration(backup.durationMs),
-          backup.location ?? backup.error,
+          <>
+            {backup.location ?? backup.error}
+            {backup.restoreTestNote && (
+              <p className="backup-note">
+                {backup.restoreTest === RestoreTestStatus.Passed
+                  ? `Restored in ${backup.restoreTestNote}`
+                  : backup.restoreTestNote}
+              </p>
+            )}
+          </>,
         ],
       }))}
     />

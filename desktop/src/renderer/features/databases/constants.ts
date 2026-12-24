@@ -77,4 +77,5 @@ export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
   clearPassword: false,
   sslMode: SslMode.Prefer,
   backupFormat: BackupFormat.Sql,
+  testRestore: true,
 };

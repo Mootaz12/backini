@@ -7,6 +7,7 @@ import { BackupsService } from '@backups/services/backups.service';
 import { ConnectionsModule } from '@connections';
 import { DatabasesModule } from '@databases';
 import { EventsModule } from '@events';
+import { RestoreTestsModule } from '@restore-tests';
 import { StorageModule } from '@storage';
 
 @Module({
@@ -15,6 +16,7 @@ import { StorageModule } from '@storage';
     ConnectionsModule,
     DatabasesModule,
     EventsModule,
+    RestoreTestsModule,
     StorageModule,
   ],
   controllers: [BackupsController, FailedBackupsController],

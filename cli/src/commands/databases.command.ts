@@ -1,7 +1,7 @@
 import { Command, Option } from 'commander';
 import {
   BACKUPS_KEPT,
-  BackupStatus,
+  failureOf,
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
 } from '@backup-manager/shared';
@@ -17,7 +17,9 @@ import {
   engineOption,
   hasConnection,
   idArgument,
+  noTestRestoreOption,
   sslModeOption,
+  testRestoreOption,
   toConnection,
 } from '../helpers/option.helper';
 import {
@@ -143,18 +145,13 @@ export function databasesCommand(daemon: DaemonClient): Command {
   databases
     .command('backup')
     .addArgument(idArgument('<id>'))
-    .description('Back up a database now, and wait until it is done')
+    .description('Back up a database now, and wait until it is done and tested')
     .action(async (id: string) => {
       const started = await daemon.startBackup(id);
       const backups = await waitForBackups(daemon, id, started);
       printBackups(backups);
-      const failed = backups.filter(
-        ({ status }) => status === BackupStatus.Failed,
-      );
-      if (failed.length) {
-        const reasons = failed.map(({ error }) => error ?? 'The backup failed');
-        throw new DaemonError([...new Set(reasons)].join('\n'));
-      }
+      const failures = backups.flatMap((backup) => failureOf(backup) ?? []);
+      if (failures.length) throw new DaemonError(failures.join('\n'));
     });
 
   databases
@@ -248,6 +245,8 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .addOption(engineOption())
     .addOption(sslModeOption())
     .addOption(backupFormatOption())
+    .addOption(testRestoreOption())
+    .addOption(noTestRestoreOption())
     .action(async (options: DatabaseOptions & RequiredOptions) => {
       const tag = await findTag(daemon, options.tag);
       const created = await daemon.createDatabase({
@@ -255,6 +254,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         name: options.name,
         tagId: tag.id,
         backupFormat: options.backupFormat,
+        testRestore: options.testRestore,
         password: options.password ? await readPassword() : undefined,
       });
       printDatabases([created]);
@@ -279,6 +279,8 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .addOption(engineOption())
     .addOption(sslModeOption())
     .addOption(backupFormatOption())
+    .addOption(testRestoreOption())
+    .addOption(noTestRestoreOption())
     .action(async (id: string, options: DatabaseOptions) => {
       const tag = options.tag ? await findTag(daemon, options.tag) : undefined;
       const password = options.password ? await readPassword() : undefined;
@@ -287,6 +289,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         name: options.name,
         tagId: tag?.id,
         backupFormat: options.backupFormat,
+        testRestore: options.testRestore,
         password: options.clearPassword ? null : password,
       });
       printDatabases([updated]);

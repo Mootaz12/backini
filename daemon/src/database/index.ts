@@ -5,7 +5,7 @@ export {
   SCHEDULE_DATABASE_INDEX,
   TAG_NAME_INDEX,
 } from './constants/indexes.constants';
-export { NEWEST_FIRST } from './constants/order.constants';
+export { NEWEST_FIRST, OLDEST_FIRST } from './constants/order.constants';
 export { BaseEntity } from './entities/base.entity';
 export {
   isForeignKeyViolation,

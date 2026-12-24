@@ -22,3 +22,6 @@ export const TOOL_DOWNLOAD_TIMEOUT_MS = 2 * 60_000;
 
 /** How late a scheduled backup can start. */
 export const SCHEDULE_CHECK_INTERVAL_MS = 10_000;
+
+/** For Docker to list what it has. */
+export const DOCKER_TIMEOUT_MS = 10_000;

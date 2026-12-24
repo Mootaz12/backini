@@ -3,6 +3,7 @@ import type {
   DatabaseEngine,
   SslMode,
 } from '@backup-manager/shared';
+import type { TestServer } from '@connections/types/test-server.types';
 
 /** How to reach a database, with its password in clear. */
 export interface ConnectionTarget {
@@ -35,4 +36,10 @@ export interface DatabaseConnector {
     format: BackupFileFormat,
     signal: AbortSignal,
   ): AsyncIterable<Buffer>;
+
+  /** Of the official images its test servers come from. */
+  readonly testImageRepository: string;
+
+  /** A container that can restore the backups of this server. */
+  describeTestServer(target: ConnectionTarget): Promise<TestServer>;
 }

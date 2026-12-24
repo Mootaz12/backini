@@ -9,7 +9,11 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { BackupFormat, BackupStatus } from '@backup-manager/shared';
+import {
+  BackupFormat,
+  BackupStatus,
+  RestoreTestStatus,
+} from '@backup-manager/shared';
 import type {
   BackupResponse,
   DatabaseResponse,
@@ -28,6 +32,8 @@ const running: BackupResponse = {
   sizeBytes: null,
   durationMs: null,
   error: null,
+  restoreTest: null,
+  restoreTestNote: null,
 };
 const done: BackupResponse = {
   ...running,
@@ -92,6 +98,33 @@ describe('BackupsPage', () => {
     const rows = await screen.findAllByRole('row');
     expect(rows[1].textContent).toContain('BAKFailedDisk full');
     expect(rows[2].textContent).toContain('SQLDone1.5 KB');
+  });
+
+  it('says if a backup restores, or why not', async () => {
+    const test = (restoreTest: RestoreTestStatus, restoreTestNote: string) => ({
+      ...done,
+      id: restoreTest,
+      restoreTest,
+      restoreTestNote,
+    });
+    answer(
+      test(RestoreTestStatus.Passed, 'postgres:17.12'),
+      test(RestoreTestStatus.Failed, 'Broken'),
+      test(RestoreTestStatus.Skipped, 'Docker is not installed'),
+    );
+    open();
+    const rows = await screen.findAllByRole('row');
+    expect(rows[1].textContent).toContain('DoneRestored1.5 KB');
+    expect(rows[1].textContent).toContain('Restored in postgres:17.12');
+    expect(rows[2].textContent).toContain('DoneRestore failed1.5 KB');
+    expect(rows[3].textContent).toContain('DoneNot tested1.5 KB');
+    screen.getByRole('button', { name: 'Back up now' });
+  });
+
+  it('is busy until the restore is tested', async () => {
+    answer({ ...done, restoreTest: RestoreTestStatus.Running });
+    open();
+    await screen.findByRole('button', { name: 'Testing…' });
   });
 
   it('starts one at a time', async () => {

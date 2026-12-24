@@ -14,6 +14,7 @@ import { BackupsModule } from '@backups';
 import { DatabasesModule } from '@databases';
 import { HealthChecksModule } from '@health-checks';
 import { SchedulesModule } from '@schedules';
+import { TestImagesModule } from '@test-images';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { SchedulesModule } from '@schedules';
     DatabasesModule,
     HealthChecksModule,
     SchedulesModule,
+    TestImagesModule,
   ],
 })
 export class AppModule {}

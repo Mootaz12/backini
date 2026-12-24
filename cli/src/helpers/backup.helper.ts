@@ -1,10 +1,10 @@
 import { setTimeout as wait } from 'node:timers/promises';
-import { BackupStatus } from '@backup-manager/shared';
+import { isBackupRunning } from '@backup-manager/shared';
 import type { BackupResponse } from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
 import { BACKUP_POLL_MS } from '../constants';
 
-/** Resolves once all are done or failed. */
+/** Resolves once all are done and tested, or failed. */
 export async function waitForBackups(
   daemon: DaemonClient,
   databaseId: string,
@@ -19,7 +19,7 @@ export async function waitForBackups(
     if (backups.length < started.length) {
       throw new DaemonError('The backup was deleted');
     }
-    if (backups.every(({ status }) => status !== BackupStatus.Running)) {
+    if (!backups.some(isBackupRunning)) {
       return backups;
     }
   }

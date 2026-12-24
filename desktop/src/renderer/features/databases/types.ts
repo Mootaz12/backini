@@ -23,6 +23,7 @@ export interface DatabaseFormValues {
   clearPassword: boolean;
   sslMode: SslMode;
   backupFormat: BackupFormat;
+  testRestore: boolean;
 }
 
 export interface DatabaseFormProps {
@@ -44,6 +45,7 @@ export interface DatabaseActions {
 
 export interface DatabasesPageProps extends DatabaseActions {
   onShowTags: () => void;
+  onShowImages: () => void;
 }
 
 export interface DatabasesListProps extends DatabaseActions {

@@ -24,6 +24,7 @@ describe('CreateDatabaseRequestSchema', () => {
       engine: DatabaseEngine.Postgres,
       sslMode: SslMode.Prefer,
       backupFormat: BackupFormat.Sql,
+      testRestore: true,
     });
   });
 

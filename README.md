@@ -2,12 +2,12 @@
 
 Backs up databases (PostgreSQL for now). Backups start on demand or on a schedule.
 
-| Part | Folder | Role |
-|---|---|---|
-| Daemon | `daemon/` | NestJS API, the only one that opens the SQLite file |
-| CLI | `cli/` | Command line client of the daemon |
-| Desktop app | `desktop/` | Electron client of the daemon |
-| Shared | `shared/` | Schemas, error codes, HTTP client, NestJS helpers |
+| Part        | Folder     | Role                                                |
+| ----------- | ---------- | --------------------------------------------------- |
+| Daemon      | `daemon/`  | NestJS API, the only one that opens the SQLite file |
+| CLI         | `cli/`     | Command line client of the daemon                   |
+| Desktop app | `desktop/` | Electron client of the daemon                       |
+| Shared      | `shared/`  | Schemas, error codes, HTTP client, NestJS helpers   |
 
 ## Run
 
@@ -51,18 +51,35 @@ A backup is one file in `daemon/backups`, or the folder in `BACKUPS_DIR`, readab
 
 The tag and the format are settings of the database:
 
-| Format | File | Restore into an empty database |
-|---|---|---|
-| SQL (default) | `.sql` | `psql -d <database> -f <file>` |
-| Compressed | `.bak` | `pg_restore -d <database> <file>` |
-| Both | a backup of each | |
+| Format        | File             | Restore into an empty database    |
+| ------------- | ---------------- | --------------------------------- |
+| SQL (default) | `.sql`           | `psql -d <database> -f <file>`    |
+| Compressed    | `.bak`           | `pg_restore -d <database> <file>` |
+| Both          | a backup of each |                                   |
 
-- The last 30 backups of each database are kept, per format. A failed one never replaces a good one.
+- The last 30 backups of each database are kept, per format. One that failed, or does not restore, never replaces a good one.
 - Both makes two backups, one after the other. Each is listed, and succeeds or fails, on its own.
 - A file appears only once it is complete.
 - A backup is stopped when the server sends nothing for 10 minutes, or when the daemon stops.
 - A database can't be removed while it is being backed up.
 - Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
+
+### Restore test
+
+After each backup, the daemon restores the file in a throwaway Docker container, to prove that it can be. It uses the official image of the server's exact version, such as `postgres:17.12-alpine`, with the same encoding, locale and roles. The container has no network and is removed afterwards.
+
+| Result         | Meaning                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Restored       | The whole file was restored without an error                                                                       |
+| Restore failed | It was not; the file is kept, and it is reported like a failed backup                                              |
+| Not tested     | The test could not be done, with the reason: no Docker, or an extension, locale or tablespace that the image lacks |
+
+- It needs Docker, usable by the user who runs the daemon, and room for a restored copy of the database. Without Docker, backups are made but not tested.
+- The Alpine image is used, as it is smaller. It lacks collations such as `en_US`, so a backup that fails because of how text sorts is restored again in the full image (`postgres:17.12`).
+- Images are downloaded once (50 to 320 MB each, up to 470 MB for a full one) and stay. The app's Images page, or `pnpm cli images`, lists those of PostgreSQL on this computer and says which are safe to remove: only those the daemon downloaded, that no container and no database's tests use. `docker image rm <image>` removes one.
+- One test runs at a time, for 6 hours at most. The database can't be backed up again until its test ends, which may wait for those of other databases. Scheduled backups due meanwhile are skipped.
+- It is on by default. Turn it off in the database's settings, or with `databases update <id> --no-test-restore`.
+- It checks that the file restores, not that its data equals the server's.
 
 ### When a backup fails
 
@@ -80,7 +97,7 @@ Before each backup the daemon asks the server its version, and uses the `pg_dump
 
 Servers older than PostgreSQL 10 are read with `pg_dump` 10. Testing a connection, in the app or with the CLI, also gets the tool ready.
 
-`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared.
+`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared. The daemon also tests its own restores of 9.6 and 17.
 
 ## Schedules
 
@@ -120,7 +137,7 @@ Every 30 seconds, and when it starts, the daemon logs in to each database and sa
 
 ## Add an engine
 
-Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection, gets its backup tool ready and dumps a database, next to `PostgresConnector` in `daemon/src/modules/connections`.
+Add it to `DatabaseEngine` and `DATABASE_ENGINES` in `shared/common/src/databases`. The API, CLI and desktop app then offer it, with its default port. Then add its connector, which tests a connection, gets its backup tool ready, dumps a database and describes a container to test its restores in, next to `PostgresConnector` in `daemon/src/modules/connections`.
 
 ## Test
 

@@ -46,6 +46,7 @@ const shop: DatabaseResponse = {
   sslMode: SslMode.Prefer,
   tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
   backupFormat: BackupFormat.Sql,
+  testRestore: true,
 };
 
 const local: TagResponse = {
@@ -79,6 +80,8 @@ const backup: BackupResponse = {
   sizeBytes: 1536,
   durationMs: 4200,
   error: null,
+  restoreTest: null,
+  restoreTestNote: null,
 };
 
 describe('DatabasesPage', () => {
@@ -102,6 +105,7 @@ describe('DatabasesPage', () => {
     deleteSchedule: jest.fn<BackupManagerBridge['deleteSchedule']>(),
     listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
     startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
+    listTestImages: jest.fn<BackupManagerBridge['listTestImages']>(),
     testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
     testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
   };
@@ -364,8 +368,35 @@ describe('DatabasesPage', () => {
       password: 'secret',
       sslMode: SslMode.Require,
       backupFormat: BackupFormat.Compressed,
+      testRestore: true,
     });
   });
+
+  it('can turn the restore test off', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(screen.getByRole('checkbox', { name: /^Test each/ }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await formToClose();
+    expect(bridge.updateDatabase).toHaveBeenCalledWith(
+      'id-1',
+      expect.objectContaining({ testRestore: false }),
+    );
+  });
+
+  it.each([DaemonEvent.Backups, DaemonEvent.Databases])(
+    'reads the images again after a change of the %s',
+    async (event) => {
+      bridge.listTestImages.mockResolvedValue({ ok: true, data: [] });
+      const user = open();
+      await user.click(await screen.findByRole('button', { name: 'Images' }));
+      await screen.findByText('No images yet.');
+      send(event);
+      await waitFor(() =>
+        expect(bridge.listTestImages).toHaveBeenCalledTimes(2),
+      );
+    },
+  );
 
   it('uses the first tag unless another is chosen', async () => {
     const user = open();
@@ -766,5 +797,14 @@ describe('DatabasesPage', () => {
     expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {
       host: 'localhost2',
     });
+  });
+
+  it('opens the Docker images, and comes back', async () => {
+    bridge.listTestImages.mockResolvedValue({ ok: true, data: [] });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Images' }));
+    await screen.findByText('No images yet.');
+    await user.click(button('← Databases'));
+    screen.getByRole('heading', { name: 'Databases' });
   });
 });

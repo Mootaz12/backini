@@ -8,6 +8,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { LocalStorage } from '@storage/adapters/local.storage';
 
@@ -35,6 +36,11 @@ describe('LocalStorage', () => {
     await expect(readFile(file.location, 'utf8')).resolves.toBe('héllo');
     expect((await stat(file.location)).mode & 0o777).toBe(0o600);
     expect((await stat(folder)).mode & 0o777).toBe(0o700);
+  });
+
+  it('reads a file back', async () => {
+    const { location } = await storage.save('a.sql', content('héllo'));
+    await expect(text(storage.open(location))).resolves.toBe('héllo');
   });
 
   it('never replaces a file of the same name', async () => {

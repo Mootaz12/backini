@@ -14,95 +14,44 @@
     "sourceMap": true,
     "outDir": "./dist",
     "paths": {
-      "@backup-manager/nest-shared": [
-        "./shared/nest/src"
-      ],
-      "@backup-manager/shared": [
-        "./shared/common/src"
-      ],
-      "@backup-manager/shared/*": [
-        "./shared/common/src/*"
-      ],
-      "@daemon-config": [
-        "./daemon/src/config"
-      ],
-      "@daemon-config/*": [
-        "./daemon/src/config/*"
-      ],
-      "@database": [
-        "./daemon/src/database"
-      ],
-      "@database/*": [
-        "./daemon/src/database/*"
-      ],
-      "@daemon-exceptions": [
-        "./daemon/src/exceptions"
-      ],
-      "@daemon-exceptions/*": [
-        "./daemon/src/exceptions/*"
-      ],
-      "@secrets": [
-        "./daemon/src/modules/secrets"
-      ],
-      "@secrets/*": [
-        "./daemon/src/modules/secrets/*"
-      ],
-      "@connections": [
-        "./daemon/src/modules/connections"
-      ],
-      "@connections/*": [
-        "./daemon/src/modules/connections/*"
-      ],
-      "@events": [
-        "./daemon/src/modules/events"
-      ],
-      "@events/*": [
-        "./daemon/src/modules/events/*"
-      ],
-      "@health-checks": [
-        "./daemon/src/modules/health-checks"
-      ],
-      "@health-checks/*": [
-        "./daemon/src/modules/health-checks/*"
-      ],
-      "@storage": [
-        "./daemon/src/modules/storage"
-      ],
-      "@storage/*": [
-        "./daemon/src/modules/storage/*"
-      ],
-      "@schedules": [
-        "./daemon/src/modules/schedules"
-      ],
-      "@schedules/*": [
-        "./daemon/src/modules/schedules/*"
-      ],
-      "@backups": [
-        "./daemon/src/modules/backups"
-      ],
-      "@backups/*": [
-        "./daemon/src/modules/backups/*"
-      ],
-      "@databases": [
-        "./daemon/src/modules/databases"
-      ],
-      "@databases/*": [
-        "./daemon/src/modules/databases/*"
-      ]
+      "@backup-manager/nest-shared": ["./shared/nest/src"],
+      "@backup-manager/shared": ["./shared/common/src"],
+      "@backup-manager/shared/*": ["./shared/common/src/*"],
+      "@daemon-config": ["./daemon/src/config"],
+      "@daemon-config/*": ["./daemon/src/config/*"],
+      "@database": ["./daemon/src/database"],
+      "@database/*": ["./daemon/src/database/*"],
+      "@daemon-exceptions": ["./daemon/src/exceptions"],
+      "@daemon-exceptions/*": ["./daemon/src/exceptions/*"],
+      "@secrets": ["./daemon/src/modules/secrets"],
+      "@secrets/*": ["./daemon/src/modules/secrets/*"],
+      "@connections": ["./daemon/src/modules/connections"],
+      "@connections/*": ["./daemon/src/modules/connections/*"],
+      "@events": ["./daemon/src/modules/events"],
+      "@events/*": ["./daemon/src/modules/events/*"],
+      "@health-checks": ["./daemon/src/modules/health-checks"],
+      "@health-checks/*": ["./daemon/src/modules/health-checks/*"],
+      "@restore-tests": ["./daemon/src/modules/restore-tests"],
+      "@restore-tests/*": ["./daemon/src/modules/restore-tests/*"],
+      "@test-images": ["./daemon/src/modules/test-images"],
+      "@test-images/*": ["./daemon/src/modules/test-images/*"],
+      "@storage": ["./daemon/src/modules/storage"],
+      "@storage/*": ["./daemon/src/modules/storage/*"],
+      "@schedules": ["./daemon/src/modules/schedules"],
+      "@schedules/*": ["./daemon/src/modules/schedules/*"],
+      "@backups": ["./daemon/src/modules/backups"],
+      "@backups/*": ["./daemon/src/modules/backups/*"],
+      "@databases": ["./daemon/src/modules/databases"],
+      "@databases/*": ["./daemon/src/modules/databases/*"]
     },
     "incremental": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "rootDir": ".",
     "strict": true,
     "strictPropertyInitialization": false
   },
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "exclude": ["node_modules", "dist"]
 }

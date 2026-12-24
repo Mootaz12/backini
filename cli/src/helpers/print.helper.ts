@@ -2,10 +2,15 @@ import dayjs from 'dayjs';
 import {
   DATE_TIME_FORMAT,
   describeCron,
+  describeImage,
+  failureOf,
+  IMAGE_STATUS_LABELS,
   FORMAT_LABELS,
   formatDuration,
   formatSize,
   HEALTH_CHECKS_PAGE_SIZE,
+  RESTORE_TEST_LABELS,
+  RestoreTestStatus,
   RUN_FORMAT,
 } from '@backup-manager/shared';
 import type {
@@ -16,6 +21,7 @@ import type {
   HealthChecksPageResponse,
   ScheduleResponse,
   TagResponse,
+  TestImageResponse,
 } from '@backup-manager/shared/api';
 
 export function printConnectionTest(result: ConnectionTestResponse): void {
@@ -42,6 +48,7 @@ export function printDatabases(databases: DatabaseResponse[]): void {
       password: database.hasPassword ? 'yes' : 'no',
       ssl: database.sslMode,
       backups: database.backupFormat,
+      restoreTest: database.testRestore ? 'yes' : 'no',
     },
   ]);
   console.table(Object.fromEntries(rows));
@@ -95,9 +102,23 @@ export function printBackups(backups: BackupResponse[]): void {
       status: backup.status,
       size: backup.sizeBytes === null ? '' : formatSize(backup.sizeBytes),
       time: backup.durationMs === null ? '' : formatDuration(backup.durationMs),
+      restore: backup.restoreTest
+        ? RESTORE_TEST_LABELS[backup.restoreTest]
+        : '',
       result: backup.location ?? backup.error ?? '',
     })),
   );
+  const reasons = backups
+    .filter(
+      ({ restoreTest }) =>
+        restoreTest === RestoreTestStatus.Skipped ||
+        restoreTest === RestoreTestStatus.Failed,
+    )
+    .map(
+      ({ restoreTest, restoreTestNote }) =>
+        `${RESTORE_TEST_LABELS[restoreTest!]}: ${restoreTestNote}`,
+    );
+  for (const reason of new Set(reasons)) console.log(reason);
 }
 
 export function printFailures(
@@ -109,11 +130,26 @@ export function printFailures(
     return;
   }
   console.table(
-    failed.map(({ databaseId, createdAt, format, error }) => ({
-      database: databases.find(({ id }) => id === databaseId)?.name ?? '',
-      started: dayjs(createdAt).format(DATE_TIME_FORMAT),
-      format: FORMAT_LABELS[format],
-      reason: error ?? '',
+    failed.map((backup) => ({
+      database:
+        databases.find(({ id }) => id === backup.databaseId)?.name ?? '',
+      started: dayjs(backup.createdAt).format(DATE_TIME_FORMAT),
+      reason: failureOf(backup) ?? '',
+    })),
+  );
+}
+
+export function printImages(images: TestImageResponse[]): void {
+  if (!images.length) {
+    console.log('No images.');
+    return;
+  }
+  console.table(
+    images.map((image) => ({
+      image: image.name,
+      remove: IMAGE_STATUS_LABELS[image.status],
+      size: formatSize(image.sizeBytes),
+      why: describeImage(image),
     })),
   );
 }

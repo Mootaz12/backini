@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BackupFormat } from '../../backups/backup-format.enum';
+import { RestoreTestStatus } from '../../backups/restore-test-status.enum';
 import { BackupStatus } from '../../backups/backup-status.enum';
 
 /** A backup of a database, started at `createdAt`. */
@@ -14,6 +15,10 @@ export const BackupResponseSchema = z.object({
   sizeBytes: z.int().nullable(),
   durationMs: z.int().nullable(),
   error: z.string().nullable(),
+  /** Null when the database does not ask for it, or it failed. */
+  restoreTest: z.enum(RestoreTestStatus).nullable(),
+  /** The server it was restored in, or why it was not. */
+  restoreTestNote: z.string().nullable(),
 });
 export type BackupResponse = z.infer<typeof BackupResponseSchema>;
 

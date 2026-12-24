@@ -5,6 +5,7 @@ import {
   BackupStatus,
   DatabaseEngine,
   HealthCheckStatus,
+  RestoreTestStatus,
   SslMode,
 } from '@backup-manager/shared';
 import type {
@@ -37,6 +38,7 @@ const database: DatabaseResponse = {
   sslMode: SslMode.Prefer,
   tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
   backupFormat: BackupFormat.Sql,
+  testRestore: true,
 };
 
 const local: TagResponse = {
@@ -68,6 +70,8 @@ const backup: BackupResponse = {
   sizeBytes: null,
   durationMs: null,
   error: null,
+  restoreTest: null,
+  restoreTestNote: null,
 };
 const schedule: ScheduleResponse = {
   id: 'schedule-1',
@@ -317,6 +321,62 @@ describe('databases command', () => {
     ]);
   });
 
+  it('fails when the backup does not restore, once tested', async () => {
+    const testing = { ...done, restoreTest: RestoreTestStatus.Running };
+    daemon.listBackups.mockResolvedValueOnce([testing]).mockResolvedValueOnce([
+      {
+        ...done,
+        restoreTest: RestoreTestStatus.Failed,
+        restoreTestNote: 'Broken',
+      },
+    ]);
+    await expect(run(`backup ${ID}`)).rejects.toThrow(
+      'SQL: it does not restore: Broken',
+    );
+    expect(table).toHaveBeenCalledWith([
+      expect.objectContaining({ status: 'done', restore: 'Restore failed' }),
+    ]);
+  });
+
+  it('says why listed backups do not restore', async () => {
+    const log = jest.spyOn(console, 'log').mockReturnValue(undefined);
+    daemon.listBackups.mockResolvedValue([
+      {
+        ...done,
+        restoreTest: RestoreTestStatus.Failed,
+        restoreTestNote: 'Broken',
+      },
+    ]);
+    await run(`backups ${ID}`);
+    expect(log).toHaveBeenCalledWith('Restore failed: Broken');
+  });
+
+  it('succeeds when the restore could not be tested, and says why', async () => {
+    const log = jest.spyOn(console, 'log').mockReturnValue(undefined);
+    daemon.listBackups.mockResolvedValue([
+      {
+        ...done,
+        restoreTest: RestoreTestStatus.Skipped,
+        restoreTestNote: 'Docker is not installed',
+      },
+    ]);
+    await run(`backup ${ID}`);
+    expect(log).toHaveBeenCalledWith('Not tested: Docker is not installed');
+  });
+
+  it.each([
+    ['--no-test-restore', false],
+    ['--test-restore', true],
+    ['--port 5433', undefined],
+  ])('changes the restore test with %s', async (option, testRestore) => {
+    daemon.updateDatabase.mockResolvedValue(database);
+    await run(`update ${ID} ${option}`);
+    expect(daemon.updateDatabase).toHaveBeenCalledWith(
+      ID,
+      expect.objectContaining({ testRestore }),
+    );
+  });
+
   it('lists the failures of all databases since a date', async () => {
     daemon.listDatabases.mockResolvedValue([database]);
     daemon.listFailedBackups.mockResolvedValueOnce([
@@ -329,8 +389,7 @@ describe('databases command', () => {
     expect(table).toHaveBeenCalledWith([
       expect.objectContaining({
         database: 'Shop',
-        format: 'SQL',
-        reason: 'Disk full',
+        reason: 'SQL: Disk full',
       }),
     ]);
     daemon.listFailedBackups.mockResolvedValueOnce([]);

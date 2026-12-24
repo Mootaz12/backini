@@ -78,6 +78,34 @@ const DATABASE = {
 } as const satisfies DomainErrors<ErrorCodesPrefix.Database>;
 
 const BACKUP = {
+  DOCKER_MISSING: {
+    code: 'E0207',
+    langs: {
+      fr: "Docker n'est pas installé.",
+      en: 'Docker is not installed',
+    },
+  },
+  DOCKER_UNAVAILABLE: {
+    code: 'E0210',
+    langs: {
+      fr: 'Docker ne répond pas.',
+      en: 'Docker does not answer',
+    },
+  },
+  TEST_TOO_LONG: {
+    code: 'E0209',
+    langs: {
+      fr: 'Le test de restauration a pris trop de temps.',
+      en: 'The restore test took too long',
+    },
+  },
+  TEST_INTERRUPTED: {
+    code: 'E0208',
+    langs: {
+      fr: "Le démon s'est arrêté pendant le test de restauration.",
+      en: 'The daemon stopped during the restore test',
+    },
+  },
   RUNNING: {
     code: 'E0201',
     langs: {

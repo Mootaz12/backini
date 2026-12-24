@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { createWriteStream, existsSync, renameSync } from 'node:fs';
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  renameSync,
+} from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join, parse } from 'node:path';
+import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
 import { storageConfig, type StorageConfig } from '@daemon-config';
@@ -41,6 +47,10 @@ export class LocalStorage extends BackupStorage {
       await rm(unfinished, { force: true });
       throw error;
     }
+  }
+
+  open(location: string): Readable {
+    return createReadStream(location);
   }
 
   delete(location: string): Promise<void> {

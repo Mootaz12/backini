@@ -5,6 +5,7 @@ import {
   BackupFormat,
   BackupStatus,
   FILE_FORMATS,
+  RestoreTestStatus,
 } from '@backup-manager/shared';
 import type { Backup } from '@backups/entities/backup.entity';
 
@@ -34,6 +35,20 @@ export class BackupDto extends AbstractDto {
   @ApiProperty({ type: String, nullable: true, description: 'Why it failed.' })
   error: string | null;
 
+  @ApiProperty({
+    enum: RestoreTestStatus,
+    nullable: true,
+    description: 'Null when not asked for, or the backup failed.',
+  })
+  restoreTest: RestoreTestStatus | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The server it was restored in, or why it was not.',
+  })
+  restoreTestNote: string | null;
+
   constructor(backup: Backup) {
     super(backup);
     this.databaseId = backup.databaseId;
@@ -43,5 +58,7 @@ export class BackupDto extends AbstractDto {
     this.sizeBytes = backup.sizeBytes;
     this.durationMs = backup.durationMs;
     this.error = backup.error;
+    this.restoreTest = backup.restoreTest;
+    this.restoreTestNote = backup.restoreTestNote;
   }
 }

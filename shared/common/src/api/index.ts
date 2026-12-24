@@ -49,3 +49,7 @@ export {
   type HealthChecksPageResponse,
   type HealthChecksQuery,
 } from './health-checks/health-check.schemas';
+export {
+  TestImageResponseSchema,
+  type TestImageResponse,
+} from './images/image.schemas';

@@ -18,7 +18,10 @@ services:
       context: ..
       dockerfile: e2e/Dockerfile
     init: true
-    volumes: ['backups:/backups']
+    volumes:
+      - backups:/backups
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add: ['${DOCKER_GID}']
     # `internet` can be cut without losing the databases.
     networks: [databases, internet]
     healthcheck:

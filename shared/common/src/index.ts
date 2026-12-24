@@ -10,6 +10,11 @@ export type { DatabaseEngineInfo } from './databases/database.types';
 export { DatabaseEngine } from './databases/database-engine.enum';
 export { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from './tags/tags.constants';
 export { BackupFormat } from './backups/backup-format.enum';
+export { failureOf, isBackupRunning } from './backups/backups.outcome';
+export { RestoreTestStatus } from './backups/restore-test-status.enum';
+export { IMAGE_STATUS_LABELS } from './images/images.constants';
+export { describeImage } from './images/images.reason';
+export { TestImageStatus } from './images/test-image-status.enum';
 export { BackupStatus } from './backups/backup-status.enum';
 export type { BackupFileFormat } from './backups/backups.types';
 export {
@@ -17,6 +22,7 @@ export {
   BACKUPS_KEPT,
   FILE_FORMATS,
   FORMAT_LABELS,
+  RESTORE_TEST_LABELS,
 } from './backups/backups.constants';
 export { formatDuration, formatSize } from './backups/backups.format';
 export { CRON_MAX_LENGTH, WEEKDAYS } from './schedules/schedules.constants';
@@ -45,6 +51,7 @@ export {
   DAEMON_RECONNECT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
   DATABASE_TIMEOUT_MS,
+  DOCKER_TIMEOUT_MS,
   DUMP_MAX_SILENCE_MS,
   HEALTH_CHECK_INTERVAL_MS,
   SCHEDULE_CHECK_INTERVAL_MS,

@@ -11,6 +11,7 @@ import '../databases.css';
 
 export function DatabasesPage({
   onShowTags,
+  onShowImages,
   onShowHealth,
   onShowBackups,
 }: DatabasesPageProps) {
@@ -52,6 +53,7 @@ export function DatabasesPage({
           </div>
           <div className="databases-actions">
             <Button onClick={onShowTags}>Tags</Button>
+            <Button onClick={onShowImages}>Images</Button>
             {Boolean(databases?.length) && addButton}
           </div>
         </header>

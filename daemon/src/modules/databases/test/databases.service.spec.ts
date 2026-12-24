@@ -48,6 +48,7 @@ const request = (name: string, password?: string) => ({
   sslMode: SslMode.Prefer,
   tagId: LOCAL_ID,
   backupFormat: BackupFormat.Sql,
+  testRestore: true,
 });
 
 const secrets: Pick<SecretsService, 'encrypt' | 'decrypt'> = {
