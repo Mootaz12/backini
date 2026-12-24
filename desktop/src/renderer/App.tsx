@@ -5,6 +5,7 @@ import { useDatabases } from '@/features/databases/hooks';
 import { HealthChecksPage } from '@/features/health-checks/components';
 import { ImagesPage } from '@/features/images/components';
 import { TagsPage } from '@/features/tags/components';
+import { APP_VERSION } from './constants';
 import { useDaemonEvents } from './hooks';
 import type { OpenPage } from './types';
 
@@ -18,6 +19,7 @@ export function App() {
 
   return (
     <>
+      <p className="app-version">{APP_VERSION}</p>
       {/* Hidden, not removed: an open form keeps what was typed. */}
       <div hidden={isTagsOpen || isImagesOpen || Boolean(database)}>
         <DatabasesPage

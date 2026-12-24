@@ -8,6 +8,7 @@ const daemon = new DaemonClient(process.env.DAEMON_URL);
 
 const program = new Command('backup-manager')
   .description('Manage the databases to back up')
+  .version(process.env.VERSION ?? 'dev')
   .addCommand(databasesCommand(daemon))
   .addCommand(tagsCommand(daemon))
   .addCommand(imagesCommand(daemon));

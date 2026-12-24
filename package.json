@@ -12,7 +12,8 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:e2e": "./e2e/run.sh"
+    "test:e2e": "./e2e/run.sh",
+    "package": "./packaging/package.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

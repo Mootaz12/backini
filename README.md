@@ -1,4 +1,7 @@
-# backup-manager
+<h1>
+  <img src="desktop/assets/icon.svg" alt="" width="48" align="center" />
+  backup-manager
+</h1>
 
 Backs up PostgreSQL and SQLite databases. Backups start on demand or on a schedule.
 
@@ -9,7 +12,32 @@ Backs up PostgreSQL and SQLite databases. Backups start on demand or on a schedu
 | Desktop app | `desktop/` | Electron client of the daemon                       |
 | Shared      | `shared/`  | Schemas, error codes, HTTP client, NestJS helpers   |
 
-## Run
+> [!WARNING]
+> **Do not install the daemon on a production server.** It is made for your own computer.
+>
+> - **It controls Docker.** To test the backups, it starts and removes containers through the Docker socket. Whoever can use that socket has full (root) control of the machine and of every container on it.
+> - **Its API has no login.** Any program or user on the same machine can use it: read the list of databases, back them up, or remove their backups.
+>
+> To back up a production database, run the daemon on another computer and connect it to that database.
+
+## Install
+
+On Ubuntu 24.04 or newer, or a system based on it such as Linux Mint 22 (64-bit Intel or AMD), download the `.deb` of the [last release](https://github.com/Mootaz12/backup-manager/releases/latest), then:
+
+```bash
+sudo apt install ./backup-manager_*_amd64.deb
+```
+
+It installs the desktop app, the `backup-manager` command, and the daemon, which starts by itself when you log in. To update, install the newer `.deb` the same way.
+
+- Your databases, passwords and backups are in `~/.local/share/backup-manager`. Removing the package keeps them.
+- To change a setting of `daemon/.env.example`, put it in a `.env` file in that folder, then run `systemctl --user restart backup-manager`. Leave `PORT` as it is: the app and the command look for the daemon on 4310.
+- One user per computer: if two are logged in, the second one's app shows the databases of the first.
+- To keep the daemon from starting: `systemctl --user mask --now backup-manager`. Updates respect it.
+- The daemon stops when you log out. To keep it running: `sudo loginctl enable-linger $USER`.
+- Its log: `journalctl --user -u backup-manager`.
+
+## Run from the code
 
 Needs Node 26 (`nvm use`) and pnpm 12. On Debian and Ubuntu the daemon downloads the `pg_dump` it needs; elsewhere, install one as recent as your PostgreSQL servers.
 
@@ -46,7 +74,7 @@ Testing a connection shows the server's version. A database is saved only once t
 
 ## Backups
 
-A backup is one file, readable only by you, in the folder chosen for its database (`--backup-folder` in the CLI). Without one, it goes to `daemon/backups`, or the folder in `BACKUPS_DIR`:
+A backup is one file, readable only by you, in the folder chosen for its database (`--backup-folder` in the CLI). Without one, it goes to `backups` in the folder of the daemon (`daemon/`, or `~/.local/share/backup-manager` once installed), or the folder in `BACKUPS_DIR`:
 
 `backup_<tag>_<host>@<database>_<year>-<month>-<day>_<hour>:<minute>.<sql|bak>`
 
@@ -172,8 +200,21 @@ GitHub Actions type-checks, tests and builds the three apps on every pull reques
 
 ## Passwords
 
-Stored passwords are encrypted (AES-256-GCM) and never returned by the API. The key is `daemon/secret.key`, or the path in `SECRET_KEY_PATH`; the daemon creates it, readable only by you.
+Stored passwords are encrypted (AES-256-GCM) and never returned by the API. The key is `secret.key` in the folder of the daemon (`daemon/`, or `~/.local/share/backup-manager` once installed), or the path in `SECRET_KEY_PATH`; the daemon creates it, readable only by you.
 
 - Without the key, stored passwords can't be recovered. Back it up, apart from the SQLite file.
 - With a lost or replaced key, the health check says the password can't be read: restore the key or enter the password again.
 - Anyone who has both files can read the passwords.
+
+## Releases
+
+Each pull request merged to `main` makes a release once the checks pass: a new tag, and a GitHub release with the `.deb`. Pull requests merged close together can share one. A label on the pull request chooses the version, and the highest one wins:
+
+| Label        | Example         |
+| ------------ | --------------- |
+| none         | 0.1.0 → 0.1.1   |
+| `minor`      | 0.1.1 → 0.2.0   |
+| `major`      | 0.2.0 → 1.0.0   |
+| `no release` | nothing is made |
+
+The version is only in the tag: `package.json` does not change. `pnpm package` makes the `.deb` in `packaging/dist`; stop `pnpm daemon` first, as it replaces `daemon/dist`.

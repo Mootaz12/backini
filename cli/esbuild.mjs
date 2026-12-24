@@ -8,5 +8,8 @@ await build({
   target: 'node26',
   format: 'cjs',
   banner: { js: '#!/usr/bin/env node' },
+  define: {
+    'process.env.VERSION': JSON.stringify(process.env.VERSION ?? 'dev'),
+  },
   logLevel: 'warning',
 });

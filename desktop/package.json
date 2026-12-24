@@ -1,9 +1,11 @@
 {
   "name": "@backup-manager/desktop",
   "productName": "Backup Manager",
+  "desktopName": "backup-manager-desktop.desktop",
   "version": "0.0.1",
   "private": true,
   "description": "Electron client of the daemon",
+  "homepage": "https://github.com/Mootaz12/backup-manager",
   "main": "dist/main.js",
   "scripts": {
     "build": "node esbuild.mjs && vite build",
@@ -29,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eventsource": "^5.1.7",
     "vite": "^8.4.5"

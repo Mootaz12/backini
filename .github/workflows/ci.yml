@@ -76,3 +76,73 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @backup-manager/${{ matrix.app }} build
+
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # A pull request only proves that the package can be made.
+      - if: github.event_name == 'push'
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(./packaging/next-version.sh)
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+
+  package:
+    name: Package
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ./packaging/package.sh "${VERSION:-0.0.0}"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+      - run: ./packaging/check.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: packaging/dist/*.deb
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release
+    needs: [test, e2e, build, version, package]
+    if: github.event_name == 'push' && needs.version.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      # Also makes the tag. An old commit is part of a newer run's release.
+      - run: |
+          if [[ $(gh api "repos/$GH_REPO/commits/main" --jq .sha) != "$GITHUB_SHA" ]]; then
+            echo 'main has moved on: its own run makes the release'
+            exit
+          fi
+          gh release create "v$VERSION" *.deb --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}

@@ -24,6 +24,7 @@ const shared = {
     '^@/(.*)$': '<rootDir>/desktop/src/renderer/$1',
     '\\.css$': '<rootDir>/desktop/test/style.stub.ts',
   },
+  globals: { __VERSION__: 'dev' },
 };
 
 const config: Config = {

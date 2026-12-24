@@ -16,7 +16,7 @@ async function bootstrap() {
     // Open event streams would keep the daemon from stopping.
     forceCloseConnections: true,
   });
-  const { port, host, globalPrefix, swaggerPath } = app
+  const { version, port, host, globalPrefix, swaggerPath } = app
     .get(ConfigService)
     .getOrThrow<AppConfig>('app');
 
@@ -29,7 +29,8 @@ async function bootstrap() {
 
   setupSwagger(app, {
     title: 'backup-manager daemon',
-    description: 'Registry of the PostgreSQL databases to back up',
+    description: 'Registry of the databases to back up',
+    version,
     globalPrefix,
     swaggerPath,
   });

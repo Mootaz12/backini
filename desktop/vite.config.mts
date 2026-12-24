@@ -7,6 +7,7 @@ export default defineConfig({
   // Relative URLs: the window loads the page from a file.
   base: './',
   plugins: [react()],
+  define: { __VERSION__: JSON.stringify(process.env.VERSION ?? 'dev') },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src/renderer', import.meta.url)) },
   },

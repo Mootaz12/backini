@@ -1,0 +1,4 @@
+#!/bin/sh
+# The command line client.
+server='/opt/Backup Manager/resources/server'
+exec "$server/node" "$server/cli/main.js" "$@"
