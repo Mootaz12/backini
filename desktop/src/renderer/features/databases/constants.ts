@@ -11,6 +11,12 @@ import type { DatabaseFormValues, EngineTexts, SslModeText } from './types';
 
 export const DATABASES_QUERY_KEY = [DaemonEvent.Databases];
 
+/** Read again with the databases, as another daemon may answer. */
+export const DEFAULT_FOLDER_QUERY_KEY = [
+  ...DATABASES_QUERY_KEY,
+  'default-folder',
+];
+
 export const HEALTH_QUERY_KEY = [DaemonEvent.HealthChecks];
 
 export const SAVE_DATABASE_MUTATION_KEY = ['save-database'];

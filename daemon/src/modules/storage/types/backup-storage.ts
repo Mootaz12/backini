@@ -8,6 +8,9 @@ export interface StoredFile {
 
 /** Where the backups go; every kind of storage implements it. */
 export abstract class BackupStorage {
+  /** Its own, for the databases without a chosen one. */
+  abstract readonly defaultFolder: string;
+
   /** Throws unless backups can be saved in a folder the user chose. */
   abstract checkFolder(folder: string): Promise<void>;
 

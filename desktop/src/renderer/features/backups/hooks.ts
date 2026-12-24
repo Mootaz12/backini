@@ -8,14 +8,19 @@ export const useBackups = (databaseId: string) =>
     queryFn: () => unwrap(window.backupManager.listBackups(databaseId)),
   });
 
+/** Of all databases. */
+export const useAllBackups = () =>
+  useQuery({
+    queryKey: BACKUPS_QUERY_KEY,
+    queryFn: () => unwrap(window.backupManager.listAllBackups()),
+  });
+
 /** Ends once the backup is started, and listed as running. */
 export function useStartBackup(databaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(window.backupManager.startBackup(databaseId)),
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: [...BACKUPS_QUERY_KEY, databaseId],
-      }),
+      queryClient.invalidateQueries({ queryKey: BACKUPS_QUERY_KEY }),
   });
 }

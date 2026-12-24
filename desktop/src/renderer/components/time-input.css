@@ -1,19 +1,11 @@
 .time-input {
-  position: relative;
   width: 120px;
   anchor-name: --time-input;
   anchor-scope: --time-input;
 }
 
 .time-input .field-control {
-  padding-right: 38px;
   font-variant-numeric: tabular-nums;
-}
-
-.time-input .button {
-  position: absolute;
-  inset: 4px 4px 4px auto;
-  width: 30px;
 }
 
 .time-popup {

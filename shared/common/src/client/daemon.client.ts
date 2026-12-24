@@ -1,6 +1,7 @@
 import type {
   BackupResponse,
-  FailedBackupsQuery,
+  BackupsQuery,
+  DefaultFolderResponse,
   BackupToolResponse,
   ConnectionTestResponse,
   PrepareBackupToolRequest,
@@ -93,11 +94,14 @@ export class DaemonClient {
   }
 
   /** Of all databases, newest first. */
-  listFailedBackups({ since }: FailedBackupsQuery = {}): Promise<
-    BackupResponse[]
-  > {
+  listAllBackups({ since }: BackupsQuery = {}): Promise<BackupResponse[]> {
     const query = since ? `?${new URLSearchParams({ since })}` : '';
-    return this.request('GET', `/backups/failed${query}`);
+    return this.request('GET', `/backups${query}`);
+  }
+
+  /** Used by the databases without a chosen one. */
+  getDefaultFolder(): Promise<DefaultFolderResponse> {
+    return this.request('GET', '/backups/default-folder');
   }
 
   /** Resolves once started, not once done. */

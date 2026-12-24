@@ -117,6 +117,7 @@ export const toFormatOptions = (
 export function withEngine(
   values: DatabaseFormValues,
   engine: DatabaseEngine,
+  initial: DatabaseFormValues,
 ): DatabaseFormValues {
   const usualPort = String(DATABASE_ENGINES[values.engine].defaultPort);
   const port =
@@ -124,7 +125,8 @@ export function withEngine(
       ? String(DATABASE_ENGINES[engine].defaultPort)
       : values.port;
   // A path is not a name.
-  const databaseName =
-    isFile(values.engine) === isFile(engine) ? values.databaseName : '';
+  const { databaseName } =
+    [values, initial].find((one) => isFile(one.engine) === isFile(engine)) ??
+    EMPTY_DATABASE_FORM;
   return { ...values, engine, port, databaseName };
 }

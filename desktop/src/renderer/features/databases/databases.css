@@ -216,8 +216,13 @@
   gap: 12px;
 }
 
-.database-backups-folder {
+.database-path {
   overflow-wrap: anywhere;
+}
+
+.database-path-unsaved {
+  color: var(--accent);
+  font-size: 13px;
 }
 
 .connection-test-success {

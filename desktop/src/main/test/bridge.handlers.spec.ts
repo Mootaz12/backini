@@ -37,15 +37,17 @@ describe('registerBridgeHandlers', () => {
   it.each([
     [['/mnt/disk'], '/mnt/disk'],
     [[], null],
-  ])('answers the chosen folder %j with %j', async (filePaths, data) => {
+  ])('answers the chosen path %j with %j', async (filePaths, data) => {
     const canceled = !filePaths.length;
     jest
       .mocked(dialog.showOpenDialog)
       .mockResolvedValue({ canceled, filePaths });
-    await expect(invoke(BridgeChannel.ChooseFolder, '')).resolves.toEqual({
-      ok: true,
-      data,
-    });
+    for (const channel of [
+      BridgeChannel.ChooseFile,
+      BridgeChannel.ChooseFolder,
+    ]) {
+      await expect(invoke(channel, '')).resolves.toEqual({ ok: true, data });
+    }
   });
 
   it('turns a failure into its message', async () => {

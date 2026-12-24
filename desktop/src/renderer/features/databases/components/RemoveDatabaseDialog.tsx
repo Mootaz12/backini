@@ -73,7 +73,7 @@ export function RemoveDatabaseDialog({
         touched.
       </p>
       {locations && hasBackups && (
-        <p className="database-backups-folder">
+        <p className="database-path">
           {locations.length === 1 ? '1 backup' : `${locations.length} backups`}{' '}
           in {foldersOf(locations)}
         </p>

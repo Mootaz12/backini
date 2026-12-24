@@ -10,6 +10,7 @@ import { changedFields } from '@/helpers/changes.helper';
 import {
   BACKUP_TOOL_QUERY_KEY,
   DATABASES_QUERY_KEY,
+  DEFAULT_FOLDER_QUERY_KEY,
   HEALTH_QUERY_KEY,
   SAVE_DATABASE_MUTATION_KEY,
 } from './constants';
@@ -75,6 +76,20 @@ export const useBackupTool = ({
       unwrap(window.backupManager.prepareBackupTool({ engine, serverMajor })),
     retry: false,
     refetchOnWindowFocus: false,
+  });
+
+/** Where backups go without a chosen folder. */
+export const useDefaultFolder = () =>
+  useQuery({
+    queryKey: DEFAULT_FOLDER_QUERY_KEY,
+    queryFn: () => unwrap(window.backupManager.getDefaultFolder()),
+  });
+
+/** Opens the system's own window; null when the user cancels. */
+export const useChooseFile = () =>
+  useMutation({
+    mutationFn: (current: string) =>
+      unwrap(window.backupManager.chooseFile(current)),
   });
 
 /** Opens the system's own window; null when the user cancels. */

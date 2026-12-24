@@ -7,6 +7,7 @@ import type {
   CreateDatabaseInput,
   CreateTagRequest,
   DatabaseResponse,
+  DefaultFolderResponse,
   HealthCheckResponse,
   HealthChecksPageResponse,
   HealthChecksQuery,
@@ -41,6 +42,8 @@ export interface BackupManagerBridge {
     removeBackups: boolean,
   ): Promise<BridgeResult<void>>;
   /** Null when the user cancels. */
+  chooseFile(current: string): Promise<BridgeResult<string | null>>;
+  /** Null when the user cancels. */
   chooseFolder(current: string): Promise<BridgeResult<string | null>>;
   listHealthChecks(
     databaseId: string,
@@ -68,6 +71,8 @@ export interface BackupManagerBridge {
   ): Promise<BridgeResult<ScheduleResponse>>;
   removeSchedule(databaseId: string): Promise<BridgeResult<void>>;
   listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
+  listAllBackups(): Promise<BridgeResult<BackupResponse[]>>;
+  getDefaultFolder(): Promise<BridgeResult<DefaultFolderResponse>>;
   startBackup(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   listTestImages(): Promise<BridgeResult<TestImageResponse[]>>;
   testConnection(

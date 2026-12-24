@@ -29,15 +29,10 @@ async function toResult<T>(call: Promise<T>): Promise<BridgeResult<T>> {
   }
 }
 
-async function chooseFolder(
+async function choosePath(
   window: BaseWindow | null,
-  current: string,
+  options: OpenDialogOptions,
 ): Promise<string | null> {
-  const options: OpenDialogOptions = {
-    title: 'Backup folder',
-    defaultPath: current || undefined,
-    properties: ['openDirectory', 'createDirectory'],
-  };
   const { filePaths } = await (window
     ? dialog.showOpenDialog(window, options)
     : dialog.showOpenDialog(options));
@@ -63,8 +58,23 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
     (_event, id: string, removeBackups: boolean) =>
       toResult(daemon.removeDatabase(id, removeBackups)),
   );
+  ipcMain.handle(BridgeChannel.ChooseFile, ({ sender }, current: string) =>
+    toResult(
+      choosePath(BrowserWindow.fromWebContents(sender), {
+        title: 'Database file',
+        defaultPath: current || undefined,
+        properties: ['openFile'],
+      }),
+    ),
+  );
   ipcMain.handle(BridgeChannel.ChooseFolder, ({ sender }, current: string) =>
-    toResult(chooseFolder(BrowserWindow.fromWebContents(sender), current)),
+    toResult(
+      choosePath(BrowserWindow.fromWebContents(sender), {
+        title: 'Backup folder',
+        defaultPath: current || undefined,
+        properties: ['openDirectory', 'createDirectory'],
+      }),
+    ),
   );
   ipcMain.handle(
     BridgeChannel.ListHealthChecks,
@@ -112,6 +122,12 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   );
   ipcMain.handle(BridgeChannel.StartBackup, (_event, databaseId: string) =>
     toResult(daemon.startBackup(databaseId)),
+  );
+  ipcMain.handle(BridgeChannel.GetDefaultFolder, () =>
+    toResult(daemon.getDefaultFolder()),
+  );
+  ipcMain.handle(BridgeChannel.ListAllBackups, () =>
+    toResult(daemon.listAllBackups()),
   );
   ipcMain.handle(BridgeChannel.ListTestImages, () =>
     toResult(daemon.listTestImages()),

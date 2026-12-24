@@ -1,4 +1,9 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  Ref,
+} from 'react';
 
 export enum ButtonVariant {
   Default = 'default',
@@ -13,6 +18,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Keeps the focus, which `disabled` drops, but does nothing. */
   isBusy?: boolean;
 }
+
+export type PasswordInputProps = InputHTMLAttributes<HTMLInputElement>;
 
 export interface DialogProps {
   title: string;

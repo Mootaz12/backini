@@ -1,12 +1,14 @@
 import { Command, Option } from 'commander';
 import {
   BACKUPS_KEPT,
+  BackupOutcome,
   failureOf,
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
+  outcomeOf,
 } from '@backup-manager/shared';
 import type {
-  FailedBackupsQuery,
+  BackupsQuery,
   HealthChecksQuery,
 } from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
@@ -36,6 +38,7 @@ import { readPassword } from '../helpers/password.helper';
 import { toCron, toDays } from '../helpers/schedule.helper';
 import { findTag } from '../helpers/tag.helper';
 import type {
+  BackupsOptions,
   DatabaseOptions,
   RemoveOptions,
   RequiredOptions,
@@ -50,7 +53,11 @@ export function databasesCommand(daemon: DaemonClient): Command {
   databases
     .command('list')
     .description('List the databases, newest first')
-    .action(async () => printDatabases(await daemon.listDatabases()));
+    .action(async () => {
+      printDatabases(await daemon.listDatabases());
+      const { folder } = await daemon.getDefaultFolder();
+      console.log(`Default backup folder: ${folder}`);
+    });
 
   databases
     .command('get')
@@ -157,22 +164,41 @@ export function databasesCommand(daemon: DaemonClient): Command {
 
   databases
     .command('backups')
-    .addArgument(idArgument('<id>'))
+    .addArgument(idArgument('[id]'))
     .description(
-      `List the backups of a database, newest first (the last ${BACKUPS_KEPT} of each format are kept)`,
+      `List the backups of all databases or of one, newest first (the last ${BACKUPS_KEPT} of each format are kept)`,
     )
-    .action(async (id: string) => printBackups(await daemon.listBackups(id)));
+    .addOption(
+      new Option(
+        '--status <status>',
+        'only these, restore test included',
+      ).choices(Object.values(BackupOutcome)),
+    )
+    .action(async (id: string | undefined, { status }: BackupsOptions) => {
+      const [registered, backups] = await Promise.all([
+        id ? undefined : daemon.listDatabases(),
+        id ? daemon.listBackups(id) : daemon.listAllBackups(),
+      ]);
+      const shown = backups.filter(
+        (backup) => !status || outcomeOf(backup) === status,
+      );
+      if (status && !shown.length) {
+        console.log(`No ${status} backups.`);
+        return;
+      }
+      printBackups(shown, registered);
+    });
 
   databases
     .command('failures')
     .description('List the failed backups of all databases, newest first')
     .option('--since <date>', 'from this local date', toRangeStart)
-    .action(async (query: FailedBackupsQuery) => {
-      const [registered, failed] = await Promise.all([
+    .action(async (query: BackupsQuery) => {
+      const [registered, backups] = await Promise.all([
         daemon.listDatabases(),
-        daemon.listFailedBackups(query),
+        daemon.listAllBackups(query),
       ]);
-      printFailures(registered, failed);
+      printFailures(registered, backups.filter(failureOf));
     });
 
   databases

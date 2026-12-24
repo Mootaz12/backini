@@ -31,7 +31,7 @@ export function TimeInput({
   ];
 
   return (
-    <div className="time-input">
+    <div className="field-with-icon time-input">
       <input
         {...props}
         id={id}

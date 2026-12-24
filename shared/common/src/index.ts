@@ -11,7 +11,12 @@ export type { DatabaseEngineInfo } from './databases/database.types';
 export { DatabaseEngine } from './databases/database-engine.enum';
 export { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from './tags/tags.constants';
 export { BackupFormat } from './backups/backup-format.enum';
-export { failureOf, isBackupRunning } from './backups/backups.outcome';
+export { BackupOutcome } from './backups/backup-outcome.enum';
+export {
+  failureOf,
+  isBackupRunning,
+  outcomeOf,
+} from './backups/backups.outcome';
 export { RestoreTestStatus } from './backups/restore-test-status.enum';
 export { IMAGE_STATUS_LABELS } from './images/images.constants';
 export { describeImage } from './images/images.reason';

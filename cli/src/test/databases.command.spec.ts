@@ -105,7 +105,8 @@ describe('databases command', () => {
     listLatestHealthChecks: jest.fn<DaemonClient['listLatestHealthChecks']>(),
     listTags: jest.fn<DaemonClient['listTags']>(),
     listBackups: jest.fn<DaemonClient['listBackups']>(),
-    listFailedBackups: jest.fn<DaemonClient['listFailedBackups']>(),
+    listAllBackups: jest.fn<DaemonClient['listAllBackups']>(),
+    getDefaultFolder: jest.fn<DaemonClient['getDefaultFolder']>(),
     startBackup: jest.fn<DaemonClient['startBackup']>(),
     listSchedules: jest.fn<DaemonClient['listSchedules']>(),
     saveSchedule: jest.fn<DaemonClient['saveSchedule']>(),
@@ -153,6 +154,7 @@ describe('databases command', () => {
     daemon.testSavedConnection.mockResolvedValue(tested);
     daemon.prepareBackupTool.mockResolvedValue({ name: 'pg_dump 17' });
     daemon.listBackups.mockResolvedValue([]);
+    daemon.getDefaultFolder.mockResolvedValue({ folder: '/data/backups' });
     daemon.startBackup.mockResolvedValue([backup]);
     daemon.listSchedules.mockResolvedValue([schedule]);
   });
@@ -398,11 +400,12 @@ describe('databases command', () => {
 
   it('lists the failures of all databases since a date', async () => {
     daemon.listDatabases.mockResolvedValue([database]);
-    daemon.listFailedBackups.mockResolvedValueOnce([
+    daemon.listAllBackups.mockResolvedValueOnce([
+      done,
       { ...backup, status: BackupStatus.Failed, error: 'Disk full' },
     ]);
     await run('failures --since 2026-12-22');
-    expect(daemon.listFailedBackups).toHaveBeenCalledWith({
+    expect(daemon.listAllBackups).toHaveBeenCalledWith({
       since: dayjs('2026-12-22T00:00').toISOString(),
     });
     expect(table).toHaveBeenCalledWith([
@@ -411,9 +414,31 @@ describe('databases command', () => {
         reason: 'SQL: Disk full',
       }),
     ]);
-    daemon.listFailedBackups.mockResolvedValueOnce([]);
+    daemon.listAllBackups.mockResolvedValueOnce([]);
     await run('failures');
     expect(log).toHaveBeenCalledWith('No failed backups.');
+  });
+
+  it('lists the backups of all databases, by status', async () => {
+    daemon.listDatabases.mockResolvedValue([database]);
+    daemon.listAllBackups.mockResolvedValue([
+      done,
+      { ...backup, status: BackupStatus.Failed, error: 'Disk full' },
+    ]);
+    await run('backups');
+    expect(table.mock.calls.at(-1)?.[0]).toHaveLength(2);
+    await run('backups --status failed');
+    expect(table).toHaveBeenLastCalledWith([
+      expect.objectContaining({ database: 'Shop', result: 'Disk full' }),
+    ]);
+    await run('backups --status running');
+    expect(log).toHaveBeenCalledWith('No running backups.');
+  });
+
+  it('says where backups go by default', async () => {
+    daemon.listDatabases.mockResolvedValue([database]);
+    await run('list');
+    expect(log).toHaveBeenCalledWith('Default backup folder: /data/backups');
   });
 
   it('says when there are no backups', async () => {

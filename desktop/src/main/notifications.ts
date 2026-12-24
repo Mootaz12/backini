@@ -1,11 +1,11 @@
 import { Notification } from 'electron';
-import type { FailureAlert } from './failure-alerts.types';
+import type { BackupAlert } from './backup-alerts.types';
 
 /** Collected as garbage, they would ignore the click. */
 const shown = new Set<Notification>();
 
 export function notify(
-  { title, body }: FailureAlert,
+  { title, body, isFailure }: BackupAlert,
   icon: string,
   onClick: () => void,
 ): void {
@@ -13,7 +13,7 @@ export function notify(
     title,
     body,
     icon,
-    urgency: 'critical',
+    urgency: isFailure ? 'critical' : 'normal',
   });
   shown.add(notification);
   notification.once('close', () => shown.delete(notification));

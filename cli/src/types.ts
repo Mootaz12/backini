@@ -1,5 +1,6 @@
 import type {
   BackupFormat,
+  BackupOutcome,
   DatabaseEngine,
   SslMode,
 } from '@backup-manager/shared';
@@ -29,6 +30,10 @@ export type RequiredOptions = RequiredConnection & {
 
 export interface RemoveOptions {
   removeBackups?: boolean;
+}
+
+export interface BackupsOptions {
+  status?: BackupOutcome;
 }
 
 export interface ScheduleOptions {

@@ -15,6 +15,7 @@ import {
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import {
+  CHANGED_RUNS,
   FILE_HOST,
   MAX_FILE_LENGTH,
   INTERRUPTED,
@@ -24,7 +25,7 @@ import {
   UNSAFE_CHARACTERS,
 } from '@backups/constants/backups.constants';
 import type { BackupDto } from '@backups/dto/backup.dto';
-import type { FailedBackupsQueryDto } from '@backups/dto/failed-backups-query.dto';
+import type { BackupsQueryDto } from '@backups/dto/backups-query.dto';
 import { Backup } from '@backups/entities/backup.entity';
 import type { BackupResult, DumpTargets } from '@backups/types/backup.types';
 import { ConnectionsService, type ConnectionTarget } from '@connections';
@@ -60,6 +61,10 @@ export class BackupsService implements OnModuleDestroy {
 
   get isStopping(): boolean {
     return this.stopping.signal.aborted;
+  }
+
+  get defaultFolder(): string {
+    return this.storage.defaultFolder;
   }
 
   /** Stops the backups while they can still be recorded as failed. */
@@ -125,17 +130,12 @@ export class BackupsService implements OnModuleDestroy {
     );
   }
 
-  /** Also those that do not restore; of all databases, newest first. */
-  async findFailed({ since }: FailedBackupsQueryDto): Promise<BackupDto[]> {
-    // It is updated for the last time when it fails, to the second.
-    const recent = since && {
-      updatedAt: Raw((column) => `${column} >= datetime(:since)`, { since }),
-    };
+  /** Newest first; `since` gives whole runs, all formats of a start. */
+  async findOfAll({ since }: BackupsQueryDto): Promise<BackupDto[]> {
     const backups = await this.repo.find({
-      where: [
-        { status: BackupStatus.Failed, ...recent },
-        { restoreTest: RestoreTestStatus.Failed, ...recent },
-      ],
+      where: since
+        ? { id: Raw((column) => `${column} IN (${CHANGED_RUNS})`, { since }) }
+        : undefined,
       order: NEWEST_FIRST,
     });
     return backups.map((backup) => backup.toDto());
