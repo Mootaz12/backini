@@ -93,8 +93,9 @@ describe('DatabasesController', () => {
       ...body,
       engine: DatabaseEngine.Postgres,
       sslMode: SslMode.Prefer,
-      backupFormat: BackupFormat.Sql,
+      backupFormat: BackupFormat.Both,
       testRestore: true,
+      backupFolder: null,
     });
   });
 

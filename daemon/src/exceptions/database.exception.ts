@@ -20,7 +20,7 @@ export class DatabaseNameTakenException extends ServiceException {
 
 /** The daemon could not log in to a database to back up. */
 export class DatabaseConnectionException extends ServiceException {
-  constructor(error: ErrorEntry<ErrorCode>, detail: string) {
+  constructor(error: ErrorEntry<ErrorCode>, detail?: string) {
     super(error, HttpStatus.UNPROCESSABLE_ENTITY, detail);
   }
 }

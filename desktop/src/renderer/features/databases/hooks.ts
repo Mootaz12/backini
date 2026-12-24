@@ -77,11 +77,18 @@ export const useBackupTool = ({
     refetchOnWindowFocus: false,
   });
 
-export function useDeleteDatabase() {
+/** Opens the system's own window; null when the user cancels. */
+export const useChooseFolder = () =>
+  useMutation({
+    mutationFn: (current: string) =>
+      unwrap(window.backupManager.chooseFolder(current)),
+  });
+
+export function useRemoveDatabase() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, deleteBackups }: DatabaseRemoval) =>
-      unwrap(window.backupManager.deleteDatabase(id, deleteBackups)),
+    mutationFn: ({ id, removeBackups }: DatabaseRemoval) =>
+      unwrap(window.backupManager.removeDatabase(id, removeBackups)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: DATABASES_QUERY_KEY }),
   });

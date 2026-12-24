@@ -53,15 +53,15 @@ export class BackupsController {
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a database, and its backup files if asked' })
-  @ApiQuery({ name: 'deleteBackups', type: Boolean, required: false })
-  @ApiNoContentResponse({ description: 'Deleted.' })
+  @ApiOperation({ summary: 'Remove a database, and its backup files if asked' })
+  @ApiQuery({ name: 'removeBackups', type: Boolean, required: false })
+  @ApiNoContentResponse({ description: 'Removed.' })
   @ApiRunningResponse()
   removeDatabase(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('deleteBackups', new DefaultValuePipe(false), ParseBoolPipe)
-    deleteBackups: boolean,
+    @Query('removeBackups', new DefaultValuePipe(false), ParseBoolPipe)
+    removeBackups: boolean,
   ): Promise<void> {
-    return this.backups.removeDatabase(id, deleteBackups);
+    return this.backups.removeDatabase(id, removeBackups);
   }
 }

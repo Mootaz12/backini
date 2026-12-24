@@ -3,7 +3,7 @@ import type { TagResponse } from '@backup-manager/shared/api';
 import { Button, ButtonVariant, DetailPage } from '@/components';
 import { useIsSavingTag, useTags } from '../hooks';
 import type { TagsPageProps } from '../types';
-import { DeleteTagDialog } from './DeleteTagDialog';
+import { RemoveTagDialog } from './RemoveTagDialog';
 import { TagForm } from './TagForm';
 import { TagsTable } from './TagsTable';
 import '../tags.css';
@@ -12,7 +12,7 @@ export function TagsPage({ onBack }: TagsPageProps) {
   const { data: tags, error, isPending } = useTags();
   const [isAdding, setIsAdding] = useState(false);
   const [editedId, setEditedId] = useState<string>();
-  const [deleted, setDeleted] = useState<TagResponse>();
+  const [removed, setRemoved] = useState<TagResponse>();
   /* Mounts the add button again, which takes the focus. */
   const [focusKey, setFocusKey] = useState(0);
   /* Gone once a loaded list no longer has it, which closes the form. */
@@ -63,17 +63,17 @@ export function TagsPage({ onBack }: TagsPageProps) {
           tags={tags ?? []}
           isSaving={isSaving}
           onEdit={openForm}
-          onDelete={setDeleted}
+          onRemove={setRemoved}
         />
       )}
-      {deleted && (
-        <DeleteTagDialog
-          tag={deleted}
-          onDeleted={() => {
-            setDeleted(undefined);
+      {removed && (
+        <RemoveTagDialog
+          tag={removed}
+          onRemoved={() => {
+            setRemoved(undefined);
             setFocusKey((key) => key + 1);
           }}
-          onClose={() => setDeleted(undefined)}
+          onClose={() => setRemoved(undefined)}
         />
       )}
     </DetailPage>

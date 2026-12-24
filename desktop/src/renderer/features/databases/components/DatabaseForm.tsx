@@ -1,5 +1,6 @@
-import { useState, type SubmitEvent } from 'react';
+import { useRef, useState, type SubmitEvent } from 'react';
 import {
+  DATABASE_ENGINES,
   DATABASE_HOST_MAX_LENGTH,
   DATABASE_NAME_MAX_LENGTH,
   DATABASE_PASSWORD_MAX_LENGTH,
@@ -7,13 +8,16 @@ import {
 } from '@backup-manager/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { useTags } from '@/features/tags/hooks';
+import { ENGINE_OPTIONS, ENGINE_TEXTS, SSL_MODE_OPTIONS } from '../constants';
 import {
-  BACKUP_FORMAT_OPTIONS,
-  ENGINE_OPTIONS,
-  SSL_MODE_OPTIONS,
-} from '../constants';
-import { canTest, toFormValues, toTagId, withEngine } from '../helpers';
-import { useSaveDatabase, useTestConnection } from '../hooks';
+  canTest,
+  isFile,
+  toFormatOptions,
+  toFormValues,
+  toTagId,
+  withEngine,
+} from '../helpers';
+import { useChooseFolder, useSaveDatabase, useTestConnection } from '../hooks';
 import { ConnectionTestDialog } from './ConnectionTestDialog';
 import type { DatabaseFormProps, DatabaseFormValues } from '../types';
 
@@ -26,8 +30,12 @@ export function DatabaseForm({
   const [values, setValues] = useState(initial);
   const save = useSaveDatabase(initial, database?.id);
   const test = useTestConnection(database?.id);
+  const folder = useChooseFolder();
+  const folderButton = useRef<HTMLButtonElement>(null);
+  const texts = ENGINE_TEXTS[values.engine];
+  const isFileEngine = isFile(values.engine);
   const isBusy = save.isPending || test.isPending;
-  const error = save.error ?? test.error;
+  const error = save.error ?? test.error ?? folder.error;
   const { data: tags, error: tagsError } = useTags();
   const tagId = toTagId(values.tagId, database?.tag.id, tags);
   const tagOptions = (tags ?? (database ? [database.tag] : [])).map(
@@ -40,6 +48,17 @@ export function DatabaseForm({
     setValues((current) => ({ ...current, ...patch }));
     // A result only holds for the values it was given.
     test.reset();
+  };
+
+  const chooseFolder = () =>
+    folder.mutate(values.backupFolder, {
+      onSuccess: (backupFolder) => backupFolder && change({ backupFolder }),
+    });
+
+  const clearFolder = () => {
+    // The button clicked goes away with the folder.
+    folderButton.current?.focus();
+    change({ backupFolder: '' });
   };
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -60,7 +79,7 @@ export function DatabaseForm({
         onKeyDown={(e) => e.key === 'Escape' && !save.isPending && onClose()}
       >
         <h2 id="database-form-title">
-          {database ? `Edit ${database.name}` : 'New database'}
+          {database ? `Edit ${database.name}` : 'Add a database'}
         </h2>
         <fieldset className="database-form-fields" disabled={save.isPending}>
           <Field
@@ -80,9 +99,7 @@ export function DatabaseForm({
             value={tagId}
             onChange={(value) => change({ tagId: value })}
           />
-          <Button variant={ButtonVariant.Quiet} onClick={onShowTags}>
-            Manage tags
-          </Button>
+          <Button onClick={onShowTags}>Manage tags</Button>
           <Field
             label="Engine"
             type={FieldType.Select}
@@ -90,75 +107,107 @@ export function DatabaseForm({
             value={values.engine}
             onChange={(engine) => change(withEngine(values, engine))}
           />
-          <div className="database-form-server">
-            <Field
-              label="Host"
-              required
-              maxLength={DATABASE_HOST_MAX_LENGTH}
-              value={values.host}
-              onChange={(host) => change({ host })}
-            />
-            <Field
-              label="Port"
-              type={FieldType.Number}
-              required
-              min={1}
-              max={65535}
-              value={values.port}
-              onChange={(port) => change({ port })}
-            />
-          </div>
+          {!isFileEngine && (
+            <div className="database-form-server">
+              <Field
+                label="Host"
+                required
+                maxLength={DATABASE_HOST_MAX_LENGTH}
+                value={values.host}
+                onChange={(host) => change({ host })}
+              />
+              <Field
+                label="Port"
+                type={FieldType.Number}
+                required
+                min={1}
+                max={65535}
+                value={values.port}
+                onChange={(port) => change({ port })}
+              />
+            </div>
+          )}
           <Field
-            label="Database"
+            label={texts.database}
             required
-            maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
+            maxLength={DATABASE_ENGINES[values.engine].nameMaxLength}
+            placeholder={isFileEngine ? '/home/me/shop.db' : undefined}
+            hint={
+              isFileEngine
+                ? 'Its full path, on the computer of the daemon.'
+                : undefined
+            }
             value={values.databaseName}
             onChange={(databaseName) => change({ databaseName })}
           />
-          <Field
-            label="User"
-            required
-            maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
-            value={values.username}
-            onChange={(username) => change({ username })}
-          />
-          <Field
-            label="Password"
-            type={FieldType.Password}
-            maxLength={DATABASE_PASSWORD_MAX_LENGTH}
-            disabled={values.clearPassword}
-            placeholder={
-              database?.hasPassword ? 'Leave empty to keep it' : 'Optional'
-            }
-            value={values.password}
-            onChange={(password) => change({ password })}
-          />
-          {database?.hasPassword && (
-            <Field
-              label="Remove the saved password"
-              type={FieldType.Checkbox}
-              value={values.clearPassword}
-              onChange={(clearPassword) => change({ clearPassword })}
-            />
+          {!isFileEngine && (
+            <>
+              <Field
+                label="User"
+                required
+                maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
+                value={values.username}
+                onChange={(username) => change({ username })}
+              />
+              <Field
+                label="Password"
+                type={FieldType.Password}
+                maxLength={DATABASE_PASSWORD_MAX_LENGTH}
+                disabled={values.clearPassword}
+                placeholder={
+                  database?.hasPassword ? 'Leave empty to keep it' : 'Optional'
+                }
+                value={values.password}
+                onChange={(password) => change({ password })}
+              />
+              {database?.hasPassword && (
+                <Field
+                  label="Remove the saved password"
+                  type={FieldType.Checkbox}
+                  value={values.clearPassword}
+                  onChange={(clearPassword) => change({ clearPassword })}
+                />
+              )}
+              <Field
+                label="SSL encryption"
+                type={FieldType.Radio}
+                options={SSL_MODE_OPTIONS}
+                value={values.sslMode}
+                onChange={(sslMode) => change({ sslMode })}
+              />
+            </>
           )}
-          <Field
-            label="SSL encryption"
-            type={FieldType.Radio}
-            options={SSL_MODE_OPTIONS}
-            value={values.sslMode}
-            onChange={(sslMode) => change({ sslMode })}
-          />
           <Field
             label="Backup format"
             type={FieldType.Radio}
-            options={BACKUP_FORMAT_OPTIONS}
+            options={toFormatOptions(values.engine)}
             value={values.backupFormat}
             onChange={(backupFormat) => change({ backupFormat })}
           />
+          <fieldset className="field">
+            <legend>Backup folder</legend>
+            <p className="field-hint database-backups-folder">
+              {values.backupFolder || 'Default folder'}
+            </p>
+            <div className="databases-actions">
+              <Button
+                ref={folderButton}
+                isBusy={folder.isPending}
+                onClick={chooseFolder}
+              >
+                Choose a folder
+              </Button>
+              {values.backupFolder && (
+                <Button isBusy={folder.isPending} onClick={clearFolder}>
+                  Use the default
+                </Button>
+              )}
+            </div>
+          </fieldset>
           <Field
             label="Test each backup by restoring it"
             type={FieldType.Checkbox}
-            hint="In a throwaway Docker container of the server’s exact version."
+            hint={texts.testRestore}
             value={values.testRestore}
             onChange={(testRestore) => change({ testRestore })}
           />
@@ -176,7 +225,7 @@ export function DatabaseForm({
             type="submit"
             variant={ButtonVariant.Primary}
             disabled={!tagId}
-            isBusy={isBusy}
+            isBusy={isBusy || folder.isPending}
           >
             {database ? 'Save changes' : 'Add database'}
           </Button>

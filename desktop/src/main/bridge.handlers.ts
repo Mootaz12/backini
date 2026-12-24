@@ -1,4 +1,10 @@
-import { ipcMain } from 'electron';
+import {
+  type BaseWindow,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  type OpenDialogOptions,
+} from 'electron';
 import type {
   CreateDatabaseInput,
   CreateTagRequest,
@@ -23,6 +29,21 @@ async function toResult<T>(call: Promise<T>): Promise<BridgeResult<T>> {
   }
 }
 
+async function chooseFolder(
+  window: BaseWindow | null,
+  current: string,
+): Promise<string | null> {
+  const options: OpenDialogOptions = {
+    title: 'Backup folder',
+    defaultPath: current || undefined,
+    properties: ['openDirectory', 'createDirectory'],
+  };
+  const { filePaths } = await (window
+    ? dialog.showOpenDialog(window, options)
+    : dialog.showOpenDialog(options));
+  return filePaths[0] ?? null;
+}
+
 export function registerBridgeHandlers(daemon: DaemonClient): void {
   ipcMain.handle(BridgeChannel.ListDatabases, () =>
     toResult(daemon.listDatabases()),
@@ -38,9 +59,12 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
       toResult(daemon.updateDatabase(id, body)),
   );
   ipcMain.handle(
-    BridgeChannel.DeleteDatabase,
-    (_event, id: string, deleteBackups: boolean) =>
-      toResult(daemon.deleteDatabase(id, deleteBackups)),
+    BridgeChannel.RemoveDatabase,
+    (_event, id: string, removeBackups: boolean) =>
+      toResult(daemon.removeDatabase(id, removeBackups)),
+  );
+  ipcMain.handle(BridgeChannel.ChooseFolder, ({ sender }, current: string) =>
+    toResult(chooseFolder(BrowserWindow.fromWebContents(sender), current)),
   );
   ipcMain.handle(
     BridgeChannel.ListHealthChecks,
@@ -59,8 +83,8 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
     (_event, id: string, body: UpdateTagRequest) =>
       toResult(daemon.updateTag(id, body)),
   );
-  ipcMain.handle(BridgeChannel.DeleteTag, (_event, id: string) =>
-    toResult(daemon.deleteTag(id)),
+  ipcMain.handle(BridgeChannel.RemoveTag, (_event, id: string) =>
+    toResult(daemon.removeTag(id)),
   );
   ipcMain.handle(
     BridgeChannel.PrepareBackupTool,
@@ -80,8 +104,8 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
     (_event, databaseId: string, isPaused: boolean) =>
       toResult(daemon.pauseSchedule(databaseId, isPaused)),
   );
-  ipcMain.handle(BridgeChannel.DeleteSchedule, (_event, databaseId: string) =>
-    toResult(daemon.deleteSchedule(databaseId)),
+  ipcMain.handle(BridgeChannel.RemoveSchedule, (_event, databaseId: string) =>
+    toResult(daemon.removeSchedule(databaseId)),
   );
   ipcMain.handle(BridgeChannel.ListBackups, (_event, databaseId: string) =>
     toResult(daemon.listBackups(databaseId)),

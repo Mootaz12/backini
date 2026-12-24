@@ -7,7 +7,7 @@ import {
   SslMode,
 } from '@backup-manager/shared';
 import type { FieldOption } from '@/components';
-import type { DatabaseFormValues, SslModeText } from './types';
+import type { DatabaseFormValues, EngineTexts, SslModeText } from './types';
 
 export const DATABASES_QUERY_KEY = [DaemonEvent.Databases];
 
@@ -35,23 +35,35 @@ export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
 
 export const BACKUP_TOOL_QUERY_KEY = ['backup-tool'];
 
-export const BACKUP_FORMAT_OPTIONS: FieldOption<BackupFormat>[] = [
-  {
-    value: BackupFormat.Sql,
-    label: 'SQL (.sql)',
-    hint: 'Readable text. Restore it with psql.',
+export const BACKUP_FORMAT_LABELS: Record<BackupFormat, string> = {
+  [BackupFormat.Sql]: 'SQL (.sql)',
+  [BackupFormat.Compressed]: 'Compressed (.bak)',
+  [BackupFormat.Both]: 'Both',
+};
+
+const BOTH_HINT = 'One backup of each. Takes the most time and room.';
+
+export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
+  [DatabaseEngine.Postgres]: {
+    database: 'Database',
+    formats: {
+      [BackupFormat.Sql]: 'Readable text. Restore it with psql.',
+      [BackupFormat.Compressed]: 'Smaller files. Restore them with pg_restore.',
+      [BackupFormat.Both]: BOTH_HINT,
+    },
+    testRestore: 'In a throwaway container of the server’s exact version.',
   },
-  {
-    value: BackupFormat.Compressed,
-    label: 'Compressed (.bak)',
-    hint: 'Smaller files. Restore them with pg_restore.',
+  [DatabaseEngine.Sqlite]: {
+    database: 'File',
+    formats: {
+      [BackupFormat.Sql]: 'Readable text. Restore it with sqlite3.',
+      [BackupFormat.Compressed]:
+        'The database file itself. Restore it with gunzip.',
+      [BackupFormat.Both]: BOTH_HINT,
+    },
+    testRestore: 'In a throwaway file, checked by SQLite.',
   },
-  {
-    value: BackupFormat.Both,
-    label: 'Both',
-    hint: 'One backup of each. Takes the most time and room.',
-  },
-];
+};
 
 export const ENGINE_OPTIONS: FieldOption<DatabaseEngine>[] = Object.values(
   DatabaseEngine,
@@ -76,6 +88,7 @@ export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
   password: '',
   clearPassword: false,
   sslMode: SslMode.Prefer,
-  backupFormat: BackupFormat.Sql,
+  backupFormat: BackupFormat.Both,
+  backupFolder: '',
   testRestore: true,
 };

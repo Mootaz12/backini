@@ -39,10 +39,11 @@ describe('BackupsService', () => {
   let service: BackupsService;
   let databaseId: string;
   const storage = {
+    checkFolder: jest.fn<BackupStorage['checkFolder']>(),
     save: jest.fn<BackupStorage['save']>(),
     open: jest.fn<BackupStorage['open']>(),
-    delete: jest.fn<BackupStorage['delete']>(),
-    deleteUnfinished: jest.fn<BackupStorage['deleteUnfinished']>(),
+    remove: jest.fn<BackupStorage['remove']>(),
+    removeUnfinished: jest.fn<BackupStorage['removeUnfinished']>(),
   };
   const dump = jest.fn<ConnectionsService['dump']>();
   const restoreTests = {
@@ -57,6 +58,7 @@ describe('BackupsService', () => {
       if (!entry) throw new DatabaseNotFoundException(id);
       return entry.toDto();
     },
+    findAll: async () => (await entries.find()).map((entry) => entry.toDto()),
     remove: jest.fn<DatabasesService['remove']>(),
     findTarget: (id: string) => entries.findOneByOrFail({ id }),
   };
@@ -163,7 +165,11 @@ describe('BackupsService', () => {
     expect(backup.location).toMatch(
       /^backup_local_db@shop_\d{4}-\d\d-\d\d_\d\d:\d\d\.bak$/,
     );
-    expect(storage.save).toHaveBeenCalledWith(expect.any(String), content);
+    expect(storage.save).toHaveBeenCalledWith(
+      expect.any(String),
+      content,
+      null,
+    );
     expect(dump).toHaveBeenCalledWith(
       expect.objectContaining({ databaseName: 'shop' }),
       BackupFormat.Compressed,
@@ -216,7 +222,7 @@ describe('BackupsService', () => {
             : { status: BackupStatus.Done, error: null },
         );
       }
-      expect(storage.delete).not.toHaveBeenCalled();
+      expect(storage.remove).not.toHaveBeenCalled();
     });
 
     it('starts neither again until both have ended', async () => {
@@ -276,7 +282,7 @@ describe('BackupsService', () => {
         })),
       );
       await backUp();
-      expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
+      expect(storage.remove.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
       await expect(repo.count()).resolves.toBe(BACKUPS_KEPT + 1);
     });
   });
@@ -413,9 +419,9 @@ describe('BackupsService', () => {
       );
       restoreTests.run.mockResolvedValueOnce(failed);
       await backUp();
-      expect(storage.delete).not.toHaveBeenCalled();
+      expect(storage.remove).not.toHaveBeenCalled();
       await backUp();
-      expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
+      expect(storage.remove.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
     });
 
     it('is given up, with its server, when the daemon was killed', async () => {
@@ -432,6 +438,18 @@ describe('BackupsService', () => {
         { status: BackupStatus.Done, restoreTest: RestoreTestStatus.Skipped },
       ]);
     });
+  });
+
+  it('names the backup of a file after it, not its folders', async () => {
+    await entries.update(databaseId, {
+      engine: DatabaseEngine.Sqlite,
+      host: '',
+      databaseName: `/data/${'é'.repeat(100)}.db`,
+    });
+    await backUp();
+    const [name] = storage.save.mock.calls[0];
+    expect(name).toMatch(/^backup_[^_]+_localhost@é{45}_\d{4}-/);
+    expect(Buffer.byteLength(name)).toBeLessThan(255);
   });
 
   it('records why it failed, and can run again', async () => {
@@ -458,9 +476,9 @@ describe('BackupsService', () => {
     await repo.insert([...old(BackupStatus.Done), ...old(BackupStatus.Failed)]);
     storage.save.mockRejectedValueOnce(new Error('Disk full'));
     await backUp();
-    expect(storage.delete).not.toHaveBeenCalled();
+    expect(storage.remove).not.toHaveBeenCalled();
     await backUp();
-    expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
+    expect(storage.remove.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
     await expect(repo.countBy({ status: BackupStatus.Done })).resolves.toBe(
       BACKUPS_KEPT,
     );
@@ -469,17 +487,34 @@ describe('BackupsService', () => {
     );
   });
 
-  it('deletes the files with the database when asked', async () => {
+  it('removes the other old ones when one is on a missing disk', async () => {
+    const old = Array.from({ length: BACKUPS_KEPT + 1 }, (_, index) => ({
+      databaseId,
+      format: BackupFormat.Compressed as const,
+      status: BackupStatus.Done,
+      location: `/old/${index}`,
+      createdAt: dayjs()
+        .subtract(index + 1, 'hour')
+        .toDate(),
+    }));
+    await repo.insert(old);
+    storage.remove.mockRejectedValueOnce(new Error('unplugged'));
+    await backUp();
+    expect(storage.remove).toHaveBeenCalledTimes(2);
+    await expect(repo.count()).resolves.toBe(BACKUPS_KEPT + 1);
+  });
+
+  it('removes the files with the database when asked', async () => {
     await backUp();
     const [{ location }] = await service.findAll(databaseId);
     await service.removeDatabase(databaseId, true);
-    expect(storage.delete.mock.calls).toEqual([[location]]);
+    expect(storage.remove.mock.calls).toEqual([[location]]);
     await expect(entries.count()).resolves.toBe(0);
   });
 
-  it('keeps the database when its files can not be deleted', async () => {
+  it('keeps the database when its files can not be removed', async () => {
     await backUp();
-    storage.delete.mockRejectedValueOnce(new Error('Read-only disk'));
+    storage.remove.mockRejectedValueOnce(new Error('Read-only disk'));
     await expect(service.removeDatabase(databaseId, true)).rejects.toThrow(
       'Read-only disk',
     );
@@ -491,7 +526,7 @@ describe('BackupsService', () => {
   it('starts no backup while the database is being removed', async () => {
     await backUp();
     let finish: () => void = () => undefined;
-    storage.delete.mockReturnValueOnce(
+    storage.remove.mockReturnValueOnce(
       new Promise((resolve) => {
         finish = resolve;
       }),
@@ -562,7 +597,7 @@ describe('BackupsService', () => {
     await backUp();
     await service.removeDatabase(databaseId, false);
     await expect(repo.count()).resolves.toBe(0);
-    expect(storage.delete).not.toHaveBeenCalled();
+    expect(storage.remove).not.toHaveBeenCalled();
   });
 
   it('marks what a stopped daemon left running as failed', async () => {
@@ -574,12 +609,29 @@ describe('BackupsService', () => {
         error: ERRORS.Backup.INTERRUPTED.langs.en,
       },
     ]);
-    expect(storage.deleteUnfinished).toHaveBeenCalled();
+    expect(storage.removeUnfinished).toHaveBeenCalled();
+  });
+
+  it('uses the chosen folder, and clears the others if one is gone', async () => {
+    const backupFolder = '/mnt/disk';
+    await entries.update(databaseId, { backupFolder });
+    storage.removeUnfinished.mockRejectedValueOnce(new Error('unplugged'));
+    await service.recover();
+    expect(storage.removeUnfinished.mock.calls).toEqual([
+      [null],
+      [backupFolder],
+    ]);
+    await backUp();
+    expect(storage.save).toHaveBeenCalledWith(
+      expect.any(String),
+      content,
+      backupFolder,
+    );
   });
 
   it('starts none before what was interrupted is closed', async () => {
     let finish: () => void = () => undefined;
-    storage.deleteUnfinished.mockReturnValueOnce(
+    storage.removeUnfinished.mockReturnValueOnce(
       new Promise((resolve) => {
         finish = resolve;
       }),

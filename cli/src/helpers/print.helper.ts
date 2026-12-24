@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import {
+  DATABASE_ENGINES,
   DATE_TIME_FORMAT,
   describeCron,
   describeImage,
@@ -26,7 +27,7 @@ import type {
 
 export function printConnectionTest(result: ConnectionTestResponse): void {
   console.log(`Connected (${result.durationMs} ms)`);
-  console.log(`Server: ${result.serverVersion}`);
+  console.log(`Version: ${result.serverVersion}`);
   console.log('Getting its backup tool ready…');
 }
 
@@ -35,22 +36,24 @@ export function printDatabases(databases: DatabaseResponse[]): void {
     console.log('No databases.');
     return;
   }
-  const rows = databases.map((database) => [
-    database.id,
-    {
+  const rows = databases.map((database) => {
+    const { isFile } = DATABASE_ENGINES[database.engine];
+    const row = {
       name: database.name,
       tag: database.tag.name,
       engine: database.engine,
       host: database.host,
-      port: database.port,
+      port: isFile ? '' : database.port,
       database: database.databaseName,
       user: database.username,
-      password: database.hasPassword ? 'yes' : 'no',
-      ssl: database.sslMode,
+      password: isFile ? '' : database.hasPassword ? 'yes' : 'no',
+      ssl: isFile ? '' : database.sslMode,
       backups: database.backupFormat,
       restoreTest: database.testRestore ? 'yes' : 'no',
-    },
-  ]);
+      folder: database.backupFolder ?? '',
+    };
+    return [database.id, row];
+  });
   console.table(Object.fromEntries(rows));
 }
 

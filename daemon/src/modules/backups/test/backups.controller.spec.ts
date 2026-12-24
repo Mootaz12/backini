@@ -72,9 +72,9 @@ describe('BackupsController', () => {
   });
 
   it('removes a database, keeping its backups unless asked', async () => {
-    await daemon.deleteDatabase(ID);
+    await daemon.removeDatabase(ID);
     expect(service.removeDatabase).toHaveBeenLastCalledWith(ID, false);
-    await daemon.deleteDatabase(ID, true);
+    await daemon.removeDatabase(ID, true);
     expect(service.removeDatabase).toHaveBeenLastCalledWith(ID, true);
   });
 

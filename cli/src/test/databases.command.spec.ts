@@ -39,6 +39,7 @@ const database: DatabaseResponse = {
   tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
   backupFormat: BackupFormat.Sql,
   testRestore: true,
+  backupFolder: null,
 };
 
 const local: TagResponse = {
@@ -99,7 +100,7 @@ describe('databases command', () => {
     getDatabase: jest.fn<DaemonClient['getDatabase']>(),
     createDatabase: jest.fn<DaemonClient['createDatabase']>(),
     updateDatabase: jest.fn<DaemonClient['updateDatabase']>(),
-    deleteDatabase: jest.fn<DaemonClient['deleteDatabase']>(),
+    removeDatabase: jest.fn<DaemonClient['removeDatabase']>(),
     listHealthChecks: jest.fn<DaemonClient['listHealthChecks']>(),
     listLatestHealthChecks: jest.fn<DaemonClient['listLatestHealthChecks']>(),
     listTags: jest.fn<DaemonClient['listTags']>(),
@@ -109,7 +110,7 @@ describe('databases command', () => {
     listSchedules: jest.fn<DaemonClient['listSchedules']>(),
     saveSchedule: jest.fn<DaemonClient['saveSchedule']>(),
     pauseSchedule: jest.fn<DaemonClient['pauseSchedule']>(),
-    deleteSchedule: jest.fn<DaemonClient['deleteSchedule']>(),
+    removeSchedule: jest.fn<DaemonClient['removeSchedule']>(),
     prepareBackupTool: jest.fn<DaemonClient['prepareBackupTool']>(),
     testConnection: jest.fn<DaemonClient['testConnection']>(),
     testSavedConnection: jest.fn<DaemonClient['testSavedConnection']>(),
@@ -193,7 +194,7 @@ describe('databases command', () => {
       [ID, true],
       [ID, false],
     ]);
-    expect(daemon.deleteSchedule).toHaveBeenCalledWith(ID);
+    expect(daemon.removeSchedule).toHaveBeenCalledWith(ID);
     expect(daemon.saveSchedule).not.toHaveBeenCalled();
   });
 
@@ -211,7 +212,7 @@ describe('databases command', () => {
       message,
     );
     expect(daemon.saveSchedule).not.toHaveBeenCalled();
-    expect(daemon.deleteSchedule).not.toHaveBeenCalled();
+    expect(daemon.removeSchedule).not.toHaveBeenCalled();
   });
 
   it('prints the databases by id', async () => {
@@ -243,6 +244,24 @@ describe('databases command', () => {
       password: undefined,
     });
     expect(readPassword).not.toHaveBeenCalled();
+  });
+
+  it('adds and tests a file without host or user', async () => {
+    const file = '--engine sqlite --database /data/notes.db';
+    const sent = {
+      engine: DatabaseEngine.Sqlite,
+      databaseName: '/data/notes.db',
+      host: undefined,
+      username: undefined,
+    };
+    await run(`add --name Notes --tag local ${file}`);
+    expect(daemon.createDatabase).toHaveBeenCalledWith(
+      expect.objectContaining(sent),
+    );
+    await run(`test ${file}`);
+    expect(daemon.testConnection).toHaveBeenCalledWith(
+      expect.objectContaining(sent),
+    );
   });
 
   it('sends the port as a number and the password asked for', async () => {
@@ -405,15 +424,15 @@ describe('databases command', () => {
   it('keeps the backups of a removed database, and says where', async () => {
     daemon.listBackups.mockResolvedValue([done]);
     await run(`remove ${ID}`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
+    expect(daemon.removeDatabase).toHaveBeenCalledWith(ID, undefined);
     expect(log).toHaveBeenLastCalledWith('Backups kept:\n/backups/shop.sql');
   });
 
-  it('deletes the backups too when asked', async () => {
+  it('removes the backups too when asked', async () => {
     daemon.listBackups.mockResolvedValue([done]);
-    await run(`remove ${ID} --delete-backups`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, true);
-    expect(log).toHaveBeenLastCalledWith('Backups deleted: 1.');
+    await run(`remove ${ID} --remove-backups`);
+    expect(daemon.removeDatabase).toHaveBeenCalledWith(ID, true);
+    expect(log).toHaveBeenLastCalledWith('Backups removed: 1.');
   });
 
   it('keeps the password on update unless told to clear it', async () => {
@@ -439,7 +458,7 @@ describe('databases command', () => {
     });
     expect(log.mock.calls.flat()).toEqual([
       'Connected (42 ms)',
-      'Server: PostgreSQL 17.12',
+      'Version: PostgreSQL 17.12',
       'Getting its backup tool ready…',
       'Backup tool: pg_dump 17',
     ]);
@@ -527,11 +546,11 @@ describe('databases command', () => {
 
   it('accepts an id typed in capitals', async () => {
     await run(`remove ${ID.toUpperCase()}`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
+    expect(daemon.removeDatabase).toHaveBeenCalledWith(ID, undefined);
   });
 
   it('removes a database', async () => {
     await run(`remove ${ID}`);
-    expect(daemon.deleteDatabase).toHaveBeenCalledWith(ID, undefined);
+    expect(daemon.removeDatabase).toHaveBeenCalledWith(ID, undefined);
   });
 });

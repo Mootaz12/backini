@@ -18,11 +18,11 @@ export interface TagsTableProps {
   /** A save is running: the form can't be replaced. */
   isSaving: boolean;
   onEdit: (tag: TagResponse) => void;
-  onDelete: (tag: TagResponse) => void;
+  onRemove: (tag: TagResponse) => void;
 }
 
-export interface DeleteTagDialogProps {
+export interface RemoveTagDialogProps {
   tag: TagResponse;
-  onDeleted: () => void;
+  onRemoved: () => void;
   onClose: () => void;
 }

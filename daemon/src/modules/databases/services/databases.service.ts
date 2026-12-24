@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -15,6 +16,7 @@ import {
   type ConnectionTestDto,
 } from '@connections';
 import { isForeignKeyViolation, isUniqueViolation } from '@database';
+import { NO_SERVER } from '@databases/constants/databases.constants';
 import type { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import type { DatabaseDto } from '@databases/dto/database.dto';
 import type {
@@ -26,6 +28,7 @@ import { DatabaseEntry } from '@databases/entities/database-entry.entity';
 import { TagsService } from '@databases/services/tags.service';
 import { EventsService } from '@events';
 import { SecretsService } from '@secrets';
+import { BackupStorage } from '@storage';
 
 @Injectable()
 export class DatabasesService {
@@ -36,6 +39,7 @@ export class DatabasesService {
     private readonly connections: ConnectionsService,
     private readonly events: EventsService,
     private readonly tags: TagsService,
+    private readonly storage: BackupStorage,
   ) {}
 
   /** Newest first. */
@@ -57,9 +61,11 @@ export class DatabasesService {
     tagId,
     backupFormat,
     testRestore,
+    backupFolder,
     ...connection
   }: CreateDatabaseDto): Promise<DatabaseDto> {
     const tag = await this.tags.findEntity(tagId);
+    if (backupFolder) await this.storage.checkFolder(backupFolder);
     const target = this.toTarget(connection);
     const tested = await this.connections.test(target);
     const entry = this.repo.create({
@@ -68,6 +74,7 @@ export class DatabasesService {
       tag,
       backupFormat,
       testRestore,
+      backupFolder: backupFolder || null,
       password: this.encryptPassword(target.password),
     });
     const saved = await this.saveUnique(entry);
@@ -83,20 +90,29 @@ export class DatabasesService {
       tagId,
       backupFormat,
       testRestore,
+      backupFolder,
       ...connection
     }: UpdateDatabaseDto,
   ): Promise<DatabaseDto> {
     const tag = tagId ? await this.tags.findEntity(tagId) : undefined;
+    if (backupFolder) await this.storage.checkFolder(backupFolder);
+    let target: ConnectionTarget | undefined;
     if (this.changesConnection(await this.findEntry(id), connection)) {
-      this.prepareTool(await this.testSavedConnection(id, connection));
+      target = await this.changeTarget(id, connection);
+      this.prepareTool(await this.connections.test(target));
     }
     // Read again: it may have been removed during the test.
     const entry = await this.findEntry(id);
-    const { password, ...settings } = connection;
-    this.repo.merge(entry, { name, backupFormat, testRestore, ...settings });
+    this.repo.merge(entry, { name, backupFormat, testRestore });
     if (tag) entry.tag = tag;
-    if (password !== undefined) {
-      entry.password = this.encryptPassword(password);
+    if (backupFolder !== undefined) entry.backupFolder = backupFolder || null;
+    if (target) {
+      const { password, ...settings } = target;
+      this.repo.merge(entry, settings);
+      // Else it stays as it is, encrypted.
+      if (connection.password !== undefined || !password) {
+        entry.password = this.encryptPassword(connection.password && password);
+      }
     }
     return (await this.saveUnique(entry)).toDto();
   }
@@ -114,10 +130,17 @@ export class DatabasesService {
   /** Tests a saved database with `changes`, without saving them. */
   async testSavedConnection(
     id: string,
-    { password, ...changes }: TestSavedConnectionDto,
+    changes: TestSavedConnectionDto,
   ): Promise<ConnectionTestDto> {
+    return this.connections.test(await this.changeTarget(id, changes));
+  }
+
+  private async changeTarget(
+    id: string,
+    { password, ...changes }: TestSavedConnectionDto,
+  ): Promise<ConnectionTarget> {
     const saved = await this.findTarget(id, password === undefined);
-    return this.connections.test({
+    return this.toTarget({
       engine: changes.engine ?? saved.engine,
       host: changes.host ?? saved.host,
       port: changes.port ?? saved.port,
@@ -150,11 +173,38 @@ export class DatabasesService {
     this.connections.prepareTool(engine, serverMajor).catch(() => undefined);
   }
 
+  /** Complete, or it throws DatabaseConnectionException. */
   private toTarget(connection: TestConnectionDto): ConnectionTarget {
+    const { engine, databaseName, host, port, username, password, sslMode } =
+      connection;
+    const { isFile, defaultPort, nameMaxLength } = DATABASE_ENGINES[engine];
+    if (isFile) {
+      if (!isAbsolute(databaseName)) {
+        throw new DatabaseConnectionException(
+          ERRORS.Database.FILE_PATH_INCOMPLETE,
+          databaseName,
+        );
+      }
+      return { ...NO_SERVER, engine, databaseName };
+    }
+    if (!host || !username) {
+      throw new DatabaseConnectionException(ERRORS.Database.SERVER_INCOMPLETE);
+    }
+    // The server would cut it, and open another database.
+    if (databaseName.length > nameMaxLength) {
+      throw new DatabaseConnectionException(
+        ERRORS.Database.MISSING_ON_SERVER,
+        databaseName,
+      );
+    }
     return {
-      ...connection,
-      port: connection.port ?? DATABASE_ENGINES[connection.engine].defaultPort,
-      password: connection.password || null,
+      engine,
+      databaseName,
+      host,
+      port: port || defaultPort,
+      username,
+      password: password || null,
+      sslMode,
     };
   }
 
@@ -190,7 +240,7 @@ export class DatabasesService {
       if (isUniqueViolation(error)) {
         throw new DatabaseNameTakenException(entry.name);
       }
-      // The tag was deleted meanwhile.
+      // The tag was removed meanwhile.
       if (isForeignKeyViolation(error)) {
         throw new TagNotFoundException(entry.tag.id);
       }

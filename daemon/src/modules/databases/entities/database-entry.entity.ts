@@ -50,4 +50,8 @@ export class DatabaseEntry extends BaseEntity<DatabaseDto> {
   /** Whether each backup is restored to prove it can be. */
   @Column({ type: 'boolean', default: true })
   testRestore: boolean;
+
+  /** Null for the daemon's own folder. */
+  @Column({ type: 'varchar', nullable: true })
+  backupFolder: string | null;
 }

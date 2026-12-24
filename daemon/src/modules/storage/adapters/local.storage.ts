@@ -5,16 +5,19 @@ import {
   existsSync,
   renameSync,
 } from 'node:fs';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
-import { join, parse } from 'node:path';
+import { access, constants, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { dirname, isAbsolute, join, parse } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
+import { ERRORS } from '@backup-manager/shared';
 import { storageConfig, type StorageConfig } from '@daemon-config';
+import { BackupFolderException } from '@daemon-exceptions/backup.exception';
 import {
   FILE_MODE,
   FOLDER_MODE,
   UNFINISHED,
+  UNFINISHED_NAME,
 } from '@storage/constants/storage.constants';
 import { BackupStorage, type StoredFile } from '@storage/types/backup-storage';
 
@@ -27,22 +30,38 @@ export class LocalStorage extends BackupStorage {
     super();
   }
 
+  async checkFolder(folder: string): Promise<void> {
+    if (!isAbsolute(folder)) {
+      throw new BackupFolderException(
+        ERRORS.Backup.FOLDER_PATH_INCOMPLETE,
+        folder,
+      );
+    }
+    try {
+      // Only a folder has something behind its "/".
+      await access(join(folder, '/'), constants.W_OK | constants.X_OK);
+    } catch {
+      throw new BackupFolderException(ERRORS.Backup.FOLDER_UNAVAILABLE, folder);
+    }
+  }
+
   async save(
     name: string,
     content: AsyncIterable<Buffer>,
+    chosenFolder: string | null,
   ): Promise<StoredFile> {
-    await this.createFolder();
-    const unfinished = join(
-      this.config.folder,
-      `.${randomUUID()}${UNFINISHED}`,
-    );
+    const folder = await this.openFolder(chosenFolder);
+    const unfinished = join(folder, `.${randomUUID()}${UNFINISHED}`);
     try {
       await pipeline(
         content,
         createWriteStream(unfinished, { mode: FILE_MODE, flush: true }),
       );
       const { size } = await stat(unfinished);
-      return { location: this.moveTo(name, unfinished), sizeBytes: size };
+      return {
+        location: this.moveTo(folder, name, unfinished),
+        sizeBytes: size,
+      };
     } catch (error) {
       await rm(unfinished, { force: true });
       throw error;
@@ -53,32 +72,51 @@ export class LocalStorage extends BackupStorage {
     return createReadStream(location);
   }
 
-  delete(location: string): Promise<void> {
-    return rm(location, { force: true });
+  async remove(location: string): Promise<void> {
+    const folder = dirname(location);
+    // Its disk may be unplugged, with the file still on it.
+    if (!existsSync(folder)) {
+      throw new BackupFolderException(ERRORS.Backup.FOLDER_UNAVAILABLE, folder);
+    }
+    await rm(location, { force: true });
   }
 
-  async deleteUnfinished(): Promise<void> {
-    await this.createFolder();
-    const files = await readdir(this.config.folder);
+  async removeUnfinished(chosenFolder: string | null): Promise<void> {
+    const folder = await this.openFolder(chosenFolder);
+    const files = await readdir(folder);
     await Promise.all(
       files
-        .filter((file) => file.startsWith('.') && file.endsWith(UNFINISHED))
-        .map((file) => this.delete(join(this.config.folder, file))),
+        .filter((file) => UNFINISHED_NAME.test(file))
+        .map((file) => this.remove(join(folder, file))),
     );
   }
 
-  private async createFolder(): Promise<void> {
-    await mkdir(this.config.folder, { recursive: true, mode: FOLDER_MODE });
+  /** Never creates a chosen one: its disk may be unplugged. */
+  private async openFolder(chosenFolder: string | null): Promise<string> {
+    if (chosenFolder) {
+      await this.checkFolder(chosenFolder);
+      return chosenFolder;
+    }
+    const { folder } = this.config;
+    await mkdir(folder, { recursive: true, mode: FOLDER_MODE });
+    return folder;
   }
 
   /** Without waiting, so that nothing takes the name in between. */
-  private moveTo(fileName: string, unfinished: string): string {
+  private moveTo(folder: string, fileName: string, unfinished: string): string {
     const { name, ext } = parse(fileName);
-    let path = join(this.config.folder, fileName);
+    let path = join(folder, fileName);
     for (let copy = 2; existsSync(path); copy++) {
-      path = join(this.config.folder, `${name}_${copy}${ext}`);
+      path = join(folder, `${name}_${copy}${ext}`);
     }
-    renameSync(unfinished, path);
+    try {
+      renameSync(unfinished, path);
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'EINVAL' || !fileName.includes(':')) throw error;
+      // The disks of Windows, like most USB keys, refuse it.
+      return this.moveTo(folder, fileName.replaceAll(':', '-'), unfinished);
+    }
     return path;
   }
 }

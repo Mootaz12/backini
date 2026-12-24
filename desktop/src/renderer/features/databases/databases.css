@@ -72,7 +72,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
-  padding: 16px 12px 16px 20px;
+  padding: 16px 20px;
 }
 
 .database-row + .database-row {
@@ -81,6 +81,20 @@
 
 .database-row[data-edited='true'] {
   background: var(--accent-soft);
+}
+
+.database-row-icon {
+  flex: none;
+  width: 32px;
+  fill: var(--muted);
+}
+
+.database-row-icon[data-engine='postgres'] {
+  fill: light-dark(#336791, #7ea6e0);
+}
+
+.database-row-icon[data-engine='sqlite'] {
+  fill: light-dark(#0b7fc1, #4cc3f0);
 }
 
 .database-row-text {

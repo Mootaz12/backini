@@ -1,17 +1,17 @@
 import { Button, ButtonVariant, Dialog } from '@/components';
-import { useDeleteTag } from '../hooks';
-import type { DeleteTagDialogProps } from '../types';
+import { useRemoveTag } from '../hooks';
+import type { RemoveTagDialogProps } from '../types';
 
-export function DeleteTagDialog({
+export function RemoveTagDialog({
   tag: { id, name },
-  onDeleted,
+  onRemoved,
   onClose,
-}: DeleteTagDialogProps) {
-  const remove = useDeleteTag();
+}: RemoveTagDialogProps) {
+  const remove = useRemoveTag();
 
   return (
     <Dialog
-      title={`Delete ${name}?`}
+      title={`Remove ${name}?`}
       isBusy={remove.isPending}
       onClose={onClose}
       actions={
@@ -22,12 +22,12 @@ export function DeleteTagDialog({
           <Button
             variant={ButtonVariant.Danger}
             isBusy={remove.isPending}
-            /* A double-click on the row's "Delete" must not confirm. */
+            /* A double-click on the row's "Remove" must not confirm. */
             onClick={(e) =>
-              e.detail <= 1 && remove.mutate(id, { onSuccess: onDeleted })
+              e.detail <= 1 && remove.mutate(id, { onSuccess: onRemoved })
             }
           >
-            Delete tag
+            Remove tag
           </Button>
         </>
       }

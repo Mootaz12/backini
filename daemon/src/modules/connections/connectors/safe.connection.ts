@@ -13,7 +13,7 @@ declare module 'pg' {
 
 /**
  * Fails on a reply pg can't read, instead of stopping the daemon.
- * To delete once fixed in pg: brianc/node-postgres#3842.
+ * To remove once fixed in pg: brianc/node-postgres#3842.
  */
 export class SafeConnection extends Connection {
   override attachListeners(stream: Duplex): void {

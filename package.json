@@ -1,7 +1,7 @@
 {
   "name": "backup-manager",
   "version": "0.0.1",
-  "description": "backup-manager: daemon, desktop app and CLI to back up PostgreSQL databases (pnpm workspace)",
+  "description": "backup-manager: daemon, desktop app and CLI to back up PostgreSQL and SQLite databases (pnpm workspace)",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {

@@ -36,10 +36,12 @@ export interface BackupManagerBridge {
     id: string,
     body: UpdateDatabaseRequest,
   ): Promise<BridgeResult<DatabaseResponse>>;
-  deleteDatabase(
+  removeDatabase(
     id: string,
-    deleteBackups: boolean,
+    removeBackups: boolean,
   ): Promise<BridgeResult<void>>;
+  /** Null when the user cancels. */
+  chooseFolder(current: string): Promise<BridgeResult<string | null>>;
   listHealthChecks(
     databaseId: string,
     query: HealthChecksQuery,
@@ -51,7 +53,7 @@ export interface BackupManagerBridge {
     id: string,
     body: UpdateTagRequest,
   ): Promise<BridgeResult<TagResponse>>;
-  deleteTag(id: string): Promise<BridgeResult<void>>;
+  removeTag(id: string): Promise<BridgeResult<void>>;
   prepareBackupTool(
     body: PrepareBackupToolRequest,
   ): Promise<BridgeResult<BackupToolResponse>>;
@@ -64,7 +66,7 @@ export interface BackupManagerBridge {
     databaseId: string,
     isPaused: boolean,
   ): Promise<BridgeResult<ScheduleResponse>>;
-  deleteSchedule(databaseId: string): Promise<BridgeResult<void>>;
+  removeSchedule(databaseId: string): Promise<BridgeResult<void>>;
   listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   startBackup(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   listTestImages(): Promise<BridgeResult<TestImageResponse[]>>;

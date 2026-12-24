@@ -47,7 +47,7 @@ export function TimeInput({
       />
       <Button
         variant={ButtonVariant.Icon}
-        aria-label="Pick a time"
+        aria-label="Choose a time"
         disabled={props.disabled}
         popoverTarget={popupId}
       >

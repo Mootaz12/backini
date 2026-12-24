@@ -32,7 +32,7 @@ describe('TagsPage', () => {
     listTags: jest.fn<BackupManagerBridge['listTags']>(),
     createTag: jest.fn<BackupManagerBridge['createTag']>(),
     updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
-    deleteTag: jest.fn<BackupManagerBridge['deleteTag']>(),
+    removeTag: jest.fn<BackupManagerBridge['removeTag']>(),
   };
 
   const open = () => {
@@ -63,7 +63,7 @@ describe('TagsPage', () => {
     bridge.listTags.mockResolvedValue({ ok: true, data: [prod] });
     bridge.createTag.mockResolvedValue({ ok: true, data: prod });
     bridge.updateTag.mockResolvedValue({ ok: true, data: prod });
-    bridge.deleteTag.mockResolvedValue({ ok: true, data: undefined });
+    bridge.removeTag.mockResolvedValue({ ok: true, data: undefined });
   });
 
   afterEach(cleanup);
@@ -103,37 +103,37 @@ describe('TagsPage', () => {
     expect(document.activeElement?.textContent).toBe('Add a tag');
   });
 
-  it('deletes a tag only once confirmed', async () => {
+  it('removes a tag only once confirmed', async () => {
     const user = open();
     const ask = async () => {
       await user.dblClick(
-        await screen.findByRole('button', { name: 'Delete prod' }),
+        await screen.findByRole('button', { name: 'Remove prod' }),
       );
-      return screen.findByRole('dialog', { name: 'Delete prod?' });
+      return screen.findByRole('dialog', { name: 'Remove prod?' });
     };
     await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete tag' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tag' }), {
       detail: 2,
     });
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(bridge.deleteTag).not.toHaveBeenCalled();
+    expect(bridge.removeTag).not.toHaveBeenCalled();
     await ask();
     bridge.listTags.mockResolvedValue({ ok: true, data: [] });
-    await user.click(screen.getByRole('button', { name: 'Delete tag' }));
+    await user.click(screen.getByRole('button', { name: 'Remove tag' }));
     await screen.findByText('No tags yet.');
-    expect(bridge.deleteTag).toHaveBeenCalledWith('tag-1');
+    expect(bridge.removeTag).toHaveBeenCalledWith('tag-1');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement?.textContent).toBe('Add a tag');
   });
 
-  it('says why a tag can not be deleted', async () => {
+  it('says why a tag can not be removed', async () => {
     const message = 'This tag is still used by: Shop';
-    bridge.deleteTag.mockResolvedValue({ ok: false, message });
+    bridge.removeTag.mockResolvedValue({ ok: false, message });
     const user = open();
     await user.click(
-      await screen.findByRole('button', { name: 'Delete prod' }),
+      await screen.findByRole('button', { name: 'Remove prod' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Delete tag' }));
+    await user.click(screen.getByRole('button', { name: 'Remove tag' }));
     expect((await screen.findByRole('alert')).textContent).toBe(message);
   });
 });

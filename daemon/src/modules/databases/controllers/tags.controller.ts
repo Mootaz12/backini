@@ -65,9 +65,9 @@ export class TagsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a tag that no database uses' })
+  @ApiOperation({ summary: 'Remove a tag that no database uses' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiNoContentResponse({ description: 'Deleted.' })
+  @ApiNoContentResponse({ description: 'Removed.' })
   @ApiTagNotFoundResponse()
   @ApiConflictResponse({
     type: ErrorResponseDto,

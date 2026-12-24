@@ -39,7 +39,7 @@ describe('DaemonClient', () => {
 
   it('accepts an empty 204 answer', async () => {
     respond(204);
-    await expect(daemon.deleteDatabase('1')).resolves.toBeUndefined();
+    await expect(daemon.removeDatabase('1')).resolves.toBeUndefined();
   });
 
   it('throws the daemon message and code', async () => {

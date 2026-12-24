@@ -252,7 +252,7 @@ describe('HealthChecksService', () => {
     });
   });
 
-  it('deletes the checks older than 30 days', async () => {
+  it('removes the checks older than 30 days', async () => {
     const databaseId = await add('Shop');
     const old = dayjs().subtract(30, 'day');
     await dataSource.getRepository(HealthCheck).insert(

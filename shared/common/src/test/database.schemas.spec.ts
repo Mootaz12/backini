@@ -23,8 +23,9 @@ describe('CreateDatabaseRequestSchema', () => {
       ...input,
       engine: DatabaseEngine.Postgres,
       sslMode: SslMode.Prefer,
-      backupFormat: BackupFormat.Sql,
+      backupFormat: BackupFormat.Both,
       testRestore: true,
+      backupFolder: null,
     });
   });
 
@@ -39,11 +40,12 @@ describe('CreateDatabaseRequestSchema', () => {
     ['blank name', { name: '  ' }],
     ['name over 255 characters', { name: 'x'.repeat(256) }],
     ['missing tag', { tagId: undefined }],
-    ['missing host', { host: undefined }],
+    ['blank host', { host: ' ' }],
+    ['missing database', { databaseName: undefined }],
     ['port 0', { port: 0 }],
     ['port 65536', { port: 65536 }],
     ['port as text', { port: '5432' }],
-    ['database name over 63 characters', { databaseName: 'x'.repeat(64) }],
+    ['path over 4096 characters', { databaseName: 'x'.repeat(4097) }],
     ['tag that is not an id', { tagId: 'prod' }],
     ['unknown engine', { engine: 'oracle' }],
     ['unsupported SSL mode', { sslMode: 'verify-full' }],

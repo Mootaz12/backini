@@ -17,7 +17,7 @@ export async function waitForBackups(
       started.some((backup) => backup.id === id),
     );
     if (backups.length < started.length) {
-      throw new DaemonError('The backup was deleted');
+      throw new DaemonError('The backup was removed');
     }
     if (!backups.some(isBackupRunning)) {
       return backups;

@@ -8,17 +8,21 @@ export interface StoredFile {
 
 /** Where the backups go; every kind of storage implements it. */
 export abstract class BackupStorage {
-  /** Keeps nothing if `content` fails; never replaces another file. */
+  /** Throws unless backups can be saved in a folder the user chose. */
+  abstract checkFolder(folder: string): Promise<void>;
+
+  /** Keeps nothing if `content` fails; a null folder is its own. */
   abstract save(
     name: string,
     content: AsyncIterable<Buffer>,
+    folder: string | null,
   ): Promise<StoredFile>;
 
   abstract open(location: string): Readable;
 
-  /** Does nothing when the file is already gone. */
-  abstract delete(location: string): Promise<void>;
+  /** Does nothing without the file, but throws without its folder. */
+  abstract remove(location: string): Promise<void>;
 
   /** Removes what a `save` cut off by a crash left behind. */
-  abstract deleteUnfinished(): Promise<void>;
+  abstract removeUnfinished(folder: string | null): Promise<void>;
 }

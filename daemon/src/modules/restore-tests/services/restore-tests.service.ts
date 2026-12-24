@@ -1,7 +1,11 @@
 import { Readable } from 'node:stream';
 import { Injectable, Logger } from '@nestjs/common';
 import { ERRORS, RestoreTestStatus } from '@backup-manager/shared';
-import { ConnectionsService, type TestServer } from '@connections';
+import {
+  ConnectionsService,
+  type LocalRestore,
+  type TestServer,
+} from '@connections';
 import {
   CONTAINER_LOST,
   CONTAINER_PREFIX,
@@ -64,13 +68,16 @@ export class RestoreTestsService {
     const signal = AbortSignal.any([stopping, timeout]);
     try {
       signal.throwIfAborted();
-      const server = await this.connections.describeTestServer(test.target);
-      const attempt = await this.restoreInClosest(test, server, signal);
-      const { images, error } = attempt;
+      const means = await this.connections.describeRestore(test.target);
+      const attempt =
+        'images' in means
+          ? await this.restoreInClosest(test, means, signal)
+          : await this.restoreLocally(test, means, signal);
+      const { images, place, error } = attempt;
       return {
-        restoreTest: this.toStatus(attempt, server),
-        restoreTestNote: error === null ? images.at(-1)! : this.shorten(error),
-        restoreTestImages: images,
+        restoreTest: this.toStatus(attempt, means),
+        restoreTestNote: error === null ? place : this.shorten(error),
+        restoreTestImages: images.length ? images : null,
       };
     } catch (error) {
       const reason = stopping.aborted ? TEST_INTERRUPTED : TEST_TOO_LONG;
@@ -86,12 +93,28 @@ export class RestoreTestsService {
 
   private toStatus(
     { isReady, error }: RestoreAttempt,
-    { notComparable }: TestServer,
+    { notComparable }: TestServer | LocalRestore,
   ): RestoreTestStatus {
     if (error === null) return RestoreTestStatus.Passed;
     const isOurFault =
       !isReady || notComparable.test(error) || CONTAINER_LOST.test(error);
     return isOurFault ? RestoreTestStatus.Skipped : RestoreTestStatus.Failed;
+  }
+
+  /** By the daemon itself; throws on `signal`. */
+  private async restoreLocally(
+    { format, open }: RestoreTest,
+    { restore }: LocalRestore,
+    signal: AbortSignal,
+  ): Promise<RestoreAttempt> {
+    const attempt = { images: [], isReady: true };
+    try {
+      const place = await restore(format, open(), signal);
+      return { ...attempt, place, error: null };
+    } catch (error) {
+      signal.throwIfAborted();
+      return { ...attempt, place: '', error: this.toMessage(error) };
+    }
   }
 
   /** In the full image only if the backup needs it. */
@@ -129,10 +152,15 @@ export class RestoreTestsService {
       await this.docker.execute(name, command, signal, Readable.from([input]));
       isReady = true;
       await this.docker.execute(name, server.restore[format], signal, open());
-      return { images: [image], isReady, error: null };
+      return { images: [image], place: image, isReady, error: null };
     } catch (error) {
       signal.throwIfAborted();
-      return { images: [image], isReady, error: this.toMessage(error) };
+      return {
+        images: [image],
+        place: image,
+        isReady,
+        error: this.toMessage(error),
+      };
     } finally {
       await this.removeServer(backupId);
     }

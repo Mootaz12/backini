@@ -20,6 +20,7 @@ import {
 import type {
   ConnectionsService,
   ConnectionTarget,
+  LocalRestore,
   TestServer,
 } from '@connections';
 import { DockerService } from '@restore-tests/services/docker.service';
@@ -55,8 +56,7 @@ const server: TestServer = {
 describe('RestoreTestsService', () => {
   const { PATH } = process.env;
   const { signal } = new AbortController();
-  const describeTestServer =
-    jest.fn<ConnectionsService['describeTestServer']>();
+  const describeRestore = jest.fn<ConnectionsService['describeRestore']>();
   let folder: string;
   let service: RestoreTestsService;
 
@@ -82,14 +82,14 @@ describe('RestoreTestsService', () => {
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), 'restore-tests-'));
     process.env.PATH = `${folder}:${PATH}`;
-    describeTestServer.mockReset().mockResolvedValue(server);
+    describeRestore.mockReset().mockResolvedValue(server);
     const docker = new DockerService();
     const images = {
       get: async (names: string[], stop: AbortSignal) =>
         (await docker.pull(names, stop)).name,
     };
     service = new RestoreTestsService(
-      { describeTestServer } as unknown as ConnectionsService,
+      { describeRestore } as unknown as ConnectionsService,
       docker,
       images as ImagesService,
     );
@@ -99,6 +99,36 @@ describe('RestoreTestsService', () => {
   afterEach(async () => {
     process.env.PATH = PATH;
     await rm(folder, { recursive: true });
+  });
+
+  describe('without a server', () => {
+    const restore = jest.fn<LocalRestore['restore']>();
+
+    beforeEach(() => {
+      restore.mockReset();
+      describeRestore.mockResolvedValue({ restore, notComparable: /module/ });
+    });
+
+    it('restores without Docker, and says in what', async () => {
+      restore.mockResolvedValue('SQLite 3.54.1');
+      await expect(service.run(test(), signal)).resolves.toEqual({
+        restoreTest: Passed,
+        restoreTestNote: 'SQLite 3.54.1',
+        restoreTestImages: null,
+      });
+    });
+
+    it.each([
+      ['malformed', Failed],
+      ['no such module', Skipped],
+    ])('says that it is %s', async (message, restoreTest) => {
+      restore.mockRejectedValue(new Error(message));
+      await expect(service.run(test(), signal)).resolves.toEqual({
+        restoreTest,
+        restoreTestNote: message,
+        restoreTestImages: null,
+      });
+    });
   });
 
   it('restores in a server without network, then removes it', async () => {
@@ -228,7 +258,7 @@ esac`);
       restoreTest: Skipped,
       restoreTestNote: ERRORS.Backup.DOCKER_MISSING.langs.en,
     });
-    describeTestServer.mockRejectedValueOnce(new Error('Away'));
+    describeRestore.mockRejectedValueOnce(new Error('Away'));
     await expect(service.run(test(), signal)).resolves.toMatchObject({
       restoreTest: Skipped,
       restoreTestNote: 'Away',

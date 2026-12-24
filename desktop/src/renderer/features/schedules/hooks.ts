@@ -30,10 +30,10 @@ export function usePauseSchedule(databaseId: string) {
   });
 }
 
-export function useDeleteSchedule(databaseId: string) {
+export function useRemoveSchedule(databaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => unwrap(window.backupManager.deleteSchedule(databaseId)),
+    mutationFn: () => unwrap(window.backupManager.removeSchedule(databaseId)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: SCHEDULES_QUERY_KEY }),
   });

@@ -31,6 +31,7 @@ import { DatabasesService } from '@databases/services/databases.service';
 import { TagsService } from '@databases/services/tags.service';
 import { EventsService } from '@events';
 import type { SecretsService } from '@secrets';
+import type { BackupStorage } from '@storage';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -49,6 +50,7 @@ const request = (name: string, password?: string) => ({
   tagId: LOCAL_ID,
   backupFormat: BackupFormat.Sql,
   testRestore: true,
+  backupFolder: null,
 });
 
 const secrets: Pick<SecretsService, 'encrypt' | 'decrypt'> = {
@@ -73,6 +75,7 @@ describe('DatabasesService', () => {
   let service: DatabasesService;
   let emitted: DaemonEvent[];
   const testConnection = jest.fn<ConnectionsService['test']>();
+  const checkFolder = jest.fn<BackupStorage['checkFolder']>();
   const prepareTool = jest.fn<ConnectionsService['prepareTool']>();
 
   const passwordOf = async (id: string) =>
@@ -80,6 +83,7 @@ describe('DatabasesService', () => {
       .password;
 
   beforeEach(async () => {
+    checkFolder.mockReset();
     testConnection.mockReset().mockResolvedValue(tested);
     prepareTool.mockReset().mockRejectedValue(new Error('offline'));
     dataSource = await new DataSource({
@@ -103,6 +107,7 @@ describe('DatabasesService', () => {
         dataSource.getRepository(DatabaseEntry),
         events,
       ),
+      { checkFolder } as unknown as BackupStorage,
     );
   });
 
@@ -118,6 +123,25 @@ describe('DatabasesService', () => {
     expect(prepareTool).toHaveBeenCalledWith(DatabaseEngine.Postgres, 17);
   });
 
+  it('saves a backup folder only once it can be used', async () => {
+    const { id } = await service.create(request('Shop'));
+    const backupFolder = '/mnt/disk';
+    await service.update(id, { backupFolder });
+    await service.update(id, { name: 'Shop 2' });
+    await expect(service.findById(id)).resolves.toMatchObject({ backupFolder });
+    checkFolder.mockRejectedValue(new Error('missing'));
+    await expect(
+      service.update(id, { backupFolder: '/mnt/none' }),
+    ).rejects.toThrow('missing');
+    await expect(
+      service.create({ ...request('Blog'), backupFolder }),
+    ).rejects.toThrow('missing');
+    await expect(service.findAll()).resolves.toMatchObject([{ backupFolder }]);
+    await expect(
+      service.update(id, { backupFolder: '' }),
+    ).resolves.toMatchObject({ backupFolder: null });
+  });
+
   it('stores the password encrypted', async () => {
     const { id } = await service.create(request('Shop', ' p@ss '));
     await expect(passwordOf(id)).resolves.toBe('encrypted( p@ss )');
@@ -129,6 +153,70 @@ describe('DatabasesService', () => {
       engine: DatabaseEngine.Postgres,
       port: 5432,
     });
+  });
+
+  describe('a file', () => {
+    const file = {
+      ...request('Notes', 'secret'),
+      engine: DatabaseEngine.Sqlite,
+      databaseName: '/data/notes.db',
+    };
+    const target = {
+      engine: DatabaseEngine.Sqlite,
+      databaseName: '/data/notes.db',
+      host: '',
+      port: 0,
+      username: '',
+      password: null,
+      sslMode: SslMode.Prefer,
+    };
+
+    it('is saved without what only a server has', async () => {
+      const { id } = await service.create(file);
+      expect(testConnection).toHaveBeenCalledWith(target);
+      await expect(service.findTarget(id)).resolves.toEqual(target);
+    });
+
+    it('needs its full path', async () => {
+      await expect(
+        service.create({ ...file, databaseName: 'notes.db' }),
+      ).rejects.toThrow('Give the full path of the database file: notes.db');
+      expect(testConnection).not.toHaveBeenCalled();
+    });
+
+    it('can replace a server, whose password is forgotten', async () => {
+      const { id } = await service.create(request('Shop', 'secret'));
+      const { engine, databaseName } = file;
+      await service.update(id, { engine, databaseName });
+      await expect(service.findTarget(id)).resolves.toEqual(target);
+    });
+
+    it('can be replaced by a server, once it is complete', async () => {
+      const { id } = await service.create(file);
+      const engine = DatabaseEngine.Postgres;
+      await expect(service.update(id, { engine })).rejects.toThrow(
+        'Give the host and the user of the server',
+      );
+      const server = { databaseName: 'shop', host: 'db', username: 'me' };
+      await service.update(id, { engine, ...server });
+      await expect(service.findTarget(id)).resolves.toMatchObject({
+        ...server,
+        port: 5432,
+        sslMode: SslMode.Prefer,
+      });
+    });
+  });
+
+  it('refuses a name that PostgreSQL would cut', async () => {
+    await expect(
+      service.create({ ...request('Shop'), databaseName: 'x'.repeat(64) }),
+    ).rejects.toThrow('This database does not exist on the server');
+  });
+
+  it('keeps the password when only the port changes', async () => {
+    const { id } = await service.create(request('Shop', 'secret'));
+    await service.update(id, { port: 5433 });
+    await expect(passwordOf(id)).resolves.toBe('encrypted(secret)');
   });
 
   it('changes the tag and the backup format without the server', async () => {

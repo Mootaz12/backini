@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Not, Or, Raw, Repository } from 'typeorm';
@@ -6,6 +7,7 @@ import {
   BACKUP_EXTENSIONS,
   BACKUPS_KEPT,
   BackupStatus,
+  DATABASE_ENGINES,
   DaemonEvent,
   FILE_FORMATS,
   RestoreTestStatus,
@@ -13,6 +15,8 @@ import {
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import {
+  FILE_HOST,
+  MAX_FILE_LENGTH,
   INTERRUPTED,
   MAX_HOST_LENGTH,
   NAME_DATE_FORMAT,
@@ -77,10 +81,14 @@ export class BackupsService implements OnModuleDestroy {
       { restoreTest: RestoreTestStatus.Running },
       TEST_INTERRUPTED,
     );
-    try {
-      await this.storage.deleteUnfinished();
-    } catch (error) {
-      this.logger.error('Unfinished backups not deleted', error);
+    const databases = await this.databases.findAll();
+    const chosen = databases.map(({ backupFolder }) => backupFolder);
+    for (const folder of new Set([null, ...chosen])) {
+      try {
+        await this.storage.removeUnfinished(folder);
+      } catch (error) {
+        this.logger.error('Unfinished backups not removed', error);
+      }
     }
   }
 
@@ -165,13 +173,13 @@ export class BackupsService implements OnModuleDestroy {
   /** Throws while a backup is being made; none can start meanwhile. */
   async removeDatabase(
     databaseId: string,
-    deleteBackups: boolean,
+    removeBackups: boolean,
   ): Promise<void> {
     const { name } = await this.databases.findById(databaseId);
     if (this.running.has(databaseId)) throw new BackupRunningException(name);
     this.running.add(databaseId);
     try {
-      if (deleteBackups) {
+      if (removeBackups) {
         await this.remove(await this.repo.findBy({ databaseId }));
       }
       await this.databases.remove(databaseId);
@@ -262,6 +270,7 @@ export class BackupsService implements OnModuleDestroy {
       const file = await this.storage.save(
         `${this.toName(database, createdAt)}.${BACKUP_EXTENSIONS[format]}`,
         this.connections.dump(target, format, this.stopping.signal),
+        database.backupFolder,
       );
       const restoreTest = database.testRestore
         ? RestoreTestStatus.Running
@@ -293,21 +302,34 @@ export class BackupsService implements OnModuleDestroy {
       order: NEWEST_FIRST,
       skip: BACKUPS_KEPT,
     });
-    await this.remove(old);
+    for (const one of old) {
+      try {
+        await this.remove([one]);
+      } catch (error) {
+        this.logger.error('Old backup not removed', error);
+      }
+    }
   }
 
   private async remove(backups: Backup[]): Promise<void> {
     for (const { id, location } of backups) {
-      if (location) await this.storage.delete(location);
+      if (location) await this.storage.remove(location);
       await this.repo.delete({ id });
     }
   }
 
   /** Without the extension. */
-  private toName({ tag, host, databaseName }: DatabaseDto, date: Date): string {
-    const server = this.toSafe(host.slice(0, MAX_HOST_LENGTH));
+  private toName(
+    { tag, engine, host, databaseName }: DatabaseDto,
+    date: Date,
+  ): string {
+    const { isFile } = DATABASE_ENGINES[engine];
+    const server = this.toSafe((host || FILE_HOST).slice(0, MAX_HOST_LENGTH));
+    const database = isFile
+      ? basename(databaseName).slice(0, MAX_FILE_LENGTH)
+      : databaseName;
     const time = dayjs(date).format(NAME_DATE_FORMAT);
-    return `backup_${tag.name}_${server}@${this.toSafe(databaseName)}_${time}`;
+    return `backup_${tag.name}_${server}@${this.toSafe(database)}_${time}`;
   }
 
   private toSafe(text: string): string {

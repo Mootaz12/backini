@@ -50,6 +50,13 @@ export class DatabaseDto extends AbstractDto {
   @ApiProperty({ description: 'Each backup is restored to test it.' })
   testRestore: boolean;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "Null for the daemon's own folder.",
+  })
+  backupFolder: string | null;
+
   constructor(entry: DatabaseEntry) {
     super(entry);
     this.name = entry.name;
@@ -63,5 +70,6 @@ export class DatabaseDto extends AbstractDto {
     this.sslMode = entry.sslMode;
     this.backupFormat = entry.backupFormat;
     this.testRestore = entry.testRestore;
+    this.backupFolder = entry.backupFolder;
   }
 }

@@ -28,3 +28,10 @@ export class BackupFailedException extends ServiceException {
     super(error, HttpStatus.UNPROCESSABLE_ENTITY, detail);
   }
 }
+
+/** Backups can't be saved in the folder the user chose. */
+export class BackupFolderException extends ServiceException {
+  constructor(error: ErrorEntry<ErrorCode>, folder: string) {
+    super(error, HttpStatus.UNPROCESSABLE_ENTITY, folder);
+  }
+}

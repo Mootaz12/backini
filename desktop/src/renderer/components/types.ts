@@ -1,14 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export enum ButtonVariant {
   Default = 'default',
   Primary = 'primary',
   Danger = 'danger',
-  Quiet = 'quiet',
   Icon = 'icon',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   /** Keeps the focus, which `disabled` drops, but does nothing. */
   isBusy?: boolean;

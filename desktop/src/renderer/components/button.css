@@ -1,8 +1,8 @@
 .button {
   padding: 7px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid light-dark(#8fabc4, #4d6f8f);
   border-radius: 7px;
-  background: var(--surface);
+  background: var(--accent-soft);
   color: inherit;
   font: inherit;
   font-weight: 500;
@@ -11,7 +11,7 @@
 }
 
 .button:hover {
-  border-color: var(--muted);
+  border-color: var(--accent);
 }
 
 .button:disabled,
@@ -32,19 +32,12 @@
 
 .button[data-variant='danger'] {
   border-color: var(--danger);
+  background: var(--surface);
   color: var(--danger);
 }
 
-.button[data-variant='quiet'] {
-  padding-inline: 10px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.button[data-variant='quiet']:hover {
-  border-color: var(--line);
-  color: var(--ink);
+.button[data-variant='danger']:hover {
+  border-color: var(--ink);
 }
 
 .button[data-variant='icon'] {

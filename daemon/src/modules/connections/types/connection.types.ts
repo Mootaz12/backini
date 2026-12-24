@@ -3,9 +3,12 @@ import type {
   DatabaseEngine,
   SslMode,
 } from '@backup-manager/shared';
-import type { TestServer } from '@connections/types/test-server.types';
+import type {
+  LocalRestore,
+  TestServer,
+} from '@connections/types/test-server.types';
 
-/** How to reach a database, with its password in clear. */
+/** With its password in clear; for a file, only its path as the name. */
 export interface ConnectionTarget {
   engine: DatabaseEngine;
   host: string;
@@ -37,9 +40,9 @@ export interface DatabaseConnector {
     signal: AbortSignal,
   ): AsyncIterable<Buffer>;
 
-  /** Of the official images its test servers come from. */
-  readonly testImageRepository: string;
+  /** Of the official images its test servers come from, if any. */
+  readonly testImageRepository: string | null;
 
-  /** A container that can restore the backups of this server. */
-  describeTestServer(target: ConnectionTarget): Promise<TestServer>;
+  /** What can restore the backups of this database. */
+  describeRestore(target: ConnectionTarget): Promise<TestServer | LocalRestore>;
 }
