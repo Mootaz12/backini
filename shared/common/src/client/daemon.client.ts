@@ -14,6 +14,7 @@ import type {
   ScheduleResponse,
   TagResponse,
   TestConnectionInput,
+  TestImageResponse,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
   UpdateTagRequest,
@@ -22,6 +23,7 @@ import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
+  DOCKER_TIMEOUT_MS,
   TOOL_DOWNLOAD_TIMEOUT_MS,
 } from '../timing/timing.constants';
 import type { ErrorBody } from './client.types';
@@ -101,6 +103,17 @@ export class DaemonClient {
   /** Resolves once started, not once done. */
   startBackup(databaseId: string): Promise<BackupResponse[]> {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
+  }
+
+  /** The Docker images that restore tests can use. */
+  listTestImages(): Promise<TestImageResponse[]> {
+    return this.request(
+      'GET',
+      '/test-images',
+      undefined,
+      // It asks Docker three things.
+      3 * DOCKER_TIMEOUT_MS + DAEMON_READ_TIMEOUT_MS,
+    );
   }
 
   /** At most one per database. */

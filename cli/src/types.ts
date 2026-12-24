@@ -14,6 +14,7 @@ export interface DatabaseOptions {
   user?: string;
   sslMode?: SslMode;
   backupFormat?: BackupFormat;
+  testRestore?: boolean;
   password?: boolean;
   clearPassword?: boolean;
 }

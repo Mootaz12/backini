@@ -16,6 +16,7 @@ export enum BridgeChannel {
   DeleteSchedule = 'schedules:delete',
   ListBackups = 'backups:list',
   StartBackup = 'backups:start',
+  ListTestImages = 'test-images:list',
   TestConnection = 'databases:test',
   TestSavedConnection = 'databases:test-saved',
 }

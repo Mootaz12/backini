@@ -42,6 +42,7 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.ListBackups, databaseId),
   startBackup: (databaseId) =>
     ipcRenderer.invoke(BridgeChannel.StartBackup, databaseId),
+  listTestImages: () => ipcRenderer.invoke(BridgeChannel.ListTestImages),
   testConnection: (body) =>
     ipcRenderer.invoke(BridgeChannel.TestConnection, body),
   testSavedConnection: (id, changes) =>

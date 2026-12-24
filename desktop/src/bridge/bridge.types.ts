@@ -14,6 +14,7 @@ import type {
   ScheduleResponse,
   TagResponse,
   TestConnectionInput,
+  TestImageResponse,
   TestSavedConnectionRequest,
   UpdateDatabaseRequest,
   UpdateTagRequest,
@@ -66,6 +67,7 @@ export interface BackupManagerBridge {
   deleteSchedule(databaseId: string): Promise<BridgeResult<void>>;
   listBackups(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
   startBackup(databaseId: string): Promise<BridgeResult<BackupResponse[]>>;
+  listTestImages(): Promise<BridgeResult<TestImageResponse[]>>;
   testConnection(
     body: TestConnectionInput,
   ): Promise<BridgeResult<ConnectionTestResponse>>;

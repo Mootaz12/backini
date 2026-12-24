@@ -1,4 +1,4 @@
-import { BACKUPS_KEPT } from '@backup-manager/shared';
+import { BACKUPS_KEPT, BackupStatus } from '@backup-manager/shared';
 import { Button, ButtonVariant, DetailPage } from '@/components';
 import { ScheduleSection } from '@/features/schedules/components';
 import { isBackingUp } from '../helpers';
@@ -11,6 +11,9 @@ export function BackupsPage({ database, onBack }: BackupsPageProps) {
   const { data: backups, error, isPending } = useBackups(database.id);
   const start = useStartBackup(database.id);
   const isRunning = isBackingUp(backups);
+  const isDumping = backups?.some(
+    ({ status }) => status === BackupStatus.Running,
+  );
   const shownError = start.error ?? error;
 
   return (
@@ -25,7 +28,7 @@ export function BackupsPage({ database, onBack }: BackupsPageProps) {
         isBusy={isRunning || start.isPending}
         onClick={() => start.mutate()}
       >
-        {isRunning ? 'Backing up…' : 'Back up now'}
+        {isRunning ? (isDumping ? 'Backing up…' : 'Testing…') : 'Back up now'}
       </Button>
       {shownError && (
         <p className="detail-page-error" role="alert">

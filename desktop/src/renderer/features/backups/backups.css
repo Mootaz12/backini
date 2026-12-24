@@ -2,10 +2,18 @@
   color: var(--muted);
 }
 
-.backup-status[data-status='done'] {
+.backup-status[data-status='done'],
+.backup-status[data-status='passed'] {
   color: var(--good);
 }
 
 .backup-status[data-status='failed'] {
   color: var(--danger);
+}
+
+.backup-note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: pre-line;
 }

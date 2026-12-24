@@ -155,6 +155,13 @@ export function DatabaseForm({
             value={values.backupFormat}
             onChange={(backupFormat) => change({ backupFormat })}
           />
+          <Field
+            label="Test each backup by restoring it"
+            type={FieldType.Checkbox}
+            hint="In a throwaway Docker container of the server’s exact version."
+            value={values.testRestore}
+            onChange={(testRestore) => change({ testRestore })}
+          />
         </fieldset>
         {error && (
           <p className="databases-error" role="alert">

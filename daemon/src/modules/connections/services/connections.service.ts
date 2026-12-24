@@ -7,6 +7,7 @@ import type {
   ConnectionTarget,
   DatabaseConnector,
 } from '@connections/types/connection.types';
+import type { TestServer } from '@connections/types/test-server.types';
 
 /** Connects to the databases to back up, whatever their engine. */
 @Injectable()
@@ -45,5 +46,16 @@ export class ConnectionsService {
     signal: AbortSignal,
   ): AsyncIterable<Buffer> {
     return this.connectors[target.engine].dump(target, format, signal);
+  }
+
+  /** Throws DatabaseConnectionException when it cannot log in. */
+  describeTestServer(target: ConnectionTarget): Promise<TestServer> {
+    return this.connectors[target.engine].describeTestServer(target);
+  }
+
+  testImageRepositories(): string[] {
+    return Object.values(this.connectors).map(
+      ({ testImageRepository }) => testImageRepository,
+    );
   }
 }

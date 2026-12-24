@@ -80,7 +80,8 @@ export function RemoveDatabaseDialog({
       )}
       {isRunning && (
         <p role="status">
-          A backup is running. You can remove the database once it ends.
+          A backup is running or being tested. You can remove the database once
+          it ends.
         </p>
       )}
       {error && (

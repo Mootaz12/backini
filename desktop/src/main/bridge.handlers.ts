@@ -89,6 +89,9 @@ export function registerBridgeHandlers(daemon: DaemonClient): void {
   ipcMain.handle(BridgeChannel.StartBackup, (_event, databaseId: string) =>
     toResult(daemon.startBackup(databaseId)),
   );
+  ipcMain.handle(BridgeChannel.ListTestImages, () =>
+    toResult(daemon.listTestImages()),
+  );
   ipcMain.handle(
     BridgeChannel.TestConnection,
     (_event, body: TestConnectionInput) =>

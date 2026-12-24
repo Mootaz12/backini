@@ -46,4 +46,8 @@ export class DatabaseEntry extends BaseEntity<DatabaseDto> {
 
   @Column({ type: 'varchar', default: BackupFormat.Sql })
   backupFormat: BackupFormat;
+
+  /** Whether each backup is restored to prove it can be. */
+  @Column({ type: 'boolean', default: true })
+  testRestore: boolean;
 }

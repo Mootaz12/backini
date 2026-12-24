@@ -1,0 +1,12 @@
+.image-status {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.image-status[data-status='safe'] {
+  color: var(--good);
+}
+
+.image-status[data-status='in-use'] {
+  color: var(--danger);
+}

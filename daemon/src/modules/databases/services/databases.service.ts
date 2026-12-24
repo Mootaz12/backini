@@ -56,6 +56,7 @@ export class DatabasesService {
     name,
     tagId,
     backupFormat,
+    testRestore,
     ...connection
   }: CreateDatabaseDto): Promise<DatabaseDto> {
     const tag = await this.tags.findEntity(tagId);
@@ -66,6 +67,7 @@ export class DatabasesService {
       name,
       tag,
       backupFormat,
+      testRestore,
       password: this.encryptPassword(target.password),
     });
     const saved = await this.saveUnique(entry);
@@ -76,7 +78,13 @@ export class DatabasesService {
   /** New connection settings are saved only once they work. */
   async update(
     id: string,
-    { name, tagId, backupFormat, ...connection }: UpdateDatabaseDto,
+    {
+      name,
+      tagId,
+      backupFormat,
+      testRestore,
+      ...connection
+    }: UpdateDatabaseDto,
   ): Promise<DatabaseDto> {
     const tag = tagId ? await this.tags.findEntity(tagId) : undefined;
     if (this.changesConnection(await this.findEntry(id), connection)) {
@@ -85,7 +93,7 @@ export class DatabasesService {
     // Read again: it may have been removed during the test.
     const entry = await this.findEntry(id);
     const { password, ...settings } = connection;
-    this.repo.merge(entry, { name, backupFormat, ...settings });
+    this.repo.merge(entry, { name, backupFormat, testRestore, ...settings });
     if (tag) entry.tag = tag;
     if (password !== undefined) {
       entry.password = this.encryptPassword(password);

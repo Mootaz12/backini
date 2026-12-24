@@ -16,6 +16,7 @@ import {
   BackupStatus,
   DatabaseEngine,
   ERRORS,
+  RestoreTestStatus,
   SslMode,
 } from '@backup-manager/shared';
 import { AppDataSource } from '@daemon-config';
@@ -25,6 +26,7 @@ import { BackupsService } from '@backups/services/backups.service';
 import type { ConnectionsService } from '@connections';
 import { DatabaseEntry, Tag, type DatabasesService } from '@databases';
 import { EventsService } from '@events';
+import type { RestoreTestsService } from '@restore-tests';
 import type { BackupStorage } from '@storage';
 
 const content = {} as AsyncIterable<Buffer>;
@@ -38,10 +40,16 @@ describe('BackupsService', () => {
   let databaseId: string;
   const storage = {
     save: jest.fn<BackupStorage['save']>(),
+    open: jest.fn<BackupStorage['open']>(),
     delete: jest.fn<BackupStorage['delete']>(),
     deleteUnfinished: jest.fn<BackupStorage['deleteUnfinished']>(),
   };
   const dump = jest.fn<ConnectionsService['dump']>();
+  const restoreTests = {
+    run: jest.fn<RestoreTestsService['run']>(),
+    findServers: jest.fn<RestoreTestsService['findServers']>(),
+    removeServer: jest.fn<RestoreTestsService['removeServer']>(),
+  };
 
   const databases = {
     findById: async (id: string) => {
@@ -56,13 +64,17 @@ describe('BackupsService', () => {
   const statuses = async () =>
     (await service.findAll(databaseId)).map(({ status }) => status);
 
-  /** Starts a backup and waits for its end. */
-  const backUp = async () => {
-    await service.start(databaseId);
-    if (!service['running'].has(databaseId)) return;
+  const allEnded = async () => {
+    if (!service['running'].size) return;
     await firstValueFrom(
       events.stream().pipe(filter(() => !service['running'].size)),
     );
+  };
+
+  /** Starts a backup and waits for its end. */
+  const backUp = async () => {
+    await service.start(databaseId);
+    await allEnded();
   };
 
   beforeEach(async () => {
@@ -71,6 +83,12 @@ describe('BackupsService', () => {
       await entries.delete({ id });
     });
     dump.mockReturnValue(content);
+    restoreTests.run.mockResolvedValue({
+      restoreTest: RestoreTestStatus.Passed,
+      restoreTestNote: 'postgres:17.12',
+      restoreTestImages: ['postgres:17.12-alpine', 'postgres:17.12'],
+    });
+    restoreTests.findServers.mockResolvedValue([]);
     storage.save.mockImplementation((name) =>
       Promise.resolve({ location: `/backups/${name}`, sizeBytes: 1536 }),
     );
@@ -90,6 +108,7 @@ describe('BackupsService', () => {
       databases as unknown as DatabasesService,
       { dump } as unknown as ConnectionsService,
       storage,
+      restoreTests as unknown as RestoreTestsService,
       events,
     );
     ({ id: databaseId } = await entries.save(
@@ -132,9 +151,8 @@ describe('BackupsService', () => {
       service.removeDatabase(databaseId, false),
     ).rejects.toMatchObject({ code: ERRORS.Backup.RUNNING.code });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const ended = firstValueFrom(events.stream());
     finish();
-    await ended;
+    await allEnded();
     const [backup] = await service.findAll(databaseId);
     expect(backup).toMatchObject({
       id: started.id,
@@ -221,6 +239,7 @@ describe('BackupsService', () => {
         code: ERRORS.Backup.RUNNING.code,
       });
       finish();
+      await allEnded();
     });
 
     it('stops both with the daemon', async () => {
@@ -259,6 +278,159 @@ describe('BackupsService', () => {
       await backUp();
       expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
       await expect(repo.count()).resolves.toBe(BACKUPS_KEPT + 1);
+    });
+  });
+
+  describe('testing the restore', () => {
+    const failed = {
+      restoreTest: RestoreTestStatus.Failed,
+      restoreTestNote: 'Broken',
+      restoreTestImages: ['postgres:17.12-alpine', 'postgres:17.12'],
+    };
+
+    it('restores each file once all of them are made', async () => {
+      await entries.update(databaseId, { backupFormat: BackupFormat.Both });
+      const steps: string[] = [];
+      storage.save.mockImplementation((name) => {
+        steps.push('dump');
+        return Promise.resolve({ location: name, sizeBytes: 1 });
+      });
+      restoreTests.run.mockImplementation(async ({ open }) => {
+        steps.push('restore');
+        open();
+        const listed = await service.findAll(databaseId);
+        expect(listed.map(({ status }) => status)).toEqual(['done', 'done']);
+        return failed;
+      });
+      await backUp();
+      expect(steps).toEqual(['dump', 'dump', 'restore', 'restore']);
+      const { restoreTest, restoreTestNote } = failed;
+      const backups = await service.findAll(databaseId);
+      expect(backups).toMatchObject([
+        { restoreTest, restoreTestNote },
+        { restoreTest, restoreTestNote },
+      ]);
+      expect(storage.open.mock.calls.flat().sort()).toEqual(
+        backups.map(({ location }) => location).sort(),
+      );
+      await expect(service.findFailed({})).resolves.toHaveLength(2);
+    });
+
+    it('gives the image of the last one, whatever its result', async () => {
+      const tested = (minutes: number, restoreTestImages: string[] | null) => ({
+        databaseId,
+        restoreTest: RestoreTestStatus.Failed,
+        restoreTestImages,
+        createdAt: dayjs().subtract(minutes, 'minute').toDate(),
+      });
+      await repo.insert([
+        tested(2, ['db:2-small', 'db:2']),
+        tested(3, ['db:1']),
+        tested(1, null),
+      ]);
+      await expect(service.findTestImages()).resolves.toEqual(
+        new Map([[databaseId, ['db:2-small', 'db:2']]]),
+      );
+    });
+
+    it('is told which image the last successful one used', async () => {
+      await backUp();
+      restoreTests.run.mockResolvedValueOnce({
+        ...failed,
+        restoreTestImages: ['other'],
+      });
+      await backUp();
+      await backUp();
+      const images = restoreTests.run.mock.calls.map(
+        ([{ lastImage }]) => lastImage,
+      );
+      expect(images).toEqual([undefined, 'postgres:17.12', 'postgres:17.12']);
+    });
+
+    it('is not left running when it can not be recorded', async () => {
+      jest.spyOn(service['logger'], 'error').mockReturnValue(undefined);
+      restoreTests.run.mockRejectedValueOnce(new Error('Unexpected'));
+      await backUp();
+      await expect(service.findAll(databaseId)).resolves.toMatchObject([
+        {
+          restoreTest: RestoreTestStatus.Skipped,
+          restoreTestNote: 'Error: Unexpected',
+        },
+      ]);
+    });
+
+    it('compares with the server that was backed up', async () => {
+      storage.save.mockImplementationOnce(async (name) => {
+        await entries.update(databaseId, { port: 1 });
+        return { location: name, sizeBytes: 1 };
+      });
+      const { port } = await entries.findOneByOrFail({ id: databaseId });
+      await backUp();
+      expect(port).not.toBe(1);
+      expect(restoreTests.run.mock.calls[0][0].target.port).toBe(port);
+    });
+
+    it('removes the servers that are left, but not those in use', async () => {
+      const test = (restoreTest: RestoreTestStatus) =>
+        repo.save({ databaseId, status: BackupStatus.Done, restoreTest });
+      const old = await test(RestoreTestStatus.Skipped);
+      const current = await test(RestoreTestStatus.Running);
+      const stranger = '00000000-0000-4000-8000-000000000000';
+      restoreTests.findServers.mockResolvedValue([
+        old.id,
+        current.id,
+        stranger,
+      ]);
+      await backUp();
+      expect(restoreTests.removeServer.mock.calls).toEqual([[old.id]]);
+    });
+
+    it('is not done when turned off, nor without a backup', async () => {
+      storage.save.mockRejectedValueOnce(new Error('Disk full'));
+      await backUp();
+      await entries.update(databaseId, { testRestore: false });
+      await backUp();
+      expect(restoreTests.run).not.toHaveBeenCalled();
+      const backups = await service.findAll(databaseId);
+      expect(backups.map(({ restoreTest }) => restoreTest)).toEqual([
+        null,
+        null,
+      ]);
+    });
+
+    it('never lets a backup that does not restore push out a good one', async () => {
+      await repo.insert(
+        Array.from({ length: BACKUPS_KEPT }, (_, index) => ({
+          databaseId,
+          format: BackupFormat.Compressed as const,
+          status: BackupStatus.Done,
+          restoreTest: index % 2 ? null : RestoreTestStatus.Skipped,
+          location: `/old/${index}`,
+          createdAt: dayjs()
+            .subtract(index + 1, 'hour')
+            .toDate(),
+        })),
+      );
+      restoreTests.run.mockResolvedValueOnce(failed);
+      await backUp();
+      expect(storage.delete).not.toHaveBeenCalled();
+      await backUp();
+      expect(storage.delete.mock.calls).toEqual([[`/old/${BACKUPS_KEPT - 1}`]]);
+    });
+
+    it('is given up, with its server, when the daemon was killed', async () => {
+      const { id } = await repo.save({
+        databaseId,
+        status: BackupStatus.Done,
+        location: '/a.sql',
+        restoreTest: RestoreTestStatus.Running,
+      });
+      restoreTests.findServers.mockResolvedValue([id]);
+      await service.recover();
+      expect(restoreTests.removeServer).toHaveBeenCalledWith(id);
+      await expect(service.findAll(databaseId)).resolves.toMatchObject([
+        { status: BackupStatus.Done, restoreTest: RestoreTestStatus.Skipped },
+      ]);
     });
   });
 
@@ -403,6 +575,23 @@ describe('BackupsService', () => {
       },
     ]);
     expect(storage.deleteUnfinished).toHaveBeenCalled();
+  });
+
+  it('starts none before what was interrupted is closed', async () => {
+    let finish: () => void = () => undefined;
+    storage.deleteUnfinished.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const recovered = service.recover();
+    const started = service.start(databaseId);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(repo.count()).resolves.toBe(0);
+    finish();
+    await Promise.all([recovered, started]);
+    await allEnded();
+    await expect(statuses()).resolves.toEqual([BackupStatus.Done]);
   });
 
   it('refuses an unknown database', async () => {

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import dayjs from 'dayjs';
-import { FORMAT_LABELS } from '@backup-manager/shared';
+import { BackupStatus, failureOf } from '@backup-manager/shared';
 import type { BackupResponse } from '@backup-manager/shared/api';
 import type { DaemonClient } from '@backup-manager/shared/client';
 import type { AlertsState, FailureAlert } from './failure-alerts.types';
@@ -45,12 +45,17 @@ export class FailureAlerts {
   }
 
   private toAlert(name: string, failures: BackupResponse[]): FailureAlert {
-    const [{ format, error }] = failures;
-    const reason = `${FORMAT_LABELS[format]}: ${error ?? 'unknown reason'}`;
+    const reason = failureOf(failures[0]) ?? '';
+    const areMade = failures.every(
+      ({ status }) => status === BackupStatus.Done,
+    );
     return failures.length === 1
-      ? { title: `Backup of ${name} failed`, body: reason }
+      ? {
+          title: `Backup of ${name} ${areMade ? 'does not restore' : 'failed'}`,
+          body: reason,
+        }
       : {
-          title: `${failures.length} backups of ${name} failed`,
+          title: `${failures.length} backups of ${name} ${areMade ? 'do not restore' : 'failed'}`,
           body: `Last one, ${reason}`,
         };
   }

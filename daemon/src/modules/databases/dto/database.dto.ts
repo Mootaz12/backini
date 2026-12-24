@@ -47,6 +47,9 @@ export class DatabaseDto extends AbstractDto {
   @ApiProperty({ enum: BackupFormat })
   backupFormat: BackupFormat;
 
+  @ApiProperty({ description: 'Each backup is restored to test it.' })
+  testRestore: boolean;
+
   constructor(entry: DatabaseEntry) {
     super(entry);
     this.name = entry.name;
@@ -59,5 +62,6 @@ export class DatabaseDto extends AbstractDto {
     this.hasPassword = Boolean(entry.password);
     this.sslMode = entry.sslMode;
     this.backupFormat = entry.backupFormat;
+    this.testRestore = entry.testRestore;
   }
 }

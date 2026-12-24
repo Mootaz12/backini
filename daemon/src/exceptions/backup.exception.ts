@@ -12,6 +12,16 @@ export class BackupRunningException extends ServiceException {
   }
 }
 
+export class DockerUnavailableException extends ServiceException {
+  constructor(detail: string) {
+    super(
+      ERRORS.Backup.DOCKER_UNAVAILABLE,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      detail,
+    );
+  }
+}
+
 /** The database's own tool could not back it up. */
 export class BackupFailedException extends ServiceException {
   constructor(error: ErrorEntry<ErrorCode>, detail?: string) {

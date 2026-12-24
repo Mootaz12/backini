@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryFilters, useQueryClient } from '@tanstack/react-query';
 
 /** Reads again what the daemon says has changed. */
 export function useDaemonEvents(): void {
@@ -7,11 +7,13 @@ export function useDaemonEvents(): void {
   useEffect(
     () =>
       window.backupManager.onDaemonEvent((event) => {
-        const queryKey = [event];
+        const filter: QueryFilters = {
+          predicate: ({ queryKey }) => queryKey.includes(event),
+        };
         // A first read still going on would answer without the change.
         void queryClient
-          .cancelQueries({ queryKey })
-          .then(() => queryClient.invalidateQueries({ queryKey }));
+          .cancelQueries(filter)
+          .then(() => queryClient.invalidateQueries(filter));
       }),
     [queryClient],
   );

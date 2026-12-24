@@ -29,6 +29,7 @@ export const toFormValues = (
         clearPassword: false,
         sslMode: database.sslMode,
         backupFormat: database.backupFormat,
+        testRestore: database.testRestore,
       }
     : EMPTY_DATABASE_FORM;
 

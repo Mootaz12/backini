@@ -1,4 +1,8 @@
-import { BackupStatus, ERRORS } from '@backup-manager/shared';
+import {
+  BackupStatus,
+  ERRORS,
+  RestoreTestStatus,
+} from '@backup-manager/shared';
 
 /** Leaves room for the rest in the 255 bytes of a file name. */
 export const MAX_HOST_LENGTH = 100;
@@ -12,4 +16,9 @@ export const NAME_DATE_FORMAT = 'YYYY-MM-DD_HH:mm';
 export const INTERRUPTED = {
   status: BackupStatus.Failed,
   error: ERRORS.Backup.INTERRUPTED.langs.en,
+} as const;
+
+export const TEST_INTERRUPTED = {
+  restoreTest: RestoreTestStatus.Skipped,
+  restoreTestNote: ERRORS.Backup.TEST_INTERRUPTED.langs.en,
 } as const;

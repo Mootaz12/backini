@@ -48,10 +48,18 @@ const DatabaseFieldsSchema = z.object({
     .optional(),
   sslMode: z.enum(SslMode),
   backupFormat: z.enum(BackupFormat),
+  testRestore: z.boolean().meta({
+    description: 'Restore each backup in a throwaway Docker container.',
+  }),
 });
 
 /** Fields that don't change how to connect. */
-const NOT_CONNECTION = { name: true, tagId: true, backupFormat: true } as const;
+const NOT_CONNECTION = {
+  name: true,
+  tagId: true,
+  backupFormat: true,
+  testRestore: true,
+} as const;
 
 /** Body of POST /databases. */
 export const CreateDatabaseRequestSchema = DatabaseFieldsSchema.extend({
@@ -63,6 +71,7 @@ export const CreateDatabaseRequestSchema = DatabaseFieldsSchema.extend({
   backupFormat: DatabaseFieldsSchema.shape.backupFormat.default(
     BackupFormat.Sql,
   ),
+  testRestore: DatabaseFieldsSchema.shape.testRestore.default(true),
 });
 export type CreateDatabaseRequest = z.infer<typeof CreateDatabaseRequestSchema>;
 

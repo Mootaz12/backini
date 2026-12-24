@@ -10,7 +10,11 @@ import {
   jest,
 } from '@jest/globals';
 import dayjs from 'dayjs';
-import { BackupFormat, BackupStatus } from '@backup-manager/shared';
+import {
+  BackupFormat,
+  BackupStatus,
+  RestoreTestStatus,
+} from '@backup-manager/shared';
 import type {
   BackupResponse,
   DatabaseResponse,
@@ -31,6 +35,8 @@ const failure = (id: string, databaseId = 'shop'): BackupResponse => ({
   sizeBytes: null,
   durationMs: null,
   error: 'Disk full',
+  restoreTest: null,
+  restoreTestNote: null,
 });
 
 describe('FailureAlerts', () => {
@@ -82,6 +88,40 @@ describe('FailureAlerts', () => {
       [{ title: 'Backup of Shop failed', body: 'SQL: Disk full' }],
       [{ title: 'Backup of Shop failed', body: 'BAK: Disk full' }],
     ]);
+  });
+
+  it('reports a backup that does not restore', async () => {
+    daemon.listFailedBackups.mockResolvedValue([
+      {
+        ...failure('1'),
+        status: BackupStatus.Done,
+        error: null,
+        restoreTest: RestoreTestStatus.Failed,
+        restoreTestNote: 'Broken',
+      },
+    ]);
+    await openApp().check();
+    expect(show).toHaveBeenCalledWith({
+      title: 'Backup of Shop does not restore',
+      body: 'SQL: it does not restore: Broken',
+    });
+  });
+
+  it('says it of several at once', async () => {
+    const broken = {
+      status: BackupStatus.Done,
+      restoreTest: RestoreTestStatus.Failed,
+      restoreTestNote: 'Broken',
+    };
+    daemon.listFailedBackups.mockResolvedValue([
+      { ...failure('1'), ...broken },
+      { ...failure('2'), ...broken },
+    ]);
+    await openApp().check();
+    expect(show).toHaveBeenCalledWith({
+      title: '2 backups of Shop do not restore',
+      body: 'Last one, SQL: it does not restore: Broken',
+    });
   });
 
   it('reports what failed while the app was closed, by database', async () => {

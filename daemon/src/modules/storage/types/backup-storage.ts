@@ -1,5 +1,7 @@
+import type { Readable } from 'node:stream';
+
 export interface StoredFile {
-  /** Where it is, for people and for `delete`: a path or a URL. */
+  /** Where it is, for people and for the other calls: a path or a URL. */
   location: string;
   sizeBytes: number;
 }
@@ -11,6 +13,8 @@ export abstract class BackupStorage {
     name: string,
     content: AsyncIterable<Buffer>,
   ): Promise<StoredFile>;
+
+  abstract open(location: string): Readable;
 
   /** Does nothing when the file is already gone. */
   abstract delete(location: string): Promise<void>;
