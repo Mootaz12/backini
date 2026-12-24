@@ -68,6 +68,34 @@ const DATABASE = {
       en: 'The server refused the connection',
     },
   },
+  SERVER_INCOMPLETE: {
+    code: 'E0109',
+    langs: {
+      fr: "Indiquez l'hôte et l'utilisateur du serveur.",
+      en: 'Give the host and the user of the server',
+    },
+  },
+  FILE_PATH_INCOMPLETE: {
+    code: 'E0110',
+    langs: {
+      fr: 'Indiquez le chemin complet du fichier de la base de données.',
+      en: 'Give the full path of the database file',
+    },
+  },
+  FILE_UNAVAILABLE: {
+    code: 'E0111',
+    langs: {
+      fr: "Le fichier de la base de données n'a pas pu être lu.",
+      en: "The database file can't be read",
+    },
+  },
+  NOT_SQLITE: {
+    code: 'E0112',
+    langs: {
+      fr: "Ce fichier n'est pas une base de données SQLite.",
+      en: 'This file is not a SQLite database',
+    },
+  },
   PASSWORD_UNREADABLE: {
     code: 'E0108',
     langs: {
@@ -139,6 +167,20 @@ const BACKUP = {
     langs: {
       fr: 'La sauvegarde a été arrêtée : le serveur ne répond plus.',
       en: 'The backup was stopped: the server sent nothing for',
+    },
+  },
+  FOLDER_PATH_INCOMPLETE: {
+    code: 'E0211',
+    langs: {
+      fr: 'Indiquez le chemin complet du dossier des sauvegardes.',
+      en: 'Give the full path of the backup folder',
+    },
+  },
+  FOLDER_UNAVAILABLE: {
+    code: 'E0212',
+    langs: {
+      fr: "Impossible d'écrire dans le dossier des sauvegardes.",
+      en: "The backup folder does not exist, or can't be written to",
     },
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Backup>;

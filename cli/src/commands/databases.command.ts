@@ -10,6 +10,7 @@ import type {
   HealthChecksQuery,
 } from '@backup-manager/shared/api';
 import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+import { BACKUP_FOLDER_HELP, DATABASE_HELP } from '../constants';
 import { waitForBackups } from '../helpers/backup.helper';
 import { toRangeEnd, toRangeStart, toTime } from '../helpers/date.helper';
 import {
@@ -44,7 +45,7 @@ import type {
 export function databasesCommand(daemon: DaemonClient): Command {
   const databases = new Command('databases')
     .alias('db')
-    .description('Manage the registered databases');
+    .description('Manage the databases');
 
   databases
     .command('list')
@@ -65,7 +66,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .description('Test a saved database, or a connection before adding it')
     .option('--host <host>', 'server host')
     .option('--port <port>', 'port', Number)
-    .option('--database <database>', 'database to connect to')
+    .option('--database <database>', DATABASE_HELP)
     .option('--user <user>', 'user to connect as')
     .option('--password', 'ask for the password, or read it from stdin')
     .addOption(engineOption())
@@ -78,7 +79,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
       ) => {
         if (!id && !hasConnection(options)) {
           command.error(
-            'error: give the id of a database, or --host, --database and --user',
+            'error: give the id of a database, or --host, --database and --user, or --engine sqlite and --database',
           );
         }
         const password = options.password ? await readPassword() : undefined;
@@ -195,7 +196,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
       new Option('--resume', 'with an id: start again').conflicts('remove'),
     )
     .addOption(
-      new Option('--remove', 'with an id: delete the schedule').conflicts([
+      new Option('--remove', 'with an id: remove the schedule').conflicts([
         'at',
         'cron',
       ]),
@@ -211,7 +212,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         }
         const cron = toCron(options, command);
         if (id && options.remove) {
-          await daemon.deleteSchedule(id);
+          await daemon.removeSchedule(id);
           console.log('Schedule removed.');
           return;
         }
@@ -234,17 +235,18 @@ export function databasesCommand(daemon: DaemonClient): Command {
 
   databases
     .command('add')
-    .description('Register a database, once the daemon can log in to it')
+    .description('Add a database, once the daemon can log in to it')
     .requiredOption('--name <name>', 'unique name')
-    .requiredOption('--host <host>', 'server host')
+    .option('--host <host>', 'server host')
     .option('--port <port>', "port (default: the engine's usual one)", Number)
-    .requiredOption('--database <database>', 'database to back up')
-    .requiredOption('--user <user>', 'user to connect as')
+    .requiredOption('--database <database>', DATABASE_HELP)
+    .option('--user <user>', 'user to connect as')
     .option('--password', 'ask for the password, or read it from stdin')
     .requiredOption('--tag <name>', 'see "tags list"; part of the backup names')
     .addOption(engineOption())
     .addOption(sslModeOption())
     .addOption(backupFormatOption())
+    .option('--backup-folder <folder>', BACKUP_FOLDER_HELP)
     .addOption(testRestoreOption())
     .addOption(noTestRestoreOption())
     .action(async (options: DatabaseOptions & RequiredOptions) => {
@@ -255,6 +257,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         tagId: tag.id,
         backupFormat: options.backupFormat,
         testRestore: options.testRestore,
+        backupFolder: options.backupFolder,
         password: options.password ? await readPassword() : undefined,
       });
       printDatabases([created]);
@@ -267,7 +270,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .option('--name <name>', 'unique name')
     .option('--host <host>', 'server host')
     .option('--port <port>', 'port', Number)
-    .option('--database <database>', 'database to back up')
+    .option('--database <database>', DATABASE_HELP)
     .option('--user <user>', 'user to connect as')
     .option('--password', 'ask for the password, or read it from stdin')
     .addOption(
@@ -279,6 +282,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .addOption(engineOption())
     .addOption(sslModeOption())
     .addOption(backupFormatOption())
+    .option('--backup-folder <folder>', BACKUP_FOLDER_HELP)
     .addOption(testRestoreOption())
     .addOption(noTestRestoreOption())
     .action(async (id: string, options: DatabaseOptions) => {
@@ -290,6 +294,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         tagId: tag?.id,
         backupFormat: options.backupFormat,
         testRestore: options.testRestore,
+        backupFolder: options.backupFolder,
         password: options.clearPassword ? null : password,
       });
       printDatabases([updated]);
@@ -299,15 +304,15 @@ export function databasesCommand(daemon: DaemonClient): Command {
     .command('remove')
     .addArgument(idArgument('<id>'))
     .description('Remove a database from the list')
-    .option('--delete-backups', 'delete its backup files too')
-    .action(async (id: string, { deleteBackups }: RemoveOptions) => {
+    .option('--remove-backups', 'remove its backup files too')
+    .action(async (id: string, { removeBackups }: RemoveOptions) => {
       const backups = await daemon.listBackups(id);
       const files = backups.flatMap(({ location }) => location ?? []);
-      await daemon.deleteDatabase(id, deleteBackups);
+      await daemon.removeDatabase(id, removeBackups);
       console.log('Database removed.');
       if (!files.length) return;
-      if (deleteBackups) {
-        console.log(`Backups deleted: ${files.length}.`);
+      if (removeBackups) {
+        console.log(`Backups removed: ${files.length}.`);
       } else {
         console.log(`Backups kept:\n${files.join('\n')}`);
       }

@@ -40,7 +40,7 @@ export class PostgresConnector implements DatabaseConnector {
 
   readonly testImageRepository = TEST_IMAGE_REPOSITORY;
 
-  async describeTestServer(target: ConnectionTarget): Promise<TestServer> {
+  async describeRestore(target: ConnectionTarget): Promise<TestServer> {
     return toTestServer(
       await this.query<ServerDetails>(target, SERVER_DETAILS_QUERY),
     );

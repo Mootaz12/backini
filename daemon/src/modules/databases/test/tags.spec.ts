@@ -112,7 +112,7 @@ describe('Tags', () => {
     },
   );
 
-  it('deletes a tag only once no database uses it', async () => {
+  it('removes a tag only once no database uses it', async () => {
     const [local] = await daemon.listTags();
     const databases = dataSource.getRepository(DatabaseEntry);
     const entry = await databases.save(
@@ -129,14 +129,14 @@ describe('Tags', () => {
         backupFormat: BackupFormat.Sql,
       }),
     );
-    await expect(daemon.deleteTag(local.id)).rejects.toMatchObject({
+    await expect(daemon.removeTag(local.id)).rejects.toMatchObject({
       code: 'E0303',
       message: expect.stringContaining('Shop'),
     });
     await databases.remove(entry);
-    await daemon.deleteTag(local.id);
+    await daemon.removeTag(local.id);
     expect(await names()).toEqual(['dev', 'prod']);
-    await expect(daemon.deleteTag(local.id)).rejects.toMatchObject({
+    await expect(daemon.removeTag(local.id)).rejects.toMatchObject({
       code: 'E0301',
     });
   });

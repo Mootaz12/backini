@@ -60,7 +60,7 @@ export class HealthChecksService implements OnApplicationBootstrap {
       for (const check of checks) {
         if (check.status === 'rejected') this.logFailure(check.reason);
       }
-      await this.deleteOld(databases.map(({ id }) => id));
+      await this.removeOld(databases.map(({ id }) => id));
     } catch (error) {
       this.logFailure(error);
     } finally {
@@ -107,7 +107,7 @@ export class HealthChecksService implements OnApplicationBootstrap {
   }
 
   /** By database, so that the index finds them. */
-  private async deleteOld(databaseIds: string[]): Promise<void> {
+  private async removeOld(databaseIds: string[]): Promise<void> {
     const oldest = dayjs().subtract(HEALTH_CHECKS_KEPT_DAYS, 'day').toDate();
     await this.repo.delete({
       databaseId: In(databaseIds),

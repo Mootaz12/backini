@@ -1,6 +1,6 @@
 # backup-manager
 
-Backs up databases (PostgreSQL for now). Backups start on demand or on a schedule.
+Backs up PostgreSQL and SQLite databases. Backups start on demand or on a schedule.
 
 | Part        | Folder     | Role                                                |
 | ----------- | ---------- | --------------------------------------------------- |
@@ -29,6 +29,7 @@ So that web pages can't use it, the daemon answers only when addressed as `127.0
 
 ```bash
 pnpm cli databases add --name Shop --tag local --host localhost --database shop --user postgres --password
+pnpm cli databases add --name Notes --tag local --engine sqlite --database /home/me/notes.db
 pnpm cli databases test --host localhost --database shop --user postgres --password
 pnpm cli databases test <id>
 pnpm cli databases list
@@ -38,35 +39,48 @@ pnpm cli databases update <id> --port 5433 --tag prod
 pnpm cli databases backup <id>       # back up now
 pnpm cli databases backups <id>      # list its backups
 pnpm cli databases failures          # of all databases; --since 2026-12-22
-pnpm cli databases remove <id>       # --delete-backups to delete its files too
+pnpm cli databases remove <id>       # --remove-backups to remove its files too
 ```
 
 Testing a connection shows the server's version. A database is saved only once the daemon could log in to it, and new connection settings only once they work.
 
 ## Backups
 
-A backup is one file in `daemon/backups`, or the folder in `BACKUPS_DIR`, readable only by you:
+A backup is one file, readable only by you, in the folder chosen for its database (`--backup-folder` in the CLI). Without one, it goes to `daemon/backups`, or the folder in `BACKUPS_DIR`:
 
 `backup_<tag>_<host>@<database>_<year>-<month>-<day>_<hour>:<minute>.<sql|bak>`
 
 The tag and the format are settings of the database:
 
-| Format        | File             | Restore into an empty database    |
-| ------------- | ---------------- | --------------------------------- |
-| SQL (default) | `.sql`           | `psql -d <database> -f <file>`    |
-| Compressed    | `.bak`           | `pg_restore -d <database> <file>` |
-| Both          | a backup of each |                                   |
+| Format         | File             | Restore into an empty PostgreSQL database | Restore SQLite         |
+| -------------- | ---------------- | ----------------------------------------- | ---------------------- |
+| SQL            | `.sql`           | `psql -d <database> -f <file>`            | `sqlite3 new.db <file` |
+| Compressed     | `.bak`           | `pg_restore -d <database> <file>`         | `gunzip <file >new.db` |
+| Both (default) | a backup of each |                                           |                        |
 
+- On a disk that refuses `:` in names, like most USB keys, it is replaced by `-`. Such a disk may not keep the files private.
 - The last 30 backups of each database are kept, per format. One that failed, or does not restore, never replaces a good one.
 - Both makes two backups, one after the other. Each is listed, and succeeds or fails, on its own.
+- A chosen folder must exist. It is never created, so a backup fails when the folder is gone, as with an unplugged disk. After a change, earlier backups stay where they are, and still count among the 30.
 - A file appears only once it is complete.
 - A backup is stopped when the server sends nothing for 10 minutes, or when the daemon stops.
 - A database can't be removed while it is being backed up.
 - Removing a database asks whether to keep its files; the CLI keeps them unless told otherwise.
 
+### SQLite
+
+A SQLite database is a file on the daemon's computer: give its full path instead of a host, user and password. The daemon must be able to read it.
+
+- Nothing has to be installed: the daemon uses the SQLite built into Node.
+- The file can be in use. The backup holds what was committed when it started; it waits up to 30 seconds for a locked file.
+- A `.bak` is the database file itself, compressed. A `.sql` is a script like the one of `sqlite3 .dump`.
+- The daemon works on a copy in the system's temporary folder (`TMPDIR`), which needs room for up to three times the database.
+- Its restore test needs no Docker: it restores into a throwaway file, then runs SQLite's `integrity_check`.
+- In the names of its backups, `<host>` is `localhost` and `<database>` is the name of the file.
+
 ### Restore test
 
-After each backup, the daemon restores the file in a throwaway Docker container, to prove that it can be. It uses the official image of the server's exact version, such as `postgres:17.12-alpine`, with the same encoding, locale and roles. The container has no network and is removed afterwards.
+For SQLite, see above. For PostgreSQL, after each backup, the daemon restores the file in a throwaway Docker container, to prove that it can be. It uses the official image of the server's exact version, such as `postgres:17.12-alpine`, with the same encoding, locale and roles. The container has no network and is removed afterwards.
 
 | Result         | Meaning                                                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -97,7 +111,7 @@ Before each backup the daemon asks the server its version, and uses the `pg_dump
 
 Servers older than PostgreSQL 10 are read with `pg_dump` 10. Testing a connection, in the app or with the CLI, also gets the tool ready.
 
-`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared. The daemon also tests its own restores of 9.6 and 17.
+`pnpm test:e2e` proves it with Docker: a daemon without `pg_dump` backs up PostgreSQL 9.6 to 19, and each backup is restored and compared. The daemon also tests its own restores of 9.6 and 17. It backs up a SQLite file too, which the `sqlite3` command restores.
 
 ## Schedules
 
@@ -116,7 +130,7 @@ pnpm cli databases schedule <id> --pause                      # --resume, --remo
 
 ## Tags
 
-Each database has one tag, a name and a color. `local`, `dev` and `prod` are there from the start; add, rename, recolor or delete them on the app's Tags page, or with the CLI:
+Each database has one tag, a name and a color. `local`, `dev` and `prod` are there from the start; add, rename, recolor or remove them on the app's Tags page, or with the CLI:
 
 ```bash
 pnpm cli tags list
@@ -125,7 +139,7 @@ pnpm cli tags update staging --name preprod
 pnpm cli tags remove preprod
 ```
 
-Backups made before a tag is renamed keep their name. A tag that a database uses can't be deleted.
+Backups made before a tag is renamed keep their name. A tag that a database uses can't be removed.
 
 ## Health checks
 

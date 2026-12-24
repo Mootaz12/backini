@@ -23,7 +23,7 @@ export function TagForm({ tag, onClose }: TagFormProps) {
   return (
     <form
       className="tag-form"
-      aria-label={tag ? `Edit ${tag.name}` : 'New tag'}
+      aria-label={tag ? `Edit ${tag.name}` : 'Add a tag'}
       onSubmit={submit}
       onKeyDown={(e) => e.key === 'Escape' && !save.isPending && onClose()}
     >

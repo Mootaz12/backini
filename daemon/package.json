@@ -2,7 +2,7 @@
   "name": "@backup-manager/daemon",
   "version": "0.0.1",
   "private": true,
-  "description": "Local API: registry of the PostgreSQL databases to back up",
+  "description": "Local API: registry of the databases to back up",
   "scripts": {
     "build": "nest build",
     "start": "nest start",

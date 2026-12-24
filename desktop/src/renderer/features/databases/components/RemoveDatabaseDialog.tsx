@@ -2,8 +2,8 @@ import type { MouseEvent } from 'react';
 import { Button, ButtonVariant, Dialog } from '@/components';
 import { isBackingUp } from '@/features/backups/helpers';
 import { useBackups } from '@/features/backups/hooks';
-import { folderOf } from '../helpers';
-import { useDeleteDatabase } from '../hooks';
+import { foldersOf } from '../helpers';
+import { useRemoveDatabase } from '../hooks';
 import type { RemoveDatabaseDialogProps } from '../types';
 
 export function RemoveDatabaseDialog({
@@ -11,16 +11,16 @@ export function RemoveDatabaseDialog({
   onClose,
 }: RemoveDatabaseDialogProps) {
   const backups = useBackups(id);
-  const remove = useDeleteDatabase();
+  const remove = useRemoveDatabase();
   const locations = backups.data?.flatMap(({ location }) => location ?? []);
   const hasBackups = Boolean(locations?.length);
   const isRunning = isBackingUp(backups.data);
   const isBlocked = backups.isPending || isRunning || remove.isPending;
   const error = backups.error ?? remove.error;
 
-  const removeOn = (deleteBackups: boolean) => (event: MouseEvent) => {
+  const removeOn = (removeBackups: boolean) => (event: MouseEvent) => {
     // A double-click on the row's "Remove" must not confirm.
-    if (event.detail <= 1) remove.mutate({ id, deleteBackups });
+    if (event.detail <= 1) remove.mutate({ id, removeBackups });
   };
 
   /* "Remove" stays last: it must not move under the pointer. */
@@ -32,7 +32,7 @@ export function RemoveDatabaseDialog({
           isBusy={isBlocked}
           onClick={removeOn(true)}
         >
-          Remove and delete backups
+          Remove with its backups
         </Button>
       )}
       <Button
@@ -75,7 +75,7 @@ export function RemoveDatabaseDialog({
       {locations && hasBackups && (
         <p className="database-backups-folder">
           {locations.length === 1 ? '1 backup' : `${locations.length} backups`}{' '}
-          in {folderOf(locations[0])}
+          in {foldersOf(locations)}
         </p>
       )}
       {isRunning && (

@@ -62,10 +62,10 @@ export class DaemonClient {
   }
 
   /** Refused while a backup runs; its backup files are kept unless asked. */
-  deleteDatabase(id: string, deleteBackups = false): Promise<void> {
+  removeDatabase(id: string, removeBackups = false): Promise<void> {
     return this.request(
       'DELETE',
-      `${this.databasePath(id)}?deleteBackups=${deleteBackups}`,
+      `${this.databasePath(id)}?removeBackups=${removeBackups}`,
     );
   }
 
@@ -83,7 +83,7 @@ export class DaemonClient {
   }
 
   /** Refused while a database uses it. */
-  deleteTag(id: string): Promise<void> {
+  removeTag(id: string): Promise<void> {
     return this.request('DELETE', `/tags/${encodeURIComponent(id)}`);
   }
 
@@ -136,7 +136,7 @@ export class DaemonClient {
     return this.request('PATCH', this.schedulePath(databaseId), { isPaused });
   }
 
-  deleteSchedule(databaseId: string): Promise<void> {
+  removeSchedule(databaseId: string): Promise<void> {
     return this.request('DELETE', this.schedulePath(databaseId));
   }
 

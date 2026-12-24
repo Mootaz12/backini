@@ -34,10 +34,10 @@ export function useSaveTag(initial: TagFormValues, id?: string) {
 export const useIsSavingTag = (): boolean =>
   useIsMutating({ mutationKey: SAVE_TAG_MUTATION_KEY }) > 0;
 
-export function useDeleteTag() {
+export function useRemoveTag() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => unwrap(window.backupManager.deleteTag(id)),
+    mutationFn: (id: string) => unwrap(window.backupManager.removeTag(id)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }),
   });

@@ -5,7 +5,7 @@ export function TagsTable({
   tags,
   isSaving,
   onEdit,
-  onDelete,
+  onRemove,
 }: TagsTableProps) {
   return (
     <DataTable
@@ -18,7 +18,6 @@ export function TagsTable({
           tag.color,
           <div className="tag-actions">
             <Button
-              variant={ButtonVariant.Quiet}
               aria-label={`Edit ${tag.name}`}
               isBusy={isSaving}
               onClick={() => onEdit(tag)}
@@ -26,12 +25,12 @@ export function TagsTable({
               Edit
             </Button>
             <Button
-              variant={ButtonVariant.Quiet}
-              aria-label={`Delete ${tag.name}`}
+              variant={ButtonVariant.Danger}
+              aria-label={`Remove ${tag.name}`}
               isBusy={isSaving}
-              onClick={() => onDelete(tag)}
+              onClick={() => onRemove(tag)}
             >
-              Delete
+              Remove
             </Button>
           </div>,
         ],

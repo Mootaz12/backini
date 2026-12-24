@@ -140,19 +140,19 @@ describe('Schedules', () => {
     });
   });
 
-  it('says when there is nothing to pause or delete', async () => {
+  it('says when there is nothing to pause or remove', async () => {
     const missing = { code: 'E0401' };
     await expect(daemon.pauseSchedule(databaseId, true)).rejects.toMatchObject(
       missing,
     );
-    await expect(daemon.deleteSchedule(databaseId)).rejects.toMatchObject(
+    await expect(daemon.removeSchedule(databaseId)).rejects.toMatchObject(
       missing,
     );
   });
 
   it('goes away on request, or with its database', async () => {
     await daemon.saveSchedule(databaseId, { cron });
-    await daemon.deleteSchedule(databaseId);
+    await daemon.removeSchedule(databaseId);
     expect(await daemon.listSchedules()).toEqual([]);
     await daemon.saveSchedule(databaseId, { cron });
     await entries.delete({ id: databaseId });

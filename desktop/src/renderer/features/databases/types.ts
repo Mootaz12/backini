@@ -23,6 +23,8 @@ export interface DatabaseFormValues {
   clearPassword: boolean;
   sslMode: SslMode;
   backupFormat: BackupFormat;
+  /** Empty for the daemon's own. */
+  backupFolder: string;
   testRestore: boolean;
 }
 
@@ -75,7 +77,7 @@ export interface RemoveDatabaseDialogProps {
 
 export interface DatabaseRemoval {
   id: string;
-  deleteBackups: boolean;
+  removeBackups: boolean;
 }
 
 export interface HealthStatusProps {
@@ -95,6 +97,13 @@ export interface LoadErrorProps {
 export interface DaemonStatusProps {
   isPending: boolean;
   isReachable: boolean;
+}
+
+/** What differs in the form from one engine to another. */
+export interface EngineTexts {
+  database: string;
+  formats: Record<BackupFormat, string>;
+  testRestore: string;
 }
 
 export interface SslModeText {

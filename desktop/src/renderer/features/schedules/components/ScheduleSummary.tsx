@@ -23,7 +23,7 @@ export function ScheduleSummary({
       </p>
       <div className="schedule-actions">
         <Button autoFocus={autoFocus} onClick={onEdit}>
-          Change
+          Edit
         </Button>
         <Button
           isBusy={pause.isPending}
@@ -32,7 +32,7 @@ export function ScheduleSummary({
           {isPaused ? 'Resume' : 'Pause'}
         </Button>
         <Button
-          variant={ButtonVariant.Quiet}
+          variant={ButtonVariant.Danger}
           onClick={() => {
             onRemoving();
             setIsRemoving(true);

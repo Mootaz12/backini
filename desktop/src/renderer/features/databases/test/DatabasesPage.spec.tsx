@@ -47,6 +47,7 @@ const shop: DatabaseResponse = {
   tag: { id: 'tag-1', name: 'local', color: '#7a8896' },
   backupFormat: BackupFormat.Sql,
   testRestore: true,
+  backupFolder: null,
 };
 
 const local: TagResponse = {
@@ -90,19 +91,20 @@ describe('DatabasesPage', () => {
     listDatabases: jest.fn<BackupManagerBridge['listDatabases']>(),
     createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
     updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
-    deleteDatabase: jest.fn<BackupManagerBridge['deleteDatabase']>(),
+    removeDatabase: jest.fn<BackupManagerBridge['removeDatabase']>(),
+    chooseFolder: jest.fn<BackupManagerBridge['chooseFolder']>(),
     listHealthChecks: jest.fn<BackupManagerBridge['listHealthChecks']>(),
     listLatestHealthChecks:
       jest.fn<BackupManagerBridge['listLatestHealthChecks']>(),
     listTags: jest.fn<BackupManagerBridge['listTags']>(),
     createTag: jest.fn<BackupManagerBridge['createTag']>(),
     updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
-    deleteTag: jest.fn<BackupManagerBridge['deleteTag']>(),
+    removeTag: jest.fn<BackupManagerBridge['removeTag']>(),
     prepareBackupTool: jest.fn<BackupManagerBridge['prepareBackupTool']>(),
     listSchedules: jest.fn<BackupManagerBridge['listSchedules']>(),
     saveSchedule: jest.fn<BackupManagerBridge['saveSchedule']>(),
     pauseSchedule: jest.fn<BackupManagerBridge['pauseSchedule']>(),
-    deleteSchedule: jest.fn<BackupManagerBridge['deleteSchedule']>(),
+    removeSchedule: jest.fn<BackupManagerBridge['removeSchedule']>(),
     listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
     startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
     listTestImages: jest.fn<BackupManagerBridge['listTestImages']>(),
@@ -148,7 +150,7 @@ describe('DatabasesPage', () => {
     bridge.listLatestHealthChecks.mockResolvedValue({ ok: true, data: [] });
     bridge.createDatabase.mockResolvedValue({ ok: true, data: shop });
     bridge.updateDatabase.mockResolvedValue({ ok: true, data: shop });
-    bridge.deleteDatabase.mockResolvedValue({ ok: true, data: undefined });
+    bridge.removeDatabase.mockResolvedValue({ ok: true, data: undefined });
     bridge.listTags.mockResolvedValue({ ok: true, data: [local, prod] });
     bridge.prepareBackupTool.mockResolvedValue({
       ok: true,
@@ -368,7 +370,106 @@ describe('DatabasesPage', () => {
       password: 'secret',
       sslMode: SslMode.Require,
       backupFormat: BackupFormat.Compressed,
+      backupFolder: '',
       testRestore: true,
+    });
+  });
+
+  it('adds a file with only its path', async () => {
+    const user = open();
+    await screen.findByText('Shop');
+    await user.click(button('Add a database'));
+    await user.type(screen.getByLabelText('Name'), 'Notes');
+    await user.type(screen.getByLabelText('Database'), 'shop');
+    await user.selectOptions(screen.getByLabelText('Engine'), 'SQLite');
+    for (const label of ['Host', 'Port', 'User', 'Password', 'Database']) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.queryByText('SSL encryption')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'SQL (.sql)' }));
+    screen.getByText('Readable text. Restore it with sqlite3.');
+    await user.click(screen.getByRole('radio', { name: 'Both' }));
+    expect(button('Test connection').disabled).toBe(true);
+    await user.type(screen.getByLabelText('File'), '/data/notes.db');
+    await user.click(button('Add database'));
+    await formToClose();
+    expect(bridge.createDatabase).toHaveBeenCalledWith({
+      name: 'Notes',
+      tagId: 'tag-1',
+      engine: DatabaseEngine.Sqlite,
+      databaseName: '/data/notes.db',
+      backupFormat: BackupFormat.Both,
+      backupFolder: '',
+      testRestore: true,
+    });
+  });
+
+  it('changes a file to a server with the usual settings', async () => {
+    const file = { host: '', port: 0, username: '', sslMode: SslMode.Disable };
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, ...file, engine: DatabaseEngine.Sqlite }],
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.selectOptions(screen.getByLabelText('Engine'), 'PostgreSQL');
+    await user.type(screen.getByLabelText('Database'), 'shop');
+    await user.type(screen.getByLabelText('User'), 'admin');
+    await user.click(button('Save changes'));
+    await formToClose();
+    expect(bridge.updateDatabase).toHaveBeenCalledWith(
+      'id-1',
+      expect.objectContaining({
+        host: 'localhost',
+        port: 5432,
+        sslMode: SslMode.Prefer,
+      }),
+    );
+  });
+
+  it('shows the path of a file, without password or SSL', async () => {
+    const databaseName = '/data/notes.db';
+    const engine = DatabaseEngine.Sqlite;
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, engine, databaseName, host: '', port: 0 }],
+    });
+    open();
+    await screen.findByText(databaseName);
+    screen.getByText('SQLite');
+  });
+
+  it('saves the backup folder chosen, and keeps it on cancel', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    screen.getByText('Default folder');
+    bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: '/mnt/disk' });
+    await user.click(button('Choose a folder'));
+    await screen.findByText('/mnt/disk');
+    bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: null });
+    await user.click(button('Choose a folder'));
+    expect(bridge.chooseFolder).toHaveBeenLastCalledWith('/mnt/disk');
+    await user.click(button('Save changes'));
+    await formToClose();
+    expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {
+      backupFolder: '/mnt/disk',
+    });
+  });
+
+  it('can go back to the default backup folder', async () => {
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [{ ...shop, backupFolder: '/mnt/disk' }],
+    });
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    await user.click(button('Use the default'));
+    expect(document.activeElement).toBe(button('Choose a folder'));
+    screen.getByText('Default folder');
+    await user.click(button('Save changes'));
+    await formToClose();
+    expect(bridge.updateDatabase).toHaveBeenCalledWith('id-1', {
+      backupFolder: '',
     });
   });
 
@@ -468,7 +569,7 @@ describe('DatabasesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Test connection' }));
     await screen.findByText('Connected (42 ms)');
     expect((await screen.findByRole('alert')).textContent).toBe('No internet');
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText('pg_dump 17');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(bridge.prepareBackupTool).toHaveBeenCalledWith({
@@ -539,30 +640,30 @@ describe('DatabasesPage', () => {
     await askToRemove(user);
     await user.click(button('Cancel'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(bridge.deleteDatabase).not.toHaveBeenCalled();
+    expect(bridge.removeDatabase).not.toHaveBeenCalled();
     await askToRemove(user);
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [] });
     await user.click(button('Remove'));
     await screen.findByText('No databases yet');
-    expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false);
+    expect(bridge.removeDatabase).toHaveBeenCalledWith('id-1', false);
   });
 
   it.each([
     ['Remove, keep backups', false],
-    ['Remove and delete backups', true],
-  ])('asks what to do with the backups: %s', async (name, deleteBackups) => {
+    ['Remove with its backups', true],
+  ])('asks what to do with the backups: %s', async (name, removeBackups) => {
     bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
     const user = open();
     await askToRemove(user);
     await screen.findByText('1 backup in /backups');
     await user.click(button(name));
     await waitFor(() =>
-      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', deleteBackups),
+      expect(bridge.removeDatabase).toHaveBeenCalledWith('id-1', removeBackups),
     );
   });
 
   it('says why a database can’t be removed', async () => {
-    bridge.deleteDatabase.mockResolvedValue({ ok: false, message: 'Running' });
+    bridge.removeDatabase.mockResolvedValue({ ok: false, message: 'Running' });
     const user = open();
     await askToRemove(user);
     await user.click(button('Remove'));
@@ -570,7 +671,7 @@ describe('DatabasesPage', () => {
   });
 
   it('can’t be cancelled once the removal has started', async () => {
-    bridge.deleteDatabase.mockReturnValue(never());
+    bridge.removeDatabase.mockReturnValue(never());
     const user = open();
     await askToRemove(user);
     await user.click(button('Remove'));
@@ -589,12 +690,12 @@ describe('DatabasesPage', () => {
     await askToRemove(user);
     await screen.findByText(/A backup is running/);
     await user.click(button('Remove'));
-    expect(bridge.deleteDatabase).not.toHaveBeenCalled();
+    expect(bridge.removeDatabase).not.toHaveBeenCalled();
     bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
     send(DaemonEvent.Backups);
     await screen.findByText('1 backup in /backups');
     await user.click(button('Remove, keep backups'));
-    expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false);
+    expect(bridge.removeDatabase).toHaveBeenCalledWith('id-1', false);
   });
 
   it('removes nothing while the backups are unknown', async () => {
@@ -605,10 +706,10 @@ describe('DatabasesPage', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
     bridge.listBackups.mockResolvedValue({ ok: true, data: [backup] });
     await user.click(button('Retry'));
-    await screen.findByRole('button', { name: 'Remove and delete backups' });
+    await screen.findByRole('button', { name: 'Remove with its backups' });
   });
 
-  it('sends the tag shown once the chosen one is deleted', async () => {
+  it('sends the tag shown once the chosen one is removed', async () => {
     const user = open();
     await user.click(
       await screen.findByRole('button', { name: 'Add a database' }),
@@ -678,10 +779,10 @@ describe('DatabasesPage', () => {
     await askToRemove(user);
     fireEvent.click(button('Remove'), { detail: 2 });
     await act(() => Promise.resolve());
-    expect(bridge.deleteDatabase).not.toHaveBeenCalled();
+    expect(bridge.removeDatabase).not.toHaveBeenCalled();
     fireEvent.click(button('Remove'), { detail: 1 });
     await waitFor(() =>
-      expect(bridge.deleteDatabase).toHaveBeenCalledWith('id-1', false),
+      expect(bridge.removeDatabase).toHaveBeenCalledWith('id-1', false),
     );
   });
 

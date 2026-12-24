@@ -19,6 +19,8 @@ export interface RestoreTest {
 export interface RestoreAttempt {
   /** Those tried, this one last. */
   images: string[];
+  /** What it was restored in. */
+  place: string;
   /** False when the server could not even start. */
   isReady: boolean;
   /** Null when everything was restored. */

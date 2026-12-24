@@ -14,7 +14,7 @@ export function tagsCommand(daemon: DaemonClient): Command {
 
   tags
     .command('add')
-    .description('Create a tag')
+    .description('Add a tag')
     .requiredOption('--name <name>', 'lowercase letters, digits and dashes')
     .requiredOption('--color <color>', 'like "#ae2f28", with the quotes')
     .action(async (options: TagOptions) =>
@@ -35,10 +35,10 @@ export function tagsCommand(daemon: DaemonClient): Command {
   tags
     .command('remove')
     .argument('<name>')
-    .description('Delete a tag that no database uses')
+    .description('Remove a tag that no database uses')
     .action(async (name: string) => {
       const { id } = await findTag(daemon, name);
-      await daemon.deleteTag(id);
+      await daemon.removeTag(id);
       console.log('Tag removed.');
     });
 

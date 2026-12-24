@@ -18,8 +18,10 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.CreateDatabase, body),
   updateDatabase: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateDatabase, id, body),
-  deleteDatabase: (id, deleteBackups) =>
-    ipcRenderer.invoke(BridgeChannel.DeleteDatabase, id, deleteBackups),
+  removeDatabase: (id, removeBackups) =>
+    ipcRenderer.invoke(BridgeChannel.RemoveDatabase, id, removeBackups),
+  chooseFolder: (current) =>
+    ipcRenderer.invoke(BridgeChannel.ChooseFolder, current),
   listHealthChecks: (databaseId, query) =>
     ipcRenderer.invoke(BridgeChannel.ListHealthChecks, databaseId, query),
   listLatestHealthChecks: () =>
@@ -28,7 +30,7 @@ const bridge: BackupManagerBridge = {
   createTag: (body) => ipcRenderer.invoke(BridgeChannel.CreateTag, body),
   updateTag: (id, body) =>
     ipcRenderer.invoke(BridgeChannel.UpdateTag, id, body),
-  deleteTag: (id) => ipcRenderer.invoke(BridgeChannel.DeleteTag, id),
+  removeTag: (id) => ipcRenderer.invoke(BridgeChannel.RemoveTag, id),
   prepareBackupTool: (body) =>
     ipcRenderer.invoke(BridgeChannel.PrepareBackupTool, body),
   listSchedules: () => ipcRenderer.invoke(BridgeChannel.ListSchedules),
@@ -36,8 +38,8 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.SaveSchedule, databaseId, body),
   pauseSchedule: (databaseId, isPaused) =>
     ipcRenderer.invoke(BridgeChannel.PauseSchedule, databaseId, isPaused),
-  deleteSchedule: (databaseId) =>
-    ipcRenderer.invoke(BridgeChannel.DeleteSchedule, databaseId),
+  removeSchedule: (databaseId) =>
+    ipcRenderer.invoke(BridgeChannel.RemoveSchedule, databaseId),
   listBackups: (databaseId) =>
     ipcRenderer.invoke(BridgeChannel.ListBackups, databaseId),
   startBackup: (databaseId) =>

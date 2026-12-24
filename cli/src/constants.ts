@@ -15,3 +15,9 @@ export const DATE_INPUT_FORMATS = [
 export const TIME_INPUT_FORMATS = ['YYYY-MM-DD HH:mm', 'YYYY-MM-DD H:mm'];
 
 export const BACKUP_POLL_MS = 500;
+
+export const DATABASE_HELP =
+  'database to back up; for sqlite, the full path of its file';
+
+export const BACKUP_FOLDER_HELP =
+  "existing folder for its backups, as a full path; '' for the daemon's own";

@@ -9,6 +9,7 @@ import { DatabasesService } from '@databases/services/databases.service';
 import { TagsService } from '@databases/services/tags.service';
 import { EventsModule } from '@events';
 import { SecretsModule } from '@secrets';
+import { StorageModule } from '@storage';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { SecretsModule } from '@secrets';
     ConnectionsModule,
     EventsModule,
     SecretsModule,
+    StorageModule,
   ],
   controllers: [DatabasesController, TagsController],
   providers: [DatabasesService, TagsService],

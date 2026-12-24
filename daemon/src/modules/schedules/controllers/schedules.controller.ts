@@ -67,9 +67,9 @@ export class SchedulesController {
 
   @Delete('databases/:id/schedule')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a schedule; its backups stay' })
+  @ApiOperation({ summary: 'Remove a schedule; its backups stay' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiNoContentResponse({ description: 'Deleted.' })
+  @ApiNoContentResponse({ description: 'Removed.' })
   @ApiScheduleNotFoundResponse()
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.schedules.remove(id);

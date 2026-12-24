@@ -16,7 +16,7 @@ describe('tags', () => {
     listTags: jest.fn<DaemonClient['listTags']>(),
     createTag: jest.fn<DaemonClient['createTag']>(),
     updateTag: jest.fn<DaemonClient['updateTag']>(),
-    deleteTag: jest.fn<DaemonClient['deleteTag']>(),
+    removeTag: jest.fn<DaemonClient['removeTag']>(),
   };
   const table = jest.spyOn(console, 'table');
 
@@ -53,13 +53,13 @@ describe('tags', () => {
       color: '#e0a030',
     });
     await run('remove prod');
-    expect(daemon.deleteTag).toHaveBeenCalledWith('tag-1');
+    expect(daemon.removeTag).toHaveBeenCalledWith('tag-1');
   });
 
   it('says when no tag has the name', async () => {
     await expect(run('remove nope')).rejects.toThrow(
       'No tag is named "nope". Tags: prod',
     );
-    expect(daemon.deleteTag).not.toHaveBeenCalled();
+    expect(daemon.removeTag).not.toHaveBeenCalled();
   });
 });

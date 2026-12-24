@@ -1,21 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { type BackupFileFormat, DatabaseEngine } from '@backup-manager/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
+import { SqliteConnector } from '@connections/connectors/sqlite.connector';
 import { BackupToolDto } from '@connections/dto/backup-tool.dto';
 import { ConnectionTestDto } from '@connections/dto/connection-test.dto';
 import type {
   ConnectionTarget,
   DatabaseConnector,
 } from '@connections/types/connection.types';
-import type { TestServer } from '@connections/types/test-server.types';
+import type {
+  LocalRestore,
+  TestServer,
+} from '@connections/types/test-server.types';
 
 /** Connects to the databases to back up, whatever their engine. */
 @Injectable()
 export class ConnectionsService {
   private readonly connectors: Record<DatabaseEngine, DatabaseConnector>;
 
-  constructor(postgres: PostgresConnector) {
-    this.connectors = { [DatabaseEngine.Postgres]: postgres };
+  constructor(postgres: PostgresConnector, sqlite: SqliteConnector) {
+    this.connectors = {
+      [DatabaseEngine.Postgres]: postgres,
+      [DatabaseEngine.Sqlite]: sqlite,
+    };
   }
 
   /** Throws DatabaseConnectionException when it cannot log in. */
@@ -49,13 +56,15 @@ export class ConnectionsService {
   }
 
   /** Throws DatabaseConnectionException when it cannot log in. */
-  describeTestServer(target: ConnectionTarget): Promise<TestServer> {
-    return this.connectors[target.engine].describeTestServer(target);
+  describeRestore(
+    target: ConnectionTarget,
+  ): Promise<TestServer | LocalRestore> {
+    return this.connectors[target.engine].describeRestore(target);
   }
 
   testImageRepositories(): string[] {
-    return Object.values(this.connectors).map(
-      ({ testImageRepository }) => testImageRepository,
+    return Object.values(this.connectors).flatMap(
+      ({ testImageRepository }) => testImageRepository ?? [],
     );
   }
 }

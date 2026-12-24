@@ -97,6 +97,36 @@ check_schedule() {
   echo "OK    Schedule: ran by itself on PostgreSQL $version"
 }
 
+# With the sqlite3 command, which the daemon does not use.
+check_sqlite() {
+  local id backup file files expected
+  lite() { compose exec -T daemon sqlite3 "$@"; }
+  lite /data/shop.db <seed-sqlite.sql || fail "SQLite seed"
+  cli databases test --engine sqlite --database /data/shop.db || fail "SQLite test"
+  cli databases test --engine sqlite --database /data/none.db >/dev/null 2>&1 && fail "SQLite missing file"
+  compose exec -T daemon test ! -e /data/none.db || fail "SQLite file created"
+  id=$(cli databases add --name SQLite --engine sqlite --database /data/shop.db \
+    --tag prod --backup-format both | grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') || fail "SQLite add"
+  backup=$(cli databases backup "$id" 2>&1) || fail "SQLite backup: $backup"
+  [[ $(grep -c "'Restored'" <<<"$backup") == 2 ]] || fail "SQLite restore test: $backup"
+  files=$(last_backups "$id" 2)
+  [[ $(wc -l <<<"$files") == 2 ]] || fail "SQLite files: $files"
+  compose exec -T daemon sh -c "sqlite3 /data/sql.db <'$(grep 'sql$' <<<"$files")' &&
+    gunzip <'$(grep 'bak$' <<<"$files")' >/data/bak.db" || fail "SQLite restore"
+  expected=$(lite /data/shop.db .dump | sort | sha256sum)
+  for file in sql bak; do
+    [[ $(lite "/data/$file.db" .dump | sort | sha256sum) == "$expected" ]] || fail "SQLite $file: the data differs"
+    [[ $(lite "/data/$file.db" 'PRAGMA integrity_check; PRAGMA user_version;' | xargs) == 'ok 7' ]] || fail "SQLite $file: damaged"
+    [[ $(lite "/data/$file.db" "SELECT count(*) FROM search('café')") == 20000 ]] || fail "SQLite $file: search"
+  done
+  cli databases update "$id" --backup-folder /data/none >/dev/null 2>&1 && fail "missing backup folder"
+  compose exec -T daemon mkdir /data/chosen
+  cli databases update "$id" --backup-folder /data/chosen >/dev/null || fail "backup folder"
+  cli databases backup "$id" >/dev/null 2>&1 || fail "backup in a chosen folder"
+  [[ $(compose exec -T daemon ls /data/chosen | wc -l) == 2 ]] || fail "chosen folder: wrong files"
+  echo "OK    SQLite: .sql and .bak restored, same data, tested by the daemon, also in a chosen folder"
+}
+
 read -r first _ <<<"$VERSIONS"
 # shellcheck disable=SC2086
 if ! compose up --build --wait daemon $(printf "postgres-%s " $VERSIONS) >"$logs/up" 2>&1; then
@@ -114,13 +144,15 @@ docker network connect "$NETWORK" "$(compose ps -q daemon)"
 declare -A jobs
 (check_schedule "$first") >"$logs/schedule" 2>&1 &
 jobs[schedule]=$!
+(check_sqlite) >"$logs/sqlite" 2>&1 &
+jobs[sqlite]=$!
 for version in $VERSIONS; do
   (check_version "$version") >"$logs/$version" 2>&1 &
   jobs[$version]=$!
 done
 
 status=0
-for job in $VERSIONS schedule; do
+for job in $VERSIONS sqlite schedule; do
   if wait "${jobs[$job]}"; then
     grep '^OK' "$logs/$job"
   else

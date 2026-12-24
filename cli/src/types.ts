@@ -15,13 +15,12 @@ export interface DatabaseOptions {
   sslMode?: SslMode;
   backupFormat?: BackupFormat;
   testRestore?: boolean;
+  backupFolder?: string;
   password?: boolean;
   clearPassword?: boolean;
 }
 
-export type RequiredConnection = Required<
-  Pick<DatabaseOptions, 'host' | 'database' | 'user'>
->;
+export type RequiredConnection = Required<Pick<DatabaseOptions, 'database'>>;
 
 export type RequiredOptions = RequiredConnection & {
   name: string;
@@ -29,7 +28,7 @@ export type RequiredOptions = RequiredConnection & {
 };
 
 export interface RemoveOptions {
-  deleteBackups?: boolean;
+  removeBackups?: boolean;
 }
 
 export interface ScheduleOptions {

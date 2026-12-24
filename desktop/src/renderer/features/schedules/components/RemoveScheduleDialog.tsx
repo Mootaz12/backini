@@ -1,12 +1,12 @@
 import { Button, ButtonVariant, Dialog } from '@/components';
-import { useDeleteSchedule } from '../hooks';
+import { useRemoveSchedule } from '../hooks';
 import type { RemoveScheduleDialogProps } from '../types';
 
 export function RemoveScheduleDialog({
   databaseId,
   onClose,
 }: RemoveScheduleDialogProps) {
-  const remove = useDeleteSchedule(databaseId);
+  const remove = useRemoveSchedule(databaseId);
 
   return (
     <Dialog

@@ -1,15 +1,19 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { ipcMain } from 'electron';
+import { dialog, ipcMain } from 'electron';
 import type { DaemonClient } from '@backup-manager/shared/client';
 import { BridgeChannel } from '../../bridge/bridge.constants';
 import { registerBridgeHandlers } from '../bridge.handlers';
 
-jest.mock('electron', () => ({ ipcMain: { handle: jest.fn() } }));
+jest.mock('electron', () => ({
+  ipcMain: { handle: jest.fn() },
+  dialog: { showOpenDialog: jest.fn() },
+  BrowserWindow: { fromWebContents: () => null },
+}));
 
 describe('registerBridgeHandlers', () => {
   const daemon = {
     updateDatabase: jest.fn<DaemonClient['updateDatabase']>(),
-    deleteDatabase: jest.fn<DaemonClient['deleteDatabase']>(),
+    removeDatabase: jest.fn<DaemonClient['removeDatabase']>(),
   };
   registerBridgeHandlers(daemon as unknown as DaemonClient);
   const handlers = new Map(jest.mocked(ipcMain.handle).mock.calls);
@@ -30,9 +34,23 @@ describe('registerBridgeHandlers', () => {
     expect(daemon.updateDatabase).toHaveBeenCalledWith('1', { port: 5433 });
   });
 
+  it.each([
+    [['/mnt/disk'], '/mnt/disk'],
+    [[], null],
+  ])('answers the chosen folder %j with %j', async (filePaths, data) => {
+    const canceled = !filePaths.length;
+    jest
+      .mocked(dialog.showOpenDialog)
+      .mockResolvedValue({ canceled, filePaths });
+    await expect(invoke(BridgeChannel.ChooseFolder, '')).resolves.toEqual({
+      ok: true,
+      data,
+    });
+  });
+
   it('turns a failure into its message', async () => {
-    daemon.deleteDatabase.mockRejectedValue(new Error('Not found'));
-    await expect(invoke(BridgeChannel.DeleteDatabase, '1')).resolves.toEqual({
+    daemon.removeDatabase.mockRejectedValue(new Error('Not found'));
+    await expect(invoke(BridgeChannel.RemoveDatabase, '1')).resolves.toEqual({
       ok: false,
       message: 'Not found',
     });

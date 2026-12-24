@@ -27,7 +27,7 @@ describe('ScheduleSection', () => {
   const listSchedules = jest.fn<BackupManagerBridge['listSchedules']>();
   const saveSchedule = jest.fn<BackupManagerBridge['saveSchedule']>();
   const pauseSchedule = jest.fn<BackupManagerBridge['pauseSchedule']>();
-  const deleteSchedule = jest.fn<BackupManagerBridge['deleteSchedule']>();
+  const removeSchedule = jest.fn<BackupManagerBridge['removeSchedule']>();
 
   const answer = (...data: ScheduleResponse[]) =>
     listSchedules.mockResolvedValue({ ok: true, data });
@@ -61,11 +61,11 @@ describe('ScheduleSection', () => {
       listSchedules,
       saveSchedule,
       pauseSchedule,
-      deleteSchedule,
+      removeSchedule,
     } as unknown as BackupManagerBridge;
     saveSchedule.mockResolvedValue({ ok: true, data: schedule });
     pauseSchedule.mockResolvedValue({ ok: true, data: schedule });
-    deleteSchedule.mockResolvedValue({ ok: true, data: undefined });
+    removeSchedule.mockResolvedValue({ ok: true, data: undefined });
   });
 
   afterEach(cleanup);
@@ -89,13 +89,13 @@ describe('ScheduleSection', () => {
     expect(saveSchedule).toHaveBeenCalledWith('id-1', {
       cron: '30 4 * * 1,2,3,4,5',
     });
-    expect(document.activeElement).toBe(await button('Change'));
+    expect(document.activeElement).toBe(await button('Edit'));
   });
 
   it('starts the expression from the days chosen, and back', async () => {
     answer(schedule);
     const user = open();
-    await user.click(await button('Change'));
+    await user.click(await button('Edit'));
     await user.click(screen.getByLabelText('Cron expression'));
     const expression = screen.getByLabelText<HTMLInputElement>('Expression');
     expect(expression.value).toBe(schedule.cron);
@@ -113,7 +113,7 @@ describe('ScheduleSection', () => {
   it('keeps an expression that is more than days and a time', async () => {
     answer({ ...schedule, cron: '0 3 1 * *' });
     const user = open();
-    await user.click(await button('Change'));
+    await user.click(await button('Edit'));
     await user.click(screen.getByLabelText('Every day'));
     await user.click(screen.getByLabelText('Cron expression'));
     const expression = screen.getByLabelText<HTMLInputElement>('Expression');
@@ -143,7 +143,7 @@ describe('ScheduleSection', () => {
   it('can’t save what never runs', async () => {
     answer({ ...schedule, cron: '0 3 1 * *' });
     const user = open();
-    await user.click(await button('Change'));
+    await user.click(await button('Edit'));
     const expression = screen.getByLabelText('Expression');
     await user.clear(expression);
     await user.type(expression, '0 0 31 2 *');
@@ -181,10 +181,10 @@ describe('ScheduleSection', () => {
     answer(schedule);
     const user = open();
     await user.click(await button('Remove'));
-    expect(deleteSchedule).not.toHaveBeenCalled();
+    expect(removeSchedule).not.toHaveBeenCalled();
     answer();
     await user.click(await button('Remove schedule'));
     expect(document.activeElement).toBe(await button('Schedule backups'));
-    expect(deleteSchedule).toHaveBeenCalledWith('id-1');
+    expect(removeSchedule).toHaveBeenCalledWith('id-1');
   });
 });

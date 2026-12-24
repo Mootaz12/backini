@@ -14,7 +14,7 @@ export function ConnectionTestDialog({
         Connected ({result.durationMs} ms)
       </p>
       <dl className="connection-test-details">
-        <dt>Server</dt>
+        <dt>Version</dt>
         <dd>{result.serverVersion}</dd>
         <dt>Backup tool</dt>
         <dd role="status">
@@ -30,7 +30,7 @@ export function ConnectionTestDialog({
       )}
       {!tool.data && tool.errorUpdateCount > 0 && (
         <Button isBusy={tool.isFetching} onClick={() => void tool.refetch()}>
-          Try again
+          Retry
         </Button>
       )}
     </Dialog>
