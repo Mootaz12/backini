@@ -1,0 +1,15 @@
+[Unit]
+Description=Backup Manager daemon
+# Not for the login screen, which has a user of its own.
+ConditionUser=!@system
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+ExecStart="/opt/Backup Manager/resources/server/backup-manager-daemon"
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

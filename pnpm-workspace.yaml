@@ -35,6 +35,7 @@ catalog:
 allowBuilds:
   better-sqlite3: true
   electron: true
+  electron-winstaller: false
   esbuild: true
   '@parcel/watcher': false
   '@scarf/scarf': false

@@ -10,3 +10,5 @@
 docs
 daemon/backups
 daemon/tools
+packaging/build
+packaging/dist

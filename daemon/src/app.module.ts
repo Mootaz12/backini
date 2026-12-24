@@ -24,7 +24,12 @@ import { TestImagesModule } from '@test-images';
       load: [appConfig, secretsConfig, storageConfig, toolsConfig],
       validate: validateEnv,
     }),
-    TypeOrmModule.forRoot({ ...AppDataSource.options, autoLoadEntities: true }),
+    TypeOrmModule.forRoot({
+      ...AppDataSource.options,
+      autoLoadEntities: true,
+      // Installed, nobody runs them by hand.
+      migrationsRun: process.env.NODE_ENV === 'production',
+    }),
     ScheduleModule.forRoot(),
     BackupsModule,
     DatabasesModule,

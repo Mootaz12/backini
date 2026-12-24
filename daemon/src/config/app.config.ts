@@ -2,6 +2,7 @@ import { registerAs } from '@nestjs/config';
 import { DEFAULT_DAEMON_PORT } from '@backup-manager/shared';
 
 export const appConfig = registerAs('app', () => ({
+  version: process.env.VERSION ?? 'dev',
   port: Number(process.env.PORT ?? DEFAULT_DAEMON_PORT),
   host: '127.0.0.1',
   globalPrefix: 'api',

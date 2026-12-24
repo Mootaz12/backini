@@ -10,6 +10,7 @@
   --accent-soft: light-dark(#e3edf6, #1f3042);
   --good: light-dark(#24784f, #6fcb9b);
   --danger: light-dark(#ae2f28, #ff9d94);
+  --version-height: 32px;
   --mono: 'IBM Plex Mono', monospace;
   font-family: 'IBM Plex Sans Variable', sans-serif;
   font-size: 14px;
@@ -30,6 +31,22 @@ ul,
 fieldset {
   margin: 0;
   padding: 0;
+}
+
+/* Keeps a focused element out from under the version. */
+html {
+  scroll-padding-top: var(--version-height);
+}
+
+.app-version {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--version-height);
+  padding: 8px 32px 0;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 12px;
 }
 
 :focus-visible {
