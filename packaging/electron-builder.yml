@@ -19,9 +19,9 @@ linux:
   syncDesktopName: true
   synopsis: Back up PostgreSQL and SQLite databases
   maintainer: Mootaz12 <Mootaz12@users.noreply.github.com>
-  artifactName: backup-manager_${version}_${arch}.${ext}
+  artifactName: backini_${version}_${arch}.${ext}
 deb:
-  packageName: backup-manager
+  packageName: backini
   # Those of Electron, then those of Node and the service.
   depends:
     - libgtk-3-0t64 | libgtk-3-0
@@ -37,6 +37,9 @@ deb:
     - init-system-helpers
   afterInstall: ../packaging/build/after-install.sh
   fpm:
+    # Its former name, not the one of Ubuntu.
+    - '--conflicts=backup-manager (<< 0.3)'
+    - '--replaces=backup-manager (<< 0.3)'
     - --before-remove=../packaging/before-remove.sh
-    - ../packaging/backup-manager=/usr/bin/backup-manager
-    - ../packaging/backup-manager.service=/usr/lib/systemd/user/backup-manager.service
+    - ../packaging/backini=/usr/bin/backini
+    - ../packaging/backini.service=/usr/lib/systemd/user/backini.service

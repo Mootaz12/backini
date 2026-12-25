@@ -28,7 +28,7 @@ describe('main', () => {
     const log = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    process.argv = ['node', 'backup-manager', 'databases'];
+    process.argv = ['node', 'backini', 'databases'];
     jest.requireActual('../main');
     await new Promise(setImmediate);
     expect(process.exitCode).toBe(130);

@@ -5,7 +5,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Back up PostgreSQL and SQLite databases on a schedule, and test that each backup restores",
-  "homepage": "https://github.com/Mootaz12/backup-manager",
+  "homepage": "https://github.com/Mootaz12/backini",
   "main": "dist/main.js",
   "scripts": {
     "build": "node esbuild.mjs && vite build",

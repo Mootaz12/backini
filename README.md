@@ -22,20 +22,26 @@ Backs up PostgreSQL and SQLite databases. Backups start on demand or on a schedu
 
 ## Install
 
-On Ubuntu 24.04 or newer, or a system based on it such as Linux Mint 22 (64-bit Intel or AMD), download the `.deb` of the [last release](https://github.com/Mootaz12/backup-manager/releases/latest), then:
+On Ubuntu 24.04 or newer, or a system based on it such as Linux Mint 22 (64-bit Intel or AMD), download the `.deb` of the [last release](https://github.com/Mootaz12/backini/releases/latest), then:
 
 ```bash
-sudo apt install ./backup-manager_*_amd64.deb
+sudo apt install ./backini_*_amd64.deb
 ```
 
-It installs the desktop app, the `backup-manager` command, and the daemon, which starts by itself when you log in. To update, install the newer `.deb` the same way.
+It installs the desktop app, the `backini` command, and the daemon, which starts by itself when you log in. To update, install the newer `.deb` the same way.
+
+Up to 0.2.0 the package was named `backup-manager`, like another tool of Ubuntu that `apt upgrade` installs in its place. If you had it, remove it in the same command, once; your data is kept:
+
+```bash
+sudo apt install ./backini_*_amd64.deb backup-manager-
+```
 
 - Your databases, passwords and backups are in `~/.local/share/backup-manager`. Removing the package keeps them.
-- To change a setting of `daemon/.env.example`, put it in a `.env` file in that folder, then run `systemctl --user restart backup-manager`. Leave `PORT` as it is: the app and the command look for the daemon on 4310.
+- To change a setting of `daemon/.env.example`, put it in a `.env` file in that folder, then run `systemctl --user restart backini`. Leave `PORT` as it is: the app and the command look for the daemon on 4310.
 - One user per computer: if two are logged in, the second one's app shows the databases of the first.
-- To keep the daemon from starting: `systemctl --user mask --now backup-manager`. Updates respect it.
+- To keep the daemon from starting: `systemctl --user mask --now backini`. Updates respect it.
 - The daemon stops when you log out. To keep it running: `sudo loginctl enable-linger $USER`.
-- Its log: `journalctl --user -u backup-manager`.
+- Its log: `journalctl --user -u backini`.
 
 ## Run from the code
 
