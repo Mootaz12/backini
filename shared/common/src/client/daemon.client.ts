@@ -24,7 +24,7 @@ import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
-  DOCKER_TIMEOUT_MS,
+  PODMAN_TIMEOUT_MS,
   TOOL_DOWNLOAD_TIMEOUT_MS,
 } from '../timing/timing.constants';
 import type { ErrorBody } from './client.types';
@@ -109,14 +109,14 @@ export class DaemonClient {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
   }
 
-  /** The Docker images that restore tests can use. */
+  /** The Podman images that restore tests can use. */
   listTestImages(): Promise<TestImageResponse[]> {
     return this.request(
       'GET',
       '/test-images',
       undefined,
-      // It asks Docker three things.
-      3 * DOCKER_TIMEOUT_MS + DAEMON_READ_TIMEOUT_MS,
+      /** It asks Podman three things. */
+      3 * PODMAN_TIMEOUT_MS + DAEMON_READ_TIMEOUT_MS,
     );
   }
 

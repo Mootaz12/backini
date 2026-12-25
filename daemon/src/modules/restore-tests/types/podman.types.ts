@@ -1,5 +1,5 @@
-/** What `docker image inspect` says, in part. */
-export interface DockerImage {
+/** What `podman image inspect` says, in part. */
+export interface PodmanImage {
   Id: string;
   RepoTags: string[] | null;
   Size: number;

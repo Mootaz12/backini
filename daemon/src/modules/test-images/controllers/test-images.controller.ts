@@ -16,12 +16,12 @@ export class TestImagesController {
 
   @Get()
   @ApiOperation({
-    summary: 'List the Docker images of the restore tests on this computer',
+    summary: 'List the Podman images of the restore tests on this computer',
   })
   @ApiOkResponse({ type: TestImageDto, isArray: true })
   @ApiUnprocessableEntityResponse({
     type: ErrorResponseDto,
-    description: 'Docker does not answer (E0210).',
+    description: 'Podman does not answer (E0210).',
   })
   findAll(): Promise<TestImageDto[]> {
     return this.images.findAll();

@@ -60,13 +60,13 @@ describe('ImagesPage', () => {
     );
   });
 
-  it('says when there is none, or no Docker', async () => {
+  it('says when there is none, or no Podman', async () => {
     listTestImages.mockResolvedValueOnce({ ok: true, data: [] });
     open();
     await screen.findByText('No images yet.');
     cleanup();
-    listTestImages.mockResolvedValueOnce({ ok: false, message: 'No Docker' });
+    listTestImages.mockResolvedValueOnce({ ok: false, message: 'No Podman' });
     open();
-    expect((await screen.findByRole('alert')).textContent).toBe('No Docker');
+    expect((await screen.findByRole('alert')).textContent).toBe('No Podman');
   });
 });

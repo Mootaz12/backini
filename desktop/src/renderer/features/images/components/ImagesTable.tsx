@@ -11,7 +11,7 @@ import type { ImagesTableProps } from '../types';
 export function ImagesTable({ images }: ImagesTableProps) {
   return (
     <DataTable
-      label="Docker images"
+      label="Podman images"
       columns={['Image', 'Can I remove it?', 'Size', 'Downloaded at', 'Why']}
       rows={images.map((image) => ({
         id: image.name,

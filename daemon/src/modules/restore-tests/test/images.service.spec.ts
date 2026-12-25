@@ -14,7 +14,7 @@ import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { AppDataSource } from '@daemon-config';
 import type { ConnectionsService } from '@connections';
 import { DownloadedImage } from '@restore-tests/entities/downloaded-image.entity';
-import { DockerService } from '@restore-tests/services/docker.service';
+import { PodmanService } from '@restore-tests/services/podman.service';
 import { ImagesService } from '@restore-tests/services/images.service';
 
 describe('ImagesService', () => {
@@ -25,12 +25,12 @@ describe('ImagesService', () => {
   let service: ImagesService;
 
   const install = async (script: string) => {
-    const path = join(folder, 'docker');
+    const path = join(folder, 'podman');
     await writeFile(path, `#!/bin/sh\ncase "$*" in\n${script}\nesac\n`);
     await chmod(path, 0o755);
   };
 
-  /** Answers of a Docker that has these images. */
+  /** Answers of a Podman that has these images. */
   const has = (...images: { Id: string; RepoTags: string[] }[]) => {
     const answer = JSON.stringify(
       images.map((image) => ({ ...image, Size: 1024 })),
@@ -54,7 +54,7 @@ describe('ImagesService', () => {
     service = new ImagesService(
       dataSource.getRepository(DownloadedImage),
       { testImageRepositories: () => ['db'] } as unknown as ConnectionsService,
-      new DockerService(),
+      new PodmanService(),
     );
   });
 
@@ -68,7 +68,7 @@ describe('ImagesService', () => {
   const download = async (name: string, Id: string) => {
     const flag = join(folder, 'pulled');
     await rm(flag, { force: true });
-    await install(`"image inspect ${name}")
+    await install(`"image inspect docker.io/library/${name}")
   test -f ${flag} || exit 1
   echo '[{"Id":"${Id}"}]' ;;
 "pull"*) touch ${flag} ;;`);
@@ -79,8 +79,11 @@ describe('ImagesService', () => {
     await download('db:1.2', 'ours');
     await install(
       has(
-        { Id: 'ours', RepoTags: ['db:1.2'] },
-        { Id: 'busy', RepoTags: ['db:1', 'other/db:1'] },
+        { Id: 'ours', RepoTags: ['docker.io/library/db:1.2'] },
+        {
+          Id: 'busy',
+          RepoTags: ['docker.io/library/db:1', 'quay.io/other/db:1'],
+        },
       ),
     );
     await expect(service.get(['db:1'], signal)).resolves.toBe('db:1');
@@ -104,7 +107,7 @@ describe('ImagesService', () => {
     await download('db:1.2', 'ours');
     await install(has());
     await expect(service.findAll()).resolves.toEqual([]);
-    await install(has({ Id: 'ours', RepoTags: ['db:1.2'] }));
+    await install(has({ Id: 'ours', RepoTags: ['docker.io/library/db:1.2'] }));
     await expect(service.findAll()).resolves.toMatchObject([
       { downloadedAt: null },
     ]);
@@ -112,12 +115,14 @@ describe('ImagesService', () => {
 
   it('does not take an image that replaced its own as its own', async () => {
     await download('db:1.2', 'ours');
-    await install(has({ Id: 'theirs', RepoTags: ['db:1.2'] }));
+    await install(
+      has({ Id: 'theirs', RepoTags: ['docker.io/library/db:1.2'] }),
+    );
     await expect(service.findAll()).resolves.toMatchObject([
       { downloadedAt: null },
     ]);
     await download('db:1.2', 'again');
-    await install(has({ Id: 'again', RepoTags: ['db:1.2'] }));
+    await install(has({ Id: 'again', RepoTags: ['docker.io/library/db:1.2'] }));
     await expect(service.findAll()).resolves.toMatchObject([
       { downloadedAt: expect.any(Date) },
     ]);
@@ -132,13 +137,13 @@ describe('ImagesService', () => {
     expect(error).toHaveBeenCalled();
   });
 
-  it('lists none, or says that Docker does not answer', async () => {
+  it('lists none, or says that Podman does not answer', async () => {
     await install('"image ls"*) ;;');
     await expect(service.findAll()).resolves.toEqual([]);
     await install("*) echo 'Cannot connect' >&2; exit 1 ;;");
     await expect(service.findAll()).rejects.toMatchObject({
       code: 'E0210',
-      message: 'Docker does not answer: Cannot connect',
+      message: 'Podman does not answer: Cannot connect',
     });
   });
 });

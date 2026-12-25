@@ -13,7 +13,7 @@ import { HttpExceptionFilter } from '@backup-manager/nest-shared';
 import { DaemonClient } from '@backup-manager/shared/client';
 import { BackupsService } from '@backups';
 import { DatabasesService } from '@databases';
-import { DockerUnavailableException } from '@daemon-exceptions/backup.exception';
+import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
 import { ImagesService } from '@restore-tests';
 import { TestImagesController } from '@test-images/controllers/test-images.controller';
 import { TestImagesService } from '@test-images/services/test-images.service';
@@ -88,11 +88,11 @@ describe('test images', () => {
     ]);
   });
 
-  it('says that Docker does not answer', async () => {
-    images.findAll.mockRejectedValue(new DockerUnavailableException('Off'));
+  it('says that Podman does not answer', async () => {
+    images.findAll.mockRejectedValue(new PodmanUnavailableException('Off'));
     await expect(daemon.listTestImages()).rejects.toMatchObject({
       code: 'E0210',
-      message: 'Docker does not answer: Off',
+      message: 'Podman does not answer: Off',
     });
   });
 });

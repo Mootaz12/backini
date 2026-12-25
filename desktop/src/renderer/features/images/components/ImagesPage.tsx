@@ -9,8 +9,8 @@ export function ImagesPage({ onBack }: ImagesPageProps) {
 
   return (
     <DetailPage
-      title="Docker images"
-      note="Restore tests download the image of each server’s version, and keep it. To remove one, run: docker image rm <image>"
+      title="Podman images"
+      note="Restore tests download the image of each server’s version, and keep it. To remove one, run: podman image rm <image>"
       onBack={onBack}
     >
       {error && (

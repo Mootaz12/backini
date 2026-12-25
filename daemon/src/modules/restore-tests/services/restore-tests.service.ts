@@ -11,8 +11,8 @@ import {
   CONTAINER_PREFIX,
   MAX_NOTE_LENGTH,
   TEST_TIMEOUT_MS,
-} from '@restore-tests/constants/docker.constants';
-import { DockerService } from '@restore-tests/services/docker.service';
+} from '@restore-tests/constants/podman.constants';
+import { PodmanService } from '@restore-tests/services/podman.service';
 import { ImagesService } from '@restore-tests/services/images.service';
 import type {
   RestoreAttempt,
@@ -30,7 +30,7 @@ export class RestoreTestsService {
 
   constructor(
     private readonly connections: ConnectionsService,
-    private readonly docker: DockerService,
+    private readonly podman: PodmanService,
     private readonly images: ImagesService,
   ) {}
 
@@ -41,10 +41,10 @@ export class RestoreTestsService {
     return result;
   }
 
-  /** Backups whose test server is still there; none without Docker. */
+  /** Backups whose test server is still there; none without Podman. */
   async findServers(): Promise<string[]> {
     try {
-      const names = await this.docker.findContainersNamed(CONTAINER_PREFIX);
+      const names = await this.podman.findContainersNamed(CONTAINER_PREFIX);
       return names.map((name) => name.slice(CONTAINER_PREFIX.length));
     } catch {
       return [];
@@ -52,7 +52,7 @@ export class RestoreTestsService {
   }
 
   async removeServer(backupId: string): Promise<void> {
-    await this.docker
+    await this.podman
       .remove(CONTAINER_PREFIX + backupId)
       .catch((error: Error) =>
         this.logger.warn(`Test server not removed: ${error.message}`),
@@ -148,10 +148,10 @@ export class RestoreTestsService {
     const image = await this.images.get(images, signal);
     let isReady = false;
     try {
-      await this.docker.start(name, image, server, signal);
-      await this.docker.execute(name, command, signal, Readable.from([input]));
+      await this.podman.start(name, image, server, signal);
+      await this.podman.execute(name, command, signal, Readable.from([input]));
       isReady = true;
-      await this.docker.execute(name, server.restore[format], signal, open());
+      await this.podman.execute(name, server.restore[format], signal, open());
       return { images: [image], place: image, isReady, error: null };
     } catch (error) {
       signal.throwIfAborted();

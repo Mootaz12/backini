@@ -1,8 +1,22 @@
-export const DOCKER = 'docker';
+export const PODMAN = 'podman';
+
+/** Ubuntu's Podman searches no registry: names must say theirs. */
+export const IMAGE_REGISTRY = 'docker.io/library/';
+
+/** Only what the image needs to give its files to its own user. */
+export const SECURITY_OPTIONS = [
+  '--security-opt',
+  'no-new-privileges',
+  '--cap-drop=all',
+  '--cap-add=CHOWN,DAC_OVERRIDE,SETGID,SETUID',
+];
+
+/** A backup can hold commands: they get the rights of the server. */
+export const SERVER_USER = 'postgres';
 
 export const CONTAINER_PREFIX = 'backup-manager-restore-';
 
-/** Docker's 64 MB is too little to build indexes in parallel. */
+/** Podman's 64 MB is too little to build indexes in parallel. */
 export const SHARED_MEMORY = '1g';
 
 /** The download included. The next tests wait for it. */
@@ -24,9 +38,9 @@ export const MAX_NOTE_LENGTH = 1000;
 /** Exit codes from here on are those of signals. */
 export const KILLED = 128;
 
-/** The container is gone, or Docker is. */
+/** The container stopped, or is gone. */
 export const CONTAINER_LOST =
-  /was killed \(exit \d+\)|No such container|is not running|Cannot connect to the Docker daemon|error during connect/i;
+  /was killed \(exit \d+\)|no such container|container state improper|container has already been removed/i;
 
 /** Errors of the input of a command that ended before its end. */
 export const STOPPED_READING = ['EPIPE', 'ERR_STREAM_PREMATURE_CLOSE'];

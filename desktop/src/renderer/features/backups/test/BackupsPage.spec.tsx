@@ -110,7 +110,7 @@ describe('BackupsPage', () => {
     answer(
       test(RestoreTestStatus.Passed, 'postgres:17.12'),
       test(RestoreTestStatus.Failed, 'Broken'),
-      test(RestoreTestStatus.Skipped, 'Docker is not installed'),
+      test(RestoreTestStatus.Skipped, 'Podman is not installed'),
     );
     open();
     const rows = await screen.findAllByRole('row');

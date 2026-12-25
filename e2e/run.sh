@@ -5,8 +5,6 @@ cd "$(dirname "$0")"
 
 # Their exact images are downloaded: the oldest and a usual one.
 TESTED_RESTORES=' 9.6 17 '
-DOCKER_GID=$(stat -c %g /var/run/docker.sock)
-export DOCKER_GID
 VERSIONS=${*:-9.6 13 14 15 16 17 18 19}
 NETWORK=backup-manager-e2e_internet
 logs=$(mktemp -d)
@@ -136,6 +134,10 @@ fi
 compose exec -T daemon sh -c '! command -v pg_dump && ! ls /usr/lib/postgresql 2>/dev/null' ||
   fail 'the daemon has a pg_dump already'
 echo "OK    The daemon has no pg_dump, and runs as $(compose exec -T daemon id -un)"
+[[ $(compose exec -T daemon podman info --format '{{.Host.Security.Rootless}}') == true ]] ||
+  fail 'Podman does not run without root'
+compose exec -T daemon test ! -e /var/run/docker.sock || fail 'the daemon reaches Docker'
+echo "OK    It tests restores with its own $(compose exec -T daemon podman --version), without root"
 
 docker network disconnect "$NETWORK" "$(compose ps -q daemon)"
 (check_offline "$first") || exit 1

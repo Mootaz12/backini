@@ -23,7 +23,7 @@ import type {
   LocalRestore,
   TestServer,
 } from '@connections';
-import { DockerService } from '@restore-tests/services/docker.service';
+import { PodmanService } from '@restore-tests/services/podman.service';
 import type { ImagesService } from '@restore-tests/services/images.service';
 import { RestoreTestsService } from '@restore-tests/services/restore-tests.service';
 import type { RestoreTest } from '@restore-tests/types/restore-test.types';
@@ -60,9 +60,9 @@ describe('RestoreTestsService', () => {
   let folder: string;
   let service: RestoreTestsService;
 
-  /** A `docker` that notes its calls, then runs this. */
+  /** A `podman` that notes its calls, then runs this. */
   const install = async (script = '') => {
-    const path = join(folder, 'docker');
+    const path = join(folder, 'podman');
     const note = `echo "$*" >> "${folder}/calls"`;
     await writeFile(path, `#!/bin/sh\n${note}\n${script}\ncat > /dev/null\n`);
     await chmod(path, 0o755);
@@ -83,14 +83,14 @@ describe('RestoreTestsService', () => {
     folder = await mkdtemp(join(tmpdir(), 'restore-tests-'));
     process.env.PATH = `${folder}:${PATH}`;
     describeRestore.mockReset().mockResolvedValue(server);
-    const docker = new DockerService();
+    const podman = new PodmanService();
     const images = {
       get: async (names: string[], stop: AbortSignal) =>
-        (await docker.pull(names, stop)).name,
+        (await podman.pull(names, stop)).name,
     };
     service = new RestoreTestsService(
       { describeRestore } as unknown as ConnectionsService,
-      docker,
+      podman,
       images as ImagesService,
     );
     jest.spyOn(service['logger'], 'warn').mockReturnValue(undefined);
@@ -109,7 +109,7 @@ describe('RestoreTestsService', () => {
       describeRestore.mockResolvedValue({ restore, notComparable: /module/ });
     });
 
-    it('restores without Docker, and says in what', async () => {
+    it('restores without Podman, and says in what', async () => {
       restore.mockResolvedValue('SQLite 3.54.1');
       await expect(service.run(test(), signal)).resolves.toEqual({
         restoreTest: Passed,
@@ -141,11 +141,11 @@ describe('RestoreTestsService', () => {
     });
     const name = 'backup-manager-restore-1';
     expect(await calls()).toEqual([
-      'image inspect db:1.2-small',
-      `run -d --name ${name} --network=none --shm-size 1g --env MODE=test db:1.2-small --fast`,
-      `exec -i ${name} is-ready`,
-      `exec -i ${name} prepare`,
-      `exec -i ${name} restore-sql`,
+      'image inspect docker.io/library/db:1.2-small',
+      `run -d --name ${name} --pull=never --network=none --security-opt no-new-privileges --cap-drop=all --cap-add=CHOWN,DAC_OVERRIDE,SETGID,SETUID --shm-size 1g --env MODE=test docker.io/library/db:1.2-small --fast`,
+      `exec -i --user postgres ${name} is-ready`,
+      `exec -i --user postgres ${name} prepare`,
+      `exec -i --user postgres ${name} restore-sql`,
       `rm --force --volumes ${name}`,
     ]);
     await expect(readFile(join(folder, 'input'), 'utf8')).resolves.toBe('data');
@@ -153,7 +153,7 @@ describe('RestoreTestsService', () => {
 
   it('takes the major version when the exact one does not exist', async () => {
     await install(
-      'case "$*" in "image inspect"*|"pull --quiet db:1.2"*) exit 1 ;; esac',
+      'case "$*" in "image inspect"*|"pull --quiet docker.io/library/db:1.2"*) exit 1 ;; esac',
     );
     await expect(service.run(test(), signal)).resolves.toMatchObject({
       restoreTest: Passed,
@@ -182,13 +182,13 @@ describe('RestoreTestsService', () => {
     /** Only this image can restore it. */
     const installFull = (image: string) =>
       install(`case "$*" in
-  run*" ${image} "*) touch "${folder}/full" ;;
+  run*" docker.io/library/${image} "*) touch "${folder}/full" ;;
   *restore-sql*) test -f "${folder}/full" || { echo '${message}' >&2; exit 3; } ;;
 esac`);
 
     const started = async () =>
       (await calls())
-        .map((call) => /^run .* (db:\S+)/.exec(call)?.[1])
+        .map((call) => /^run .* docker\.io\/library\/(db:\S+)/.exec(call)?.[1])
         .filter(Boolean);
 
     it('restores it again there, from the start of the file', async () => {
@@ -239,7 +239,7 @@ esac`);
   });
 
   it.each([
-    ['image inspect*|pull*', 'Cannot connect to the Docker daemon'],
+    ['image inspect*|pull*', 'Cannot set up namespace'],
     ['run*', 'No space left'],
     ['*prepare*', 'No roles'],
   ])('is skipped when the server does not start: %s', async (step, message) => {
@@ -252,11 +252,11 @@ esac`);
     });
   });
 
-  it('is skipped without Docker, or when the database is away', async () => {
+  it('is skipped without Podman, or when the database is away', async () => {
     process.env.PATH = folder;
     await expect(service.run(test(), signal)).resolves.toMatchObject({
       restoreTest: Skipped,
-      restoreTestNote: ERRORS.Backup.DOCKER_MISSING.langs.en,
+      restoreTestNote: ERRORS.Backup.PODMAN_MISSING.langs.en,
     });
     describeRestore.mockRejectedValueOnce(new Error('Away'));
     await expect(service.run(test(), signal)).resolves.toMatchObject({
@@ -265,8 +265,11 @@ esac`);
     });
   });
 
-  it('is skipped when its server is lost meanwhile', async () => {
-    const message = 'Error: No such container: x';
+  it.each([
+    'Error: no container with name or ID "x" found: no such container',
+    'Error: can only create exec sessions on running containers: container state improper',
+    'Error: container has already been removed',
+  ])('is skipped when its server is lost: %s', async (message) => {
     await install(
       `case "$*" in *restore-sql*) echo '${message}' >&2; exit 1 ;; esac`,
     );
@@ -281,7 +284,7 @@ esac`);
     await install('case "$*" in *restore-sql*) exit 137 ;; esac');
     await expect(service.run(test(), signal)).resolves.toMatchObject({
       restoreTest: Skipped,
-      restoreTestNote: 'docker exec was killed (exit 137)',
+      restoreTestNote: 'podman exec was killed (exit 137)',
     });
   });
 
@@ -295,13 +298,13 @@ esac`);
     expect(result.restoreTestNote.length).toBeLessThan(1010);
   });
 
-  it('finds the servers that are left, none without Docker', async () => {
+  it('finds the servers that are left, none without Podman', async () => {
     await install(
       'case "$*" in "ps "*) printf "backup-manager-restore-7\\nbackup-manager-restore-8\\n" ;; esac',
     );
     await expect(service.findServers()).resolves.toEqual(['7', '8']);
     process.env.PATH = folder;
-    await rm(join(folder, 'docker'));
+    await rm(join(folder, 'podman'));
     await expect(service.findServers()).resolves.toEqual([]);
   });
 

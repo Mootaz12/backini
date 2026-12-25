@@ -15,7 +15,7 @@ Backs up PostgreSQL and SQLite databases. Backups start on demand or on a schedu
 > [!WARNING]
 > **Do not install the daemon on a production server.** It is made for your own computer.
 >
-> - **It controls Docker.** To test the backups, it starts and removes containers through the Docker socket. Whoever can use that socket has full (root) control of the machine and of every container on it.
+> - **It uses a lot there.** Each backup is restored to test it, which takes memory, disk and CPU. The daemon also keeps the passwords of the databases, and the backups.
 > - **Its API has no login.** Any program or user on the same machine can use it: read the list of databases, back them up, or remove their backups.
 >
 > To back up a production database, run the daemon on another computer and connect it to that database.
@@ -38,6 +38,8 @@ sudo apt install ./backini_*_amd64.deb backup-manager-
 
 - Your databases, passwords and backups are in `~/.local/share/backup-manager`. Removing the package keeps them.
 - To change a setting of `daemon/.env.example`, put it in a `.env` file in that folder, then run `systemctl --user restart backini`. Leave `PORT` as it is: the app and the command look for the daemon on 4310.
+- PostgreSQL backups are tested with [Podman](https://podman.io), installed with the package. It needs no root and no group, only the ranges in `/etc/subuid` and `/etc/subgid` that Ubuntu gives to each account.
+- Up to 0.2.1 the tests used Docker. Its images stay: `docker image ls postgres` lists them, `docker image rm <image>` removes one.
 - One user per computer: if two are logged in, the second one's app shows the databases of the first.
 - To keep the daemon from starting: `systemctl --user mask --now backini`. Updates respect it.
 - The daemon stops when you log out. To keep it running: `sudo loginctl enable-linger $USER`.
@@ -109,22 +111,22 @@ A SQLite database is a file on the daemon's computer: give its full path instead
 - The file can be in use. The backup holds what was committed when it started; it waits up to 30 seconds for a locked file.
 - A `.bak` is the database file itself, compressed. A `.sql` is a script like the one of `sqlite3 .dump`.
 - The daemon works on a copy in the system's temporary folder (`TMPDIR`), which needs room for up to three times the database.
-- Its restore test needs no Docker: it restores into a throwaway file, then runs SQLite's `integrity_check`.
+- Its restore test needs no Podman: it restores into a throwaway file, then runs SQLite's `integrity_check`.
 - In the names of its backups, `<host>` is `localhost` and `<database>` is the name of the file.
 
 ### Restore test
 
-For SQLite, see above. For PostgreSQL, after each backup, the daemon restores the file in a throwaway Docker container, to prove that it can be. It uses the official image of the server's exact version, such as `postgres:17.12-alpine`, with the same encoding, locale and roles. The container has no network and is removed afterwards.
+For SQLite, see above. For PostgreSQL, after each backup, the daemon restores the file in a throwaway Podman container, to prove that it can be. It uses the official image of the server's exact version, such as `postgres:17.12-alpine`, with the same encoding, locale and roles. The container runs without root, has no network and is removed afterwards.
 
 | Result         | Meaning                                                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Restored       | The whole file was restored without an error                                                                       |
 | Restore failed | It was not; the file is kept, and it is reported like a failed backup                                              |
-| Not tested     | The test could not be done, with the reason: no Docker, or an extension, locale or tablespace that the image lacks |
+| Not tested     | The test could not be done, with the reason: no Podman, or an extension, locale or tablespace that the image lacks |
 
-- It needs Docker, usable by the user who runs the daemon, and room for a restored copy of the database. Without Docker, backups are made but not tested.
+- It needs Podman, and room for a restored copy of the database. Without Podman, backups are made but not tested.
 - The Alpine image is used, as it is smaller. It lacks collations such as `en_US`, so a backup that fails because of how text sorts is restored again in the full image (`postgres:17.12`).
-- Images are downloaded once (50 to 320 MB each, up to 470 MB for a full one) and stay. The app's Images page, or `pnpm cli images`, lists those of PostgreSQL on this computer and says which are safe to remove: only those the daemon downloaded, that no container and no database's tests use. `docker image rm <image>` removes one.
+- Images are downloaded once (50 to 320 MB each, up to 470 MB for a full one) and stay. The app's Images page, or `pnpm cli images`, lists those of PostgreSQL on this computer and says which are safe to remove: only those the daemon downloaded, that no container and no database's tests use. `podman image rm <image>` removes one.
 - One test runs at a time, for 6 hours at most. The database can't be backed up again until its test ends, which may wait for those of other databases. Scheduled backups due meanwhile are skipped.
 - It is on by default. Turn it off in the database's settings, or with `databases update <id> --no-test-restore`.
 - It checks that the file restores, not that its data equals the server's.

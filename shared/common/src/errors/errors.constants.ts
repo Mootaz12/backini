@@ -106,18 +106,18 @@ const DATABASE = {
 } as const satisfies DomainErrors<ErrorCodesPrefix.Database>;
 
 const BACKUP = {
-  DOCKER_MISSING: {
+  PODMAN_MISSING: {
     code: 'E0207',
     langs: {
-      fr: "Docker n'est pas installé.",
-      en: 'Docker is not installed',
+      fr: "Podman n'est pas installé.",
+      en: 'Podman is not installed',
     },
   },
-  DOCKER_UNAVAILABLE: {
+  PODMAN_UNAVAILABLE: {
     code: 'E0210',
     langs: {
-      fr: 'Docker ne répond pas.',
-      en: 'Docker does not answer',
+      fr: 'Podman ne répond pas.',
+      en: 'Podman does not answer',
     },
   },
   TEST_TOO_LONG: {
