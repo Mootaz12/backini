@@ -937,7 +937,7 @@ describe('DatabasesPage', () => {
     });
   });
 
-  it('opens the Docker images, and comes back', async () => {
+  it('opens the Podman images, and comes back', async () => {
     bridge.listTestImages.mockResolvedValue({ ok: true, data: [] });
     const user = open();
     await user.click(await screen.findByRole('button', { name: 'Images' }));

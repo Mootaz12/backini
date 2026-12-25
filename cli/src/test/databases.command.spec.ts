@@ -378,11 +378,11 @@ describe('databases command', () => {
       {
         ...done,
         restoreTest: RestoreTestStatus.Skipped,
-        restoreTestNote: 'Docker is not installed',
+        restoreTestNote: 'Podman is not installed',
       },
     ]);
     await run(`backup ${ID}`);
-    expect(log).toHaveBeenCalledWith('Not tested: Docker is not installed');
+    expect(log).toHaveBeenCalledWith('Not tested: Podman is not installed');
   });
 
   it.each([

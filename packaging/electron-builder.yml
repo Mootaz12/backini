@@ -35,6 +35,11 @@ deb:
     - xdg-utils
     - libatomic1
     - init-system-helpers
+  # For restore tests only: SQLite works without Podman.
+  recommends:
+    - libappindicator3-1
+    - podman
+    - uidmap
   afterInstall: ../packaging/build/after-install.sh
   fpm:
     # Its former name, not the one of Ubuntu.

@@ -3,39 +3,43 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
-import { DOCKER_TIMEOUT_MS, ERRORS } from '@backup-manager/shared';
+import { PODMAN_TIMEOUT_MS, ERRORS } from '@backup-manager/shared';
 import type { TestServer } from '@connections';
-import { DockerUnavailableException } from '@daemon-exceptions/backup.exception';
+import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
 import {
-  DOCKER,
+  IMAGE_REGISTRY,
   KILLED,
   MAX_MESSAGE_LENGTH,
+  PODMAN,
   READY_CHECK_MS,
   READY_TIMEOUT_MS,
   REMOVE_TIMEOUT_MS,
+  SECURITY_OPTIONS,
+  SERVER_USER,
   SHARED_MEMORY,
   STOPPED_READING,
-} from '@restore-tests/constants/docker.constants';
+} from '@restore-tests/constants/podman.constants';
 import type {
-  DockerImage,
+  PodmanImage,
   PulledImage,
-} from '@restore-tests/types/docker.types';
+} from '@restore-tests/types/podman.types';
 
-/** Throwaway containers, through the `docker` command. */
+/** Throwaway containers, through the `podman` command. */
 @Injectable()
-export class DockerService {
+export class PodmanService {
   /** Gets the first image there is. */
   async pull(names: string[], signal: AbortSignal): Promise<PulledImage> {
     let reason: unknown;
     for (const name of names) {
+      const image = IMAGE_REGISTRY + name;
       try {
-        await this.run(['image', 'inspect', name], signal);
+        await this.run(['image', 'inspect', image], signal);
         return { name, isDownloaded: false };
       } catch {
         signal.throwIfAborted();
       }
       try {
-        await this.run(['pull', '--quiet', name], signal);
+        await this.run(['pull', '--quiet', image], signal);
         return { name, isDownloaded: true };
       } catch (error) {
         signal.throwIfAborted();
@@ -56,9 +60,14 @@ export class DockerService {
       '--env',
       `${key}=${value}`,
     ]);
-    const options = ['--name', name, '--network=none', '--shm-size'];
+    const options = [
+      ...['--name', name, '--pull=never', '--network=none'],
+      ...SECURITY_OPTIONS,
+      ...['--shm-size', SHARED_MEMORY],
+      ...variables,
+    ];
     await this.run(
-      ['run', '-d', ...options, SHARED_MEMORY, ...variables, image, ...args],
+      ['run', '-d', ...options, IMAGE_REGISTRY + image, ...args],
       signal,
     );
     const end = performance.now() + READY_TIMEOUT_MS;
@@ -73,14 +82,15 @@ export class DockerService {
     }
   }
 
-  /** Runs a command in a container; throws what it complains about. */
+  /** Runs a command in a container, not as its root; throws what it complains about. */
   async execute(
     name: string,
     command: string[],
     signal: AbortSignal,
     input?: Readable,
   ): Promise<void> {
-    await this.run(['exec', '-i', name, ...command], signal, input);
+    const options = ['-i', '--user', SERVER_USER];
+    await this.run(['exec', ...options, name, ...command], signal, input);
   }
 
   /** Does nothing when it is already gone. */
@@ -90,19 +100,21 @@ export class DockerService {
   }
 
   /** Of these repositories. */
-  async findImages(repositories: string[]): Promise<DockerImage[]> {
+  async findImages(repositories: string[]): Promise<PodmanImage[]> {
     const ids = await Promise.all(
       repositories.map((repository) =>
-        this.list(['image', 'ls', '--quiet', '--no-trunc', repository]),
+        this.list([
+          ...['image', 'ls', '--quiet', '--no-trunc'],
+          IMAGE_REGISTRY + repository,
+        ]),
       ),
     );
-    return this.inspectImages([...new Set(ids.flat())]);
+    return this.inspect([...new Set(ids.flat())]);
   }
 
-  async inspectImages(images: string[]): Promise<DockerImage[]> {
-    if (!images.length) return [];
-    const answer = await this.ask(['image', 'inspect', ...images]);
-    return JSON.parse(answer) as DockerImage[];
+  async findImage(name: string): Promise<PodmanImage> {
+    const [image] = await this.inspect([IMAGE_REGISTRY + name]);
+    return image;
   }
 
   /** Names of those made from an image, also the stopped ones. */
@@ -112,7 +124,18 @@ export class DockerService {
 
   /** Names that start with this, also of the stopped ones. */
   findContainersNamed(prefix: string): Promise<string[]> {
-    return this.listContainers(`name=^/?${prefix}`);
+    return this.listContainers(`name=^${prefix}`);
+  }
+
+  /** Docker Hub's official images keep their short names. */
+  private async inspect(images: string[]): Promise<PodmanImage[]> {
+    if (!images.length) return [];
+    const answer = await this.ask(['image', 'inspect', ...images]);
+    return (JSON.parse(answer) as PodmanImage[]).map((image) => ({
+      ...image,
+      RepoTags:
+        image.RepoTags?.map((tag) => tag.replace(IMAGE_REGISTRY, '')) ?? null,
+    }));
   }
 
   private listContainers(filter: string): Promise<string[]> {
@@ -124,13 +147,13 @@ export class DockerService {
     return (await this.ask(args)).split('\n').filter(Boolean);
   }
 
-  /** For a quick answer; throws DockerUnavailableException. */
+  /** For a quick answer; throws PodmanUnavailableException. */
   private async ask(args: string[]): Promise<string> {
-    const signal = AbortSignal.timeout(DOCKER_TIMEOUT_MS);
+    const signal = AbortSignal.timeout(PODMAN_TIMEOUT_MS);
     try {
       return await this.run(args, signal);
     } catch (error) {
-      throw new DockerUnavailableException(
+      throw new PodmanUnavailableException(
         signal.aborted ? 'It takes too long' : (error as Error).message,
       );
     }
@@ -142,7 +165,7 @@ export class DockerService {
     signal?: AbortSignal,
     input: Readable = Readable.from([]),
   ): Promise<string> {
-    const child = spawn(DOCKER, args, {
+    const child = spawn(PODMAN, args, {
       env: process.env,
       signal,
       killSignal: 'SIGKILL',
@@ -175,9 +198,9 @@ export class DockerService {
     await fed;
     if (exitCode === 0 && !failure) return output;
     if (failure?.code === 'ENOENT' && failure.syscall?.startsWith('spawn')) {
-      throw new Error(ERRORS.Backup.DOCKER_MISSING.langs.en);
+      throw new Error(ERRORS.Backup.PODMAN_MISSING.langs.en);
     }
-    const command = `${DOCKER} ${args[0]}`;
+    const command = `${PODMAN} ${args[0]}`;
     const reasons = [
       messages.trim(),
       (exitCode ?? 0) >= KILLED && `${command} was killed (exit ${exitCode})`,

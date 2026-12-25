@@ -14,7 +14,7 @@ export class TestImagesService {
     private readonly databases: DatabasesService,
   ) {}
 
-  /** Throws DockerUnavailableException. */
+  /** Throws PodmanUnavailableException. */
   async findAll(): Promise<TestImageDto[]> {
     const [images, imagesOf, databases] = await Promise.all([
       this.images.findAll(),

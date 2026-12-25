@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { TestImageStatus } from '../../images/test-image-status.enum';
 
-/** A Docker image on this computer that restore tests can use. */
+/** A Podman image on this computer that restore tests can use. */
 export const TestImageResponseSchema = z.object({
   name: z.string().meta({ example: 'postgres:17.12' }),
   sizeBytes: z.int(),

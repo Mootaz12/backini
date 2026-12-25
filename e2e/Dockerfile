@@ -1,23 +1,32 @@
-# The daemon and the CLI, on a system that has no pg_dump.
+# The daemon and the CLI, on an Ubuntu 24.04 that has no pg_dump.
 # The two libraries are on any usual Debian or Ubuntu; pg_dump needs them.
 # sqlite3 only checks the restores: the daemon does not use it.
-FROM node:26.15.1-trixie-slim
+FROM ubuntu:24.04
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    ca-certificates libgssapi-krb5-2 libldap2 sqlite3 \
-  && rm -rf /var/lib/apt/lists/* \
+    ca-certificates libatomic1 libgssapi-krb5-2 libldap2 sqlite3 \
+    podman uidmap libcap2-bin \
+  && rm -rf /var/lib/apt/lists/*
+
+# Without SYS_ADMIN, a container allows them only as capabilities.
+RUN chmod u-s /usr/bin/newuidmap /usr/bin/newgidmap \
+  && setcap cap_setuid+ep /usr/bin/newuidmap \
+  && setcap cap_setgid+ep /usr/bin/newgidmap
+
+COPY --from=node:26.15.1-trixie-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:26.15.1-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && npm install -g pnpm@12.30.1 \
-  && install -d -o node -g node /app /data /backups
+  && install -d -o ubuntu -g ubuntu /app /data /backups \
+    /home/ubuntu/.local /home/ubuntu/.local/share \
+    /home/ubuntu/.local/share/containers
 
-# To test the restores, in containers of the host.
-COPY --from=docker:29-cli /usr/local/bin/docker /usr/local/bin/docker
-
-USER node
+USER ubuntu
 WORKDIR /app
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 
-COPY --chown=node . .
+COPY --chown=ubuntu . .
 RUN pnpm install --frozen-lockfile \
   && pnpm --filter @backup-manager/daemon --filter @backup-manager/cli build
 

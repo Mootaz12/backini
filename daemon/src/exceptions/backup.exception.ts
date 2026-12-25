@@ -12,10 +12,10 @@ export class BackupRunningException extends ServiceException {
   }
 }
 
-export class DockerUnavailableException extends ServiceException {
+export class PodmanUnavailableException extends ServiceException {
   constructor(detail: string) {
     super(
-      ERRORS.Backup.DOCKER_UNAVAILABLE,
+      ERRORS.Backup.PODMAN_UNAVAILABLE,
       HttpStatus.UNPROCESSABLE_ENTITY,
       detail,
     );

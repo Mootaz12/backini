@@ -66,6 +66,22 @@ backup=$(backini databases backup "$id" 2>&1) || fail "backup: $backup"
 [[ $(stat -c %a "$data") == 700 ]] || fail 'others can read the data'
 echo 'OK    Backed up a database, and restored it'
 
+# The daemon, as a user service, restores it with rootless Podman.
+sudo apt-get install -y postgresql >/dev/null
+sudo systemctl start postgresql
+sudo -u postgres psql -qc "ALTER USER postgres PASSWORD 'secret'"
+sudo -u postgres createdb shop
+sudo -u postgres psql -qd shop -c 'CREATE TABLE a AS SELECT 1 AS b'
+id=$(backini databases add --name Postgres --tag local --host localhost --database shop \
+  --user postgres --test-restore --password <<<secret |
+  grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') || fail 'add PostgreSQL'
+backup=$(backini databases backup "$id" 2>&1) || fail "PostgreSQL backup: $backup"
+[[ $(grep -c "'Restored'" <<<"$backup") == 2 && $backup != *'Not tested'* ]] ||
+  fail "PostgreSQL restore test: $backup"
+[[ $(backini images) == *"'postgres:"* ]] || fail 'the test image is not listed'
+[[ -z $(podman ps --all --quiet) ]] || fail 'a test container is left'
+echo 'OK    Backed up PostgreSQL, and restored it with Podman without root'
+
 status=0
 timeout 10 xvfb-run -a backup-manager-desktop >/tmp/desktop.log 2>&1 || status=$?
 [[ $status == 124 ]] || fail "the app stopped ($status): $(tail -5 /tmp/desktop.log)"
