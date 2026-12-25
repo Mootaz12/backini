@@ -4,7 +4,7 @@
   "private": true,
   "description": "Command line client of the daemon",
   "bin": {
-    "backup-manager": "dist/main.js"
+    "backini": "dist/main.js"
   },
   "scripts": {
     "build": "node esbuild.mjs",

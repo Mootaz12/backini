@@ -6,7 +6,7 @@ import { tagsCommand } from './commands/tags.command';
 
 const daemon = new DaemonClient(process.env.DAEMON_URL);
 
-const program = new Command('backup-manager')
+const program = new Command('backini')
   .description('Manage the databases to back up')
   .version(process.env.VERSION ?? 'dev')
   .addCommand(databasesCommand(daemon))
