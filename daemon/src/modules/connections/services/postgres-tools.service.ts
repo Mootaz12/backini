@@ -16,6 +16,7 @@ import {
   TOOLS_FOLDER,
 } from '@connections/constants/postgres-tools.constants';
 import { PostgresRepository } from '@connections/services/postgres-repository.service';
+import { untilAborted } from '@containers';
 import type { PostgresTool } from '@connections/types/postgres-tool.types';
 
 const execute = promisify(execFile);
@@ -60,7 +61,7 @@ export class PostgresToolsService implements OnModuleDestroy {
       return installed;
     }
     const download = this.queue(() => this.install(major));
-    return signal ? this.untilAborted(download, signal) : download;
+    return signal ? untilAborted(download, signal) : download;
   }
 
   private async find(major: number): Promise<PostgresTool | undefined> {
@@ -154,14 +155,5 @@ export class PostgresToolsService implements OnModuleDestroy {
     } catch {
       return [];
     }
-  }
-
-  private untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-    signal.throwIfAborted();
-    const aborted = new Promise<never>((_resolve, reject) => {
-      const stop = () => reject(signal.reason as Error);
-      signal.addEventListener('abort', stop, { once: true });
-    });
-    return Promise.race([work, aborted]);
   }
 }
