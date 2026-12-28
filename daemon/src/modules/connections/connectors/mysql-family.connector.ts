@@ -32,6 +32,7 @@ import {
   dumpScript,
   isReady,
   restoreCommands,
+  startArgs,
 } from '@connections/helpers/mysql-tools.helper';
 import { toImages } from '@connections/helpers/version.helper';
 import type { ImageToolsService } from '@connections/services/image-tools.service';
@@ -107,7 +108,7 @@ export abstract class MysqlFamilyConnector implements DatabaseConnector {
 
   async describeRestore(target: ConnectionTarget): Promise<TestServer> {
     const { details } = await this.open(target);
-    const { client } = this.family;
+    const { client, server } = this.family;
     const images = toImages(this.imageRepository, details.version);
     return {
       images,
@@ -115,10 +116,11 @@ export abstract class MysqlFamilyConnector implements DatabaseConnector {
       fullImageNeeded: /(?!)/,
       environment: TEST_ENVIRONMENT,
       user: 'mysql',
-      args: [
+      entrypoint: 'sh',
+      args: startArgs(server, [
         ...TEST_SERVER_ARGS,
         `--lower-case-table-names=${details.lowerCaseNames}`,
-      ],
+      ]),
       isReady: isReady(client),
       prepare: {
         command: [client, '-uroot'],

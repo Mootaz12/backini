@@ -16,6 +16,8 @@ export interface MysqlSession {
 export interface MysqlFamily {
   /** Of the official images. */
   repository: string;
+  /** Program of the server. */
+  server: string;
   tool: string;
   dumpArgs: string;
   /** Command of the images. */

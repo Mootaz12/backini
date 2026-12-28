@@ -50,7 +50,7 @@ finish() {
 
 # What the containers of the daemon are doing: why a restore test failed.
 show_containers() {
-  compose exec -T daemon sh -c 'podman ps --all; ps -eo pid,stat,etimes,args | cut -c1-150
+  compose exec -T daemon sh -c 'podman ps --all; ps -eo pid,stat,etimes,label:30,args | cut -c1-180
     for id in $(podman ps --all --quiet); do podman logs "$id" 2>&1 | tail -30; done'
 }
 

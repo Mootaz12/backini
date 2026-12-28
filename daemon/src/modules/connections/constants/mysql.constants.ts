@@ -43,6 +43,7 @@ export const DUMP_ARGS = [
 export const MYSQL_FAMILY: Record<DatabaseEngine.Mysql, MysqlFamily> = {
   [DatabaseEngine.Mysql]: {
     repository: 'mysql',
+    server: 'mysqld',
     tool: 'mysqldump',
     dumpArgs: '--set-gtid-purged=OFF --loose-column-statistics=0',
     client: 'mysql',

@@ -55,7 +55,7 @@ export class PodmanService {
   async start(
     name: string,
     image: string,
-    { environment, user, args, isReady }: TestServer,
+    { environment, user, entrypoint, args, isReady }: TestServer,
     signal: AbortSignal,
   ): Promise<void> {
     const variables = Object.entries(environment).flatMap(([key, value]) => [
@@ -67,6 +67,7 @@ export class PodmanService {
       ...SECURITY_OPTIONS,
       ...['--shm-size', SHARED_MEMORY],
       ...variables,
+      ...(entrypoint ? ['--entrypoint', entrypoint] : []),
     ];
     await this.run(
       ['run', '-d', ...options, IMAGE_REGISTRY + image, ...args],

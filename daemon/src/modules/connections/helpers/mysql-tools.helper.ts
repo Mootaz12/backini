@@ -9,6 +9,15 @@ import type { MysqlFamily } from '@connections/types/mysql.types';
 export const dumpScript = ({ tool, dumpArgs }: MysqlFamily): string =>
   `${tool} --defaults-extra-file="$LOGIN" ${DUMP_ARGS} ${dumpArgs} "$@"`;
 
+/** Elsewhere: AppArmor would limit it like a server of the computer. */
+export const startArgs = (server: string, args: string[]): string[] => [
+  '-c',
+  `cp /usr/sbin/${server} /usr/local/sbin/ &&
+exec docker-entrypoint.sh ${server} --basedir=/usr "$@"`,
+  'sh',
+  ...args,
+];
+
 /** By TCP: not before the image has finished its own setup. */
 export const isReady = (client: string): string[] => [
   client,
