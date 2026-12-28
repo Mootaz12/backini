@@ -21,10 +21,10 @@ import type {
   ConnectionsService,
   ConnectionTarget,
   LocalRestore,
-  TestServer,
 } from '@connections';
-import { PodmanService } from '@restore-tests/services/podman.service';
-import type { ImagesService } from '@restore-tests/services/images.service';
+import type { TestServer } from '@containers';
+import { PodmanService } from '@containers/services/podman.service';
+import type { ImagesService } from '@containers/services/images.service';
 import { RestoreTestsService } from '@restore-tests/services/restore-tests.service';
 import type { RestoreTest } from '@restore-tests/types/restore-test.types';
 
@@ -43,6 +43,7 @@ const server: TestServer = {
   fullImages: ['db:1.2', 'db:1'],
   fullImageNeeded: /collation/,
   environment: { MODE: 'test' },
+  user: 'postgres',
   args: ['--fast'],
   isReady: ['is-ready'],
   prepare: { command: ['prepare'], input: 'roles' },

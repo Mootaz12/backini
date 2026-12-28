@@ -120,7 +120,10 @@ describe('DatabasesService', () => {
 
   it('gets the backup tool ready, and saves without it', async () => {
     await service.create(request('Shop'));
-    expect(prepareTool).toHaveBeenCalledWith(DatabaseEngine.Postgres, 17);
+    expect(prepareTool).toHaveBeenCalledWith(
+      DatabaseEngine.Postgres,
+      expect.objectContaining({ major: 17 }),
+    );
   });
 
   it('saves a backup folder only once it can be used', async () => {

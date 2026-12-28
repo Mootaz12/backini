@@ -30,12 +30,14 @@ import type {
   DatabaseConnector,
   ServerVersion,
 } from '@connections/types/connection.types';
-import type { LocalRestore } from '@connections/types/test-server.types';
+import type { LocalRestore } from '@connections/types/local-restore.types';
 
 /** A file, read by the SQLite of Node: nothing else is needed. */
 @Injectable()
 export class SqliteConnector implements DatabaseConnector {
-  readonly testImageRepository = null;
+  readonly imageRepository = null;
+
+  readonly isToolInImage = false;
 
   async test({ databaseName }: ConnectionTarget): Promise<ServerVersion> {
     try {

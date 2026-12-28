@@ -4,7 +4,6 @@ import {
   DATABASE_HOST_MAX_LENGTH,
   DATABASE_NAME_MAX_LENGTH,
   DATABASE_PASSWORD_MAX_LENGTH,
-  POSTGRES_IDENTIFIER_MAX_LENGTH,
 } from '@backini/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { useTags } from '@/features/tags/hooks';
@@ -43,6 +42,7 @@ export function DatabaseForm({
   const folderButton = useRef<HTMLButtonElement>(null);
   const texts = ENGINE_TEXTS[values.engine];
   const isFileEngine = isFile(values.engine);
+  const { nameMaxLength, userMaxLength } = DATABASE_ENGINES[values.engine];
   const isChoosing = file.isPending || folder.isPending;
   const isBusy = save.isPending || test.isPending;
   const error = save.error ?? test.error ?? file.error ?? folder.error;
@@ -165,14 +165,14 @@ export function DatabaseForm({
               <Field
                 label={texts.database}
                 required
-                maxLength={DATABASE_ENGINES[values.engine].nameMaxLength}
+                maxLength={nameMaxLength}
                 value={values.databaseName}
                 onChange={(databaseName) => change({ databaseName })}
               />
               <Field
                 label="User"
                 required
-                maxLength={POSTGRES_IDENTIFIER_MAX_LENGTH}
+                maxLength={userMaxLength}
                 value={values.username}
                 onChange={(username) => change({ username })}
               />

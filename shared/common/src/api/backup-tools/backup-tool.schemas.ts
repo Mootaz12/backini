@@ -5,6 +5,10 @@ import { DatabaseEngine } from '../../databases/database-engine.enum';
 export const PrepareBackupToolRequestSchema = z.object({
   engine: z.enum(DatabaseEngine),
   serverMajor: z.int().min(1).max(999).meta({ example: 18 }),
+  serverVersion: z.string().max(200).optional().meta({
+    description: 'As the connection test gives it. PostgreSQL needs none.',
+    example: 'MySQL 8.4.7',
+  }),
 });
 export type PrepareBackupToolRequest = z.infer<
   typeof PrepareBackupToolRequestSchema

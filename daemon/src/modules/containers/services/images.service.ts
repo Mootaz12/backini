@@ -1,15 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ConnectionsService } from '@connections';
-import { DownloadedImage } from '@restore-tests/entities/downloaded-image.entity';
-import { PodmanService } from '@restore-tests/services/podman.service';
-import type {
-  PodmanImage,
-  LocalImage,
-} from '@restore-tests/types/podman.types';
+import { DownloadedImage } from '@containers/entities/downloaded-image.entity';
+import { PodmanService } from '@containers/services/podman.service';
+import type { PodmanImage, LocalImage } from '@containers/types/podman.types';
 
-/** The images of the test servers, and which ones are the daemon's. */
+/** The images that the daemon uses, and which ones it downloaded. */
 @Injectable()
 export class ImagesService {
   private readonly logger = new Logger(ImagesService.name);
@@ -17,7 +13,6 @@ export class ImagesService {
   constructor(
     @InjectRepository(DownloadedImage)
     private readonly repo: Repository<DownloadedImage>,
-    private readonly connections: ConnectionsService,
     private readonly podman: PodmanService,
   ) {}
 
@@ -28,9 +23,8 @@ export class ImagesService {
     return name;
   }
 
-  /** Throws PodmanUnavailableException. */
-  async findAll(): Promise<LocalImage[]> {
-    const repositories = this.connections.testImageRepositories();
+  /** Of these repositories; throws PodmanUnavailableException. */
+  async findAll(repositories: string[]): Promise<LocalImage[]> {
     // First: what is downloaded meanwhile is not in the list yet.
     const records = await this.repo.find();
     const images = await this.podman.findImages(repositories);

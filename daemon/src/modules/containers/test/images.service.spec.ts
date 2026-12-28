@@ -12,10 +12,9 @@ import {
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { AppDataSource } from '@daemon-config';
-import type { ConnectionsService } from '@connections';
-import { DownloadedImage } from '@restore-tests/entities/downloaded-image.entity';
-import { PodmanService } from '@restore-tests/services/podman.service';
-import { ImagesService } from '@restore-tests/services/images.service';
+import { DownloadedImage } from '@containers/entities/downloaded-image.entity';
+import { PodmanService } from '@containers/services/podman.service';
+import { ImagesService } from '@containers/services/images.service';
 
 describe('ImagesService', () => {
   const { PATH } = process.env;
@@ -53,7 +52,6 @@ describe('ImagesService', () => {
     }).initialize();
     service = new ImagesService(
       dataSource.getRepository(DownloadedImage),
-      { testImageRepositories: () => ['db'] } as unknown as ConnectionsService,
       new PodmanService(),
     );
   });
@@ -87,7 +85,7 @@ describe('ImagesService', () => {
       ),
     );
     await expect(service.get(['db:1'], signal)).resolves.toBe('db:1');
-    await expect(service.findAll()).resolves.toEqual([
+    await expect(service.findAll(['db'])).resolves.toEqual([
       {
         name: 'db:1.2',
         sizeBytes: 1024,
@@ -106,9 +104,9 @@ describe('ImagesService', () => {
   it('forgets an image that was removed, even if it comes back', async () => {
     await download('db:1.2', 'ours');
     await install(has());
-    await expect(service.findAll()).resolves.toEqual([]);
+    await expect(service.findAll(['db'])).resolves.toEqual([]);
     await install(has({ Id: 'ours', RepoTags: ['docker.io/library/db:1.2'] }));
-    await expect(service.findAll()).resolves.toMatchObject([
+    await expect(service.findAll(['db'])).resolves.toMatchObject([
       { downloadedAt: null },
     ]);
   });
@@ -118,12 +116,12 @@ describe('ImagesService', () => {
     await install(
       has({ Id: 'theirs', RepoTags: ['docker.io/library/db:1.2'] }),
     );
-    await expect(service.findAll()).resolves.toMatchObject([
+    await expect(service.findAll(['db'])).resolves.toMatchObject([
       { downloadedAt: null },
     ]);
     await download('db:1.2', 'again');
     await install(has({ Id: 'again', RepoTags: ['docker.io/library/db:1.2'] }));
-    await expect(service.findAll()).resolves.toMatchObject([
+    await expect(service.findAll(['db'])).resolves.toMatchObject([
       { downloadedAt: expect.any(Date) },
     ]);
   });
@@ -139,9 +137,9 @@ describe('ImagesService', () => {
 
   it('lists none, or says that Podman does not answer', async () => {
     await install('"image ls"*) ;;');
-    await expect(service.findAll()).resolves.toEqual([]);
+    await expect(service.findAll(['db'])).resolves.toEqual([]);
     await install("*) echo 'Cannot connect' >&2; exit 1 ;;");
-    await expect(service.findAll()).rejects.toMatchObject({
+    await expect(service.findAll(['db'])).rejects.toMatchObject({
       code: 'E0210',
       message: 'Podman does not answer: Cannot connect',
     });

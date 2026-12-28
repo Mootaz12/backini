@@ -18,3 +18,9 @@ export interface PulledImage {
   /** False when it was there already. */
   isDownloaded: boolean;
 }
+
+export interface PodmanCommand {
+  path: string;
+  args: string[];
+  environment: NodeJS.ProcessEnv;
+}

@@ -5,7 +5,7 @@ import {
   DATABASE_PATH_MAX_LENGTH,
   DATABASE_PASSWORD_MAX_LENGTH,
   DEFAULT_DATABASE_ENGINE,
-  POSTGRES_IDENTIFIER_MAX_LENGTH,
+  DATABASE_USER_MAX_LENGTH,
 } from '../../databases/database.constants';
 import { BackupFormat } from '../../backups/backup-format.enum';
 import { DatabaseEngine } from '../../databases/database-engine.enum';
@@ -35,7 +35,7 @@ const DatabaseFieldsSchema = z.object({
   username: z
     .string()
     .min(1)
-    .max(POSTGRES_IDENTIFIER_MAX_LENGTH)
+    .max(DATABASE_USER_MAX_LENGTH)
     .meta({ example: 'postgres' }),
   password: z
     .string()

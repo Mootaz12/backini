@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { TestImageStatus } from '@backini/shared';
-import type { LocalImage } from '@restore-tests';
+import type { LocalImage } from '@containers';
 
 export class TestImageDto {
   @ApiProperty({ example: 'postgres:17.12' })

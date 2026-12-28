@@ -1,6 +1,6 @@
-/** Whether an image that restore tests can use may be removed. */
+/** Whether an image that backups or their tests can use may be removed. */
 export enum TestImageStatus {
-  /** Only restore tests used it, and no database needs it now. */
+  /** Only backini used it, and no database needs it now. */
   Safe = 'safe',
   /** It can be removed, but the next test downloads it again. */
   Needed = 'needed',

@@ -5,7 +5,7 @@ export {
   DATABASE_PASSWORD_MAX_LENGTH,
   DATABASE_PATH_MAX_LENGTH,
   DEFAULT_DATABASE_ENGINE,
-  POSTGRES_IDENTIFIER_MAX_LENGTH,
+  DATABASE_USER_MAX_LENGTH,
 } from './databases/database.constants';
 export type { DatabaseEngineInfo } from './databases/database.types';
 export { DatabaseEngine } from './databases/database-engine.enum';

@@ -4,7 +4,6 @@ import { pipeline } from 'node:stream/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
 import { PODMAN_TIMEOUT_MS, ERRORS } from '@backini/shared';
-import type { TestServer } from '@connections';
 import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
 import {
   IMAGE_REGISTRY,
@@ -15,14 +14,16 @@ import {
   READY_TIMEOUT_MS,
   REMOVE_TIMEOUT_MS,
   SECURITY_OPTIONS,
-  SERVER_USER,
   SHARED_MEMORY,
   STOPPED_READING,
-} from '@restore-tests/constants/podman.constants';
+  TOOL_SECURITY_OPTIONS,
+} from '@containers/constants/podman.constants';
 import type {
+  PodmanCommand,
   PodmanImage,
   PulledImage,
-} from '@restore-tests/types/podman.types';
+} from '@containers/types/podman.types';
+import type { TestServer } from '@containers/types/test-server.types';
 
 /** Throwaway containers, through the `podman` command. */
 @Injectable()
@@ -46,6 +47,7 @@ export class PodmanService {
         reason ??= error;
       }
     }
+    if (!names.length) throw new Error('No image is known for this version');
     throw reason;
   }
 
@@ -53,7 +55,7 @@ export class PodmanService {
   async start(
     name: string,
     image: string,
-    { environment, args, isReady }: TestServer,
+    { environment, user, args, isReady }: TestServer,
     signal: AbortSignal,
   ): Promise<void> {
     const variables = Object.entries(environment).flatMap(([key, value]) => [
@@ -73,7 +75,7 @@ export class PodmanService {
     const end = performance.now() + READY_TIMEOUT_MS;
     for (;;) {
       try {
-        await this.execute(name, isReady, signal);
+        await this.execute(name, user, isReady, signal);
         return;
       } catch (error) {
         if (signal.aborted || performance.now() > end) throw error;
@@ -82,15 +84,35 @@ export class PodmanService {
     }
   }
 
-  /** Runs a command in a container, not as its root; throws what it complains about. */
+  /** Runs a command in a container; throws what it complains about. */
   async execute(
     name: string,
+    user: string,
     command: string[],
     signal: AbortSignal,
     input?: Readable,
   ): Promise<void> {
-    const options = ['-i', '--user', SERVER_USER];
+    const options = ['-i', '--user', user];
     await this.run(['exec', ...options, name, ...command], signal, input);
+  }
+
+  /** A `sh` with the network of the computer, and no right on it. */
+  toolCommand(
+    name: string,
+    image: string,
+    user: string,
+    args: string[],
+  ): PodmanCommand {
+    return {
+      path: PODMAN,
+      args: [
+        ...['run', '--rm', '-i', '--name', name, '--pull=never'],
+        ...['--network=host', '--log-driver=none', '--user', user],
+        ...TOOL_SECURITY_OPTIONS,
+        ...['--entrypoint', 'sh', IMAGE_REGISTRY + image, ...args],
+      ],
+      environment: process.env,
+    };
   }
 
   /** Does nothing when it is already gone. */

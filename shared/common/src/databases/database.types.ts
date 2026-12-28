@@ -6,4 +6,5 @@ export interface DatabaseEngineInfo {
   isFile: boolean;
   /** Of a database's name, or path. */
   nameMaxLength: number;
+  userMaxLength: number;
 }

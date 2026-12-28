@@ -16,7 +16,7 @@ import type {
   DatabaseLocale,
   ServerDetails,
 } from '@connections/types/postgres-test-server.types';
-import type { TestServer } from '@connections/types/test-server.types';
+import type { TestServer } from '@containers';
 
 /** Sorts like the real one, where the image can. */
 function toLocaleOptions(
@@ -62,6 +62,7 @@ export function toTestServer({
       POSTGRES_HOST_AUTH_METHOD: 'trust',
       POSTGRES_INITDB_ARGS: `--encoding=${encoding} --locale=C`,
     },
+    user: 'postgres',
     args: TEST_SERVER_ARGS,
     isReady: IS_READY,
     prepare: {

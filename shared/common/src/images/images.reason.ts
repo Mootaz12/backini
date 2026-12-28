@@ -9,9 +9,9 @@ export function describeImage({
 }: TestImageResponse): string {
   switch (status) {
     case TestImageStatus.Safe:
-      return 'Downloaded for restore tests, no longer needed.';
+      return 'backini downloaded it, and no longer needs it.';
     case TestImageStatus.Needed:
-      return `Tests the backups of ${databases.join(', ')}. If removed, it is downloaded again.`;
+      return `For the backups of ${databases.join(', ')}. If removed, it is downloaded again.`;
     case TestImageStatus.InUse:
       return `Container: ${containers.join(', ')}. Keep it.`;
     case TestImageStatus.NotOurs:

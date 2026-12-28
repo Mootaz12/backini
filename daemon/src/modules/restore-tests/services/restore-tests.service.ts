@@ -1,19 +1,14 @@
 import { Readable } from 'node:stream';
 import { Injectable, Logger } from '@nestjs/common';
 import { ERRORS, RestoreTestStatus } from '@backini/shared';
-import {
-  ConnectionsService,
-  type LocalRestore,
-  type TestServer,
-} from '@connections';
+import { ConnectionsService, type LocalRestore } from '@connections';
+import { ImagesService, PodmanService, type TestServer } from '@containers';
 import {
   CONTAINER_LOST,
   CONTAINER_PREFIX,
   MAX_NOTE_LENGTH,
   TEST_TIMEOUT_MS,
-} from '@restore-tests/constants/podman.constants';
-import { PodmanService } from '@restore-tests/services/podman.service';
-import { ImagesService } from '@restore-tests/services/images.service';
+} from '@restore-tests/constants/restore-tests.constants';
 import type {
   RestoreAttempt,
   RestoreTest,
@@ -149,9 +144,21 @@ export class RestoreTestsService {
     let isReady = false;
     try {
       await this.podman.start(name, image, server, signal);
-      await this.podman.execute(name, command, signal, Readable.from([input]));
+      await this.podman.execute(
+        name,
+        server.user,
+        command,
+        signal,
+        Readable.from([input]),
+      );
       isReady = true;
-      await this.podman.execute(name, server.restore[format], signal, open());
+      await this.podman.execute(
+        name,
+        server.user,
+        server.restore[format],
+        signal,
+        open(),
+      );
       return { images: [image], place: image, isReady, error: null };
     } catch (error) {
       signal.throwIfAborted();

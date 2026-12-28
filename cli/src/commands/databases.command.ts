@@ -102,6 +102,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
         const { name } = await daemon.prepareBackupTool({
           engine: result.engine,
           serverMajor: result.serverMajor,
+          serverVersion: result.serverVersion,
         });
         console.log(`Backup tool: ${name}`);
       },
