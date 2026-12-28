@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MysqlConnector } from '@connections/connectors/mysql.connector';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import { SqliteConnector } from '@connections/connectors/sqlite.connector';
 import { BackupToolsController } from '@connections/controllers/backup-tools.controller';
@@ -14,6 +15,7 @@ import { ContainersModule } from '@containers';
   providers: [
     ConnectionsService,
     ImageToolsService,
+    MysqlConnector,
     PostgresConnector,
     PostgresRepository,
     PostgresToolsService,

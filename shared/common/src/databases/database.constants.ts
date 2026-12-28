@@ -21,6 +21,13 @@ export const DATABASE_ENGINES: Record<DatabaseEngine, DatabaseEngineInfo> = {
     nameMaxLength: 63,
     userMaxLength: 63,
   },
+  [DatabaseEngine.Mysql]: {
+    label: 'MySQL',
+    defaultPort: 3306,
+    isFile: false,
+    nameMaxLength: 64,
+    userMaxLength: 32,
+  },
   [DatabaseEngine.Sqlite]: {
     label: 'SQLite',
     defaultPort: 0,

@@ -1,0 +1,12 @@
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+SELECT count(*), sum(crc32(concat_ws('|', id, name, hex(photo), json_extract(settings, '$.n'), seen_at, initial))) FROM customers;
+SELECT count(*), sum(crc32(concat_ws('|', id, customer_id, total, state))) FROM orders;
+SELECT count(*), sum(total) FROM totals;
+SELECT count(*), sum(crc32(coalesce(`a b`, 'null'))) FROM `odd ``"name`;
+SELECT order_count();
+SELECT routine_name, routine_type FROM information_schema.routines WHERE routine_schema = database() ORDER BY 1;
+SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = database();
+SELECT event_name FROM information_schema.events WHERE event_schema = database();
+SELECT count(*) FROM information_schema.statistics WHERE table_schema = database();
+SELECT constraint_name FROM information_schema.referential_constraints WHERE constraint_schema = database();

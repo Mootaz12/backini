@@ -92,6 +92,10 @@
   fill: light-dark(#336791, #7ea6e0);
 }
 
+.database-row-icon[data-engine='mysql'] {
+  fill: light-dark(#00618a, #6fb3d9);
+}
+
 .database-row-icon[data-engine='sqlite'] {
   fill: light-dark(#0b7fc1, #4cc3f0);
 }

@@ -64,6 +64,16 @@ export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
     },
     testRestore: SERVER_TEST,
   },
+  [DatabaseEngine.Mysql]: {
+    database: 'Database',
+    formats: {
+      [BackupFormat.Sql]: 'Readable text. Restore it with mysql.',
+      [BackupFormat.Compressed]:
+        'Smaller files. Restore them with gunzip and mysql.',
+      [BackupFormat.Both]: BOTH_HINT,
+    },
+    testRestore: SERVER_TEST,
+  },
   [DatabaseEngine.Sqlite]: {
     database: 'File',
     formats: {

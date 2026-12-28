@@ -11,6 +11,8 @@ export interface TestServer {
   environment: Record<string, string>;
   /** Who the commands run as, not root: a backup can hold commands. */
   user: string;
+  /** Instead of the one of the image. */
+  entrypoint?: string;
   /** Arguments of the server. */
   args: string[];
   /** Commands in the container. */

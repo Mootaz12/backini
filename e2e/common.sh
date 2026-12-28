@@ -48,6 +48,12 @@ finish() {
   return $status
 }
 
+# What the containers of the daemon are doing: why a restore test failed.
+show_containers() {
+  compose exec -T daemon sh -c 'podman ps --all; ps -eo pid,stat,etimes,label:30,args | cut -c1-180
+    for id in $(podman ps --all --quiet); do podman logs "$id" 2>&1 | tail -30; done'
+}
+
 # Prints the files of the last backups (1 by default), or why they failed.
 last_backups() {
   cli databases backups "$1" | grep "│ [0-$((${2:-1} - 1))] " | grep -oE "/backups/[^',]+|pg_dump [0-9]+ \(.*[^ │]"
