@@ -19,6 +19,8 @@ export const DEFAULT_FOLDER_QUERY_KEY = [
 
 export const HEALTH_QUERY_KEY = [DaemonEvent.HealthChecks];
 
+export const PATH_HINT = 'Full path, on the computer of the daemon.';
+
 export const SAVE_DATABASE_MUTATION_KEY = ['save-database'];
 
 export const SSL_MODE_TEXTS: Record<SslMode, SslModeText> = {
@@ -47,7 +49,7 @@ export const BACKUP_FORMAT_LABELS: Record<BackupFormat, string> = {
   [BackupFormat.Both]: 'Both',
 };
 
-const BOTH_HINT = 'One backup of each. Takes the most time and room.';
+const BOTH_HINT = 'One backup of each.';
 
 export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
   [DatabaseEngine.Postgres]: {

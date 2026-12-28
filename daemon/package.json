@@ -39,6 +39,7 @@
     "pg": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
+    "selfsigned": "catalog:",
     "typeorm": "catalog:",
     "typeorm-naming-strategies": "catalog:",
     "zod": "catalog:"

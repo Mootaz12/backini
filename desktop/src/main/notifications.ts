@@ -1,5 +1,6 @@
 import { Notification } from 'electron';
 import type { BackupAlert } from './backup-alerts.types';
+import { escapeMarkup } from './notifications.helpers';
 
 /** Collected as garbage, they would ignore the click. */
 const shown = new Set<Notification>();
@@ -11,7 +12,7 @@ export function notify(
 ): void {
   const notification = new Notification({
     title,
-    body,
+    body: escapeMarkup(body),
     icon,
     urgency: isFailure ? 'critical' : 'normal',
   });

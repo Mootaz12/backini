@@ -5,4 +5,5 @@ export enum DaemonEvent {
   Backups = 'backups',
   Schedules = 'schedules',
   HealthChecks = 'health-checks',
+  Clients = 'clients',
 }

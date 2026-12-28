@@ -22,6 +22,7 @@ import {
   RestoreTestStatus,
   DaemonEvent,
   DatabaseEngine,
+  DEFAULT_DAEMON_URL,
   SslMode,
 } from '@backup-manager/shared';
 import type {
@@ -89,6 +90,7 @@ const backup: BackupResponse = {
 describe('DatabasesPage', () => {
   const bridge = {
     onDaemonEvent: jest.fn<BackupManagerBridge['onDaemonEvent']>(),
+    getConnection: jest.fn<BackupManagerBridge['getConnection']>(),
     listDatabases: jest.fn<BackupManagerBridge['listDatabases']>(),
     createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
     updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
@@ -148,7 +150,14 @@ describe('DatabasesPage', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = bridge;
+    window.backupManager = bridge as unknown as BackupManagerBridge;
+    bridge.getConnection.mockResolvedValue({
+      ok: true,
+      data: {
+        url: DEFAULT_DAEMON_URL,
+        isJoined: true,
+      },
+    });
     bridge.onDaemonEvent.mockReturnValue(() => undefined);
     bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop] });
     bridge.getDefaultFolder.mockResolvedValue({
@@ -277,6 +286,7 @@ describe('DatabasesPage', () => {
       }),
     );
     open();
+    await waitFor(() => expect(bridge.onDaemonEvent).toHaveBeenCalled());
     send(DaemonEvent.Databases);
     await screen.findByText('Shop');
     act(() => answerLate({ ok: true, data: [] }));
@@ -399,13 +409,13 @@ describe('DatabasesPage', () => {
     await user.click(screen.getByRole('radio', { name: 'Both' }));
     expect(button('Test connection').disabled).toBe(true);
     expect(button('Add database').disabled).toBe(true);
-    screen.getByText('No file chosen');
+    expect(screen.getByLabelText<HTMLInputElement>('File').value).toBe('');
     bridge.chooseFile.mockResolvedValueOnce({
       ok: true,
       data: '/data/notes.db',
     });
     await user.click(button('Choose a file'));
-    await screen.findByText('/data/notes.db');
+    await screen.findByDisplayValue('/data/notes.db');
     bridge.chooseFile.mockResolvedValueOnce({ ok: true, data: null });
     await user.click(button('Choose a file'));
     expect(bridge.chooseFile).toHaveBeenLastCalledWith('/data/notes.db');
@@ -458,7 +468,9 @@ describe('DatabasesPage', () => {
     await user.selectOptions(engine, 'PostgreSQL');
     expect(screen.getByLabelText<HTMLInputElement>('Database').value).toBe('');
     await user.selectOptions(engine, 'SQLite');
-    expect(screen.getAllByText(databaseName)).toHaveLength(2);
+    expect(screen.getByLabelText<HTMLInputElement>('File').value).toBe(
+      databaseName,
+    );
     expect(screen.queryByText('Not saved yet')).toBeNull();
   });
 
@@ -481,7 +493,7 @@ describe('DatabasesPage', () => {
     bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: '/mnt/disk' });
     expect(screen.queryByText('Not saved yet')).toBeNull();
     await user.click(button('Choose a folder'));
-    await screen.findByText('/mnt/disk');
+    await screen.findByDisplayValue('/mnt/disk');
     screen.getByText('Not saved yet');
     bridge.chooseFolder.mockResolvedValueOnce({ ok: true, data: null });
     await user.click(button('Choose a folder'));

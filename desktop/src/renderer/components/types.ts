@@ -38,7 +38,7 @@ export interface TagBadgeProps {
 
 export interface DetailPageProps {
   title: string;
-  note: string;
+  note?: string;
   /** Can't be left meanwhile. */
   isBusy?: boolean;
   onBack: () => void;

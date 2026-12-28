@@ -8,6 +8,7 @@ import {
   IMAGE_STATUS_LABELS,
   FORMAT_LABELS,
   formatDuration,
+  formatFingerprint,
   formatSize,
   HEALTH_CHECKS_PAGE_SIZE,
   RESTORE_TEST_LABELS,
@@ -16,6 +17,7 @@ import {
 } from '@backup-manager/shared';
 import type {
   BackupResponse,
+  ClientResponse,
   ConnectionTestResponse,
   DatabaseResponse,
   HealthCheckResponse,
@@ -24,6 +26,7 @@ import type {
   TagResponse,
   TestImageResponse,
 } from '@backup-manager/shared/api';
+import { toPrintable } from './text.helper';
 
 const nameOf = (databases: DatabaseResponse[], databaseId: string): string =>
   databases.find(({ id }) => id === databaseId)?.name ?? '';
@@ -131,7 +134,7 @@ export function printBackups(
       ({ restoreTest, restoreTestNote }) =>
         `${RESTORE_TEST_LABELS[restoreTest!]}: ${restoreTestNote}`,
     );
-  for (const reason of new Set(reasons)) console.log(reason);
+  for (const reason of new Set(reasons)) console.log(toPrintable(reason));
 }
 
 export function printFailures(
@@ -162,6 +165,17 @@ export function printImages(images: TestImageResponse[]): void {
       remove: IMAGE_STATUS_LABELS[image.status],
       size: formatSize(image.sizeBytes),
       why: describeImage(image),
+    })),
+  );
+}
+
+export function printClients(clients: ClientResponse[]): void {
+  console.table(
+    clients.map(({ name, isAdmin, lastUsedAt, fingerprint }) => ({
+      name,
+      role: isAdmin ? 'admin' : 'normal',
+      lastUsed: dayjs(lastUsedAt).format(DATE_TIME_FORMAT),
+      fingerprint: formatFingerprint(fingerprint),
     })),
   );
 }

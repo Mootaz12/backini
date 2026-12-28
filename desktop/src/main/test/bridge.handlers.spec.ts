@@ -1,11 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { dialog, ipcMain } from 'electron';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { clipboard, dialog, ipcMain } from 'electron';
+import { type DaemonClient, DaemonError } from '@backup-manager/shared/client';
 import { BridgeChannel } from '../../bridge/bridge.constants';
+import type { Connection } from '../connection';
 import { registerBridgeHandlers } from '../bridge.handlers';
 
 jest.mock('electron', () => ({
   ipcMain: { handle: jest.fn() },
+  clipboard: { writeText: jest.fn() },
   dialog: { showOpenDialog: jest.fn() },
   BrowserWindow: { fromWebContents: () => null },
 }));
@@ -14,8 +16,13 @@ describe('registerBridgeHandlers', () => {
   const daemon = {
     updateDatabase: jest.fn<DaemonClient['updateDatabase']>(),
     removeDatabase: jest.fn<DaemonClient['removeDatabase']>(),
+    createToken: jest.fn<DaemonClient['createToken']>(),
   };
-  registerBridgeHandlers(daemon as unknown as DaemonClient);
+  const connection = { change: jest.fn<Connection['change']>() };
+  registerBridgeHandlers(
+    daemon as unknown as DaemonClient,
+    connection as unknown as Connection,
+  );
   const handlers = new Map(jest.mocked(ipcMain.handle).mock.calls);
   const invoke = (channel: BridgeChannel, ...args: unknown[]): unknown =>
     handlers.get(channel)?.({} as never, ...args);
@@ -48,6 +55,37 @@ describe('registerBridgeHandlers', () => {
     ]) {
       await expect(invoke(channel, '')).resolves.toEqual({ ok: true, data });
     }
+  });
+
+  it.each([[undefined], [{ address: 1 }], [{ address: 'a', token: 1 }]])(
+    'refuses the connection %j',
+    async (body) => {
+      await expect(
+        invoke(BridgeChannel.SaveConnection, body),
+      ).resolves.toMatchObject({ ok: false });
+      expect(connection.change).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a client without a name', async () => {
+    await expect(invoke(BridgeChannel.CreateToken, {})).resolves.toMatchObject({
+      ok: false,
+    });
+    expect(daemon.createToken).not.toHaveBeenCalled();
+  });
+
+  it('copies a text', async () => {
+    await invoke(BridgeChannel.CopyText, 'secret');
+    expect(clipboard.writeText).toHaveBeenCalledWith('secret');
+  });
+
+  it('gives the code of the daemon', async () => {
+    daemon.removeDatabase.mockRejectedValue(new DaemonError('No', 'E0002'));
+    await expect(invoke(BridgeChannel.RemoveDatabase, '1')).resolves.toEqual({
+      ok: false,
+      message: 'No',
+      code: 'E0002',
+    });
   });
 
   it('turns a failure into its message', async () => {

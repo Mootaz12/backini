@@ -22,7 +22,8 @@ describe('GET /events', () => {
   afterEach(() => app.close());
 
   it('sends what changed, as it happens', async () => {
-    const { eventsUrl } = new DaemonClient(await app.getUrl());
+    const url = await app.getUrl();
+    const { eventsUrl } = new DaemonClient(() => ({ url }));
     const response = await fetch(eventsUrl);
     expect(response.headers.get('content-type')).toBe('text/event-stream');
     app.get(EventsService).emit(DaemonEvent.HealthChecks);

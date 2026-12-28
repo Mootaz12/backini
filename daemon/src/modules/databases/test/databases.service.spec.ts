@@ -213,10 +213,26 @@ describe('DatabasesService', () => {
     ).rejects.toThrow('This database does not exist on the server');
   });
 
-  it('keeps the password when only the port changes', async () => {
+  it('keeps the password for the same server only', async () => {
     const { id } = await service.create(request('Shop', 'secret'));
-    await service.update(id, { port: 5433 });
+    await service.update(id, { username: 'other', port: 5432 });
     await expect(passwordOf(id)).resolves.toBe('encrypted(secret)');
+    testConnection.mockClear();
+    for (const change of [
+      { host: 'elsewhere' },
+      { port: 5433 },
+      { sslMode: SslMode.Disable },
+    ]) {
+      for (const send of [
+        () => service.testSavedConnection(id, change),
+        () => service.update(id, change),
+      ]) {
+        await expect(send()).rejects.toMatchObject({ code: 'E0113' });
+      }
+    }
+    expect(testConnection).not.toHaveBeenCalled();
+    await service.update(id, { port: 5433, password: 'new' });
+    await expect(passwordOf(id)).resolves.toBe('encrypted(new)');
   });
 
   it('changes the tag and the backup format without the server', async () => {
@@ -269,7 +285,7 @@ describe('DatabasesService', () => {
 
   it('returns DTOs, never the password', async () => {
     const created = await service.create(request('Shop', 'secret'));
-    const updated = await service.update(created.id, { port: 5433 });
+    const updated = await service.update(created.id, { username: 'other' });
     const found = await service.findById(created.id);
     const [listed] = await service.findAll();
     for (const database of [created, updated, found, listed]) {
@@ -281,10 +297,10 @@ describe('DatabasesService', () => {
 
   it('changes only the fields sent', async () => {
     const { id } = await service.create(request('Shop', 'secret'));
-    await service.update(id, { port: 5433 });
+    await service.update(id, { username: 'other' });
     await expect(service.findById(id)).resolves.toMatchObject({
       name: 'Shop',
-      port: 5433,
+      username: 'other',
     });
     await expect(passwordOf(id)).resolves.toBe('encrypted(secret)');
   });

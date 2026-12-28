@@ -37,7 +37,8 @@ describe('HealthChecksController', () => {
     app.useGlobalPipes(new ZodValidationPipe());
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.listen(0, '127.0.0.1');
-    daemon = new DaemonClient(await app.getUrl());
+    const url = await app.getUrl();
+    daemon = new DaemonClient(() => ({ url }));
   });
 
   beforeEach(() => {

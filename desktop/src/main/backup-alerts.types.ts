@@ -3,6 +3,8 @@ import type { RunStage } from './backup-alerts.constants';
 
 /** What the user was already told, kept between runs of the app. */
 export interface AlertsState {
+  /** The fingerprint of the daemon it is about. */
+  daemonId: string;
   /** No backup changed before then needs another look. */
   since: string;
   /** The keys of the news told since then. */

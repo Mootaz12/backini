@@ -3,6 +3,10 @@ import type {
   BackupsQuery,
   DefaultFolderResponse,
   BackupToolResponse,
+  ClientResponse,
+  CreateTokenRequest,
+  JoinRequest,
+  TokenResponse,
   ConnectionTestResponse,
   PrepareBackupToolRequest,
   CreateDatabaseInput,
@@ -20,7 +24,7 @@ import type {
   UpdateDatabaseRequest,
   UpdateTagRequest,
 } from '../api';
-import { DEFAULT_DAEMON_URL } from '../daemon/daemon.constants';
+import type { DaemonConnection } from '../daemon/daemon.types';
 import {
   DAEMON_READ_TIMEOUT_MS,
   DAEMON_WRITE_TIMEOUT_MS,
@@ -32,15 +36,32 @@ import { DaemonError } from './daemon.error';
 
 /** HTTP client of the daemon, used by the CLI and the desktop app. */
 export class DaemonClient {
-  private readonly baseUrl: string;
-
-  constructor(baseUrl: string = DEFAULT_DAEMON_URL) {
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
-  }
+  /** Asked at each request: the connection can change. */
+  constructor(private readonly connection: () => DaemonConnection) {}
 
   /** Server-sent events: each message is a DaemonEvent. */
   get eventsUrl(): string {
     return `${this.baseUrl}/events`;
+  }
+
+  /** Oldest first. Only an admin manages the clients. */
+  listClients(): Promise<ClientResponse[]> {
+    return this.request('GET', '/clients');
+  }
+
+  /** For one client, once, for TOKEN_MINUTES. */
+  createToken(body: CreateTokenRequest): Promise<TokenResponse> {
+    return this.request('POST', '/clients/tokens', body);
+  }
+
+  /** The daemon then knows the key of this client. */
+  join(body: JoinRequest): Promise<ClientResponse> {
+    return this.request('POST', '/clients/join', body);
+  }
+
+  /** Disconnects it at once. */
+  removeClient(id: string): Promise<void> {
+    return this.request('DELETE', `/clients/${encodeURIComponent(id)}`);
   }
 
   listDatabases(): Promise<DatabaseResponse[]> {
@@ -194,6 +215,10 @@ export class DaemonClient {
     );
   }
 
+  get baseUrl(): string {
+    return this.connection().url.replace(/\/+$/, '');
+  }
+
   private async request<T>(
     method: string,
     path: string,
@@ -221,6 +246,7 @@ export class DaemonClient {
     const timeoutMs =
       method === 'GET' ? DAEMON_READ_TIMEOUT_MS : DAEMON_WRITE_TIMEOUT_MS;
     try {
+      const { fetch = globalThis.fetch } = this.connection();
       return await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: body && { 'Content-Type': 'application/json' },
@@ -229,6 +255,8 @@ export class DaemonClient {
         signal: AbortSignal.timeout(longTimeoutMs ?? timeoutMs),
       });
     } catch (error) {
+      const { cause } = error as Error;
+      if (cause instanceof DaemonError) throw cause;
       if (longTimeoutMs && (error as Error).name === 'TimeoutError') {
         throw new DaemonError('It is taking too long. Try again later.');
       }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DatabaseResponse } from '@backup-manager/shared/api';
 import { Button, ButtonVariant } from '@/components';
+import { isClientUnknown } from '@/helpers/bridge.error';
 import { useDatabases, useIsSavingDatabase } from '../hooks';
 import type { DatabasesPageProps } from '../types';
 import { DaemonStatus } from './DaemonStatus';
@@ -13,6 +14,7 @@ export function DatabasesPage({
   onShowAllBackups,
   onShowTags,
   onShowImages,
+  onShowSettings,
   onShowHealth,
   onShowBackups,
 }: DatabasesPageProps) {
@@ -50,17 +52,26 @@ export function DatabasesPage({
         <header className="databases-header">
           <div>
             <h1>Databases</h1>
-            <DaemonStatus isPending={isPending} isReachable={!error} />
+            <DaemonStatus
+              isPending={isPending}
+              isReachable={!error}
+              isUnknown={isClientUnknown(error)}
+            />
           </div>
           <div className="databases-actions">
             <Button onClick={onShowAllBackups}>All backups</Button>
             <Button onClick={onShowTags}>Tags</Button>
             <Button onClick={onShowImages}>Images</Button>
+            <Button onClick={onShowSettings}>Settings</Button>
             {Boolean(databases?.length) && addButton}
           </div>
         </header>
         {error && (
-          <LoadError message={error.message} onRetry={() => void refetch()} />
+          <LoadError
+            message={error.message}
+            onRetry={() => void refetch()}
+            onShowSettings={onShowSettings}
+          />
         )}
         {!error && databases?.length === 0 && (
           <div className="databases-notice">

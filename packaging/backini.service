@@ -6,6 +6,7 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
+UMask=0077
 ExecStart="/opt/Backup Manager/resources/server/backup-manager-daemon"
 Restart=on-failure
 RestartSec=10

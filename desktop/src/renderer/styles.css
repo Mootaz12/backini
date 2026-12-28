@@ -42,8 +42,11 @@ html {
   position: sticky;
   top: 0;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   height: var(--version-height);
-  padding: 8px 32px 0;
+  padding: 4px 32px 0;
   background: var(--ground);
   color: var(--muted);
   font-size: 12px;

@@ -9,3 +9,6 @@ export const NO_SERVER = {
   // For when it is changed to a server.
   sslMode: SslMode.Prefer,
 };
+
+/** Where a password goes, and how. */
+export const SERVER_FIELDS = ['host', 'port', 'sslMode'] as const;

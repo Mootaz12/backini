@@ -9,6 +9,20 @@ const GENERAL = {
       en: 'The daemon only answers requests made from this computer',
     },
   },
+  CLIENT_UNKNOWN: {
+    code: 'E0002',
+    langs: {
+      fr: 'Le démon ne reconnaît pas ce client : connectez-le avec un nouveau jeton.',
+      en: 'The daemon does not recognise this client: connect it with a new token',
+    },
+  },
+  ADMIN_ONLY: {
+    code: 'E0003',
+    langs: {
+      fr: 'Seul un client administrateur peut gérer les clients.',
+      en: 'Only an admin client can manage the clients',
+    },
+  },
   INTERNAL: {
     code: 'E0099',
     langs: {
@@ -94,6 +108,13 @@ const DATABASE = {
     langs: {
       fr: "Ce fichier n'est pas une base de données SQLite.",
       en: 'This file is not a SQLite database',
+    },
+  },
+  PASSWORD_NEEDED: {
+    code: 'E0113',
+    langs: {
+      fr: "Saisissez à nouveau le mot de passe : l'hôte, le port ou le mode SSL a changé.",
+      en: 'Enter the password again: the host, the port or the SSL mode changed',
     },
   },
   PASSWORD_UNREADABLE: {
@@ -219,10 +240,49 @@ const SCHEDULE = {
   },
 } as const satisfies DomainErrors<ErrorCodesPrefix.Schedule>;
 
+const CLIENT = {
+  NOT_FOUND: {
+    code: 'E0501',
+    langs: {
+      fr: 'Client introuvable : il a peut-être été supprimé.',
+      en: 'Client not found',
+    },
+  },
+  NAME_TAKEN: {
+    code: 'E0502',
+    langs: {
+      fr: 'Un client porte déjà ce nom.',
+      en: 'A client already has this name',
+    },
+  },
+  IN_USE: {
+    code: 'E0503',
+    langs: {
+      fr: 'Vous utilisez ce client : supprimez-le depuis un autre.',
+      en: 'You are using this client: remove it from another one',
+    },
+  },
+  TOKEN_INVALID: {
+    code: 'E0504',
+    langs: {
+      fr: 'Ce jeton est faux ou a déjà servi : créez-en un nouveau.',
+      en: 'This token is wrong or was already used: make a new one',
+    },
+  },
+  TOKEN_EXPIRED: {
+    code: 'E0505',
+    langs: {
+      fr: 'Ce jeton a expiré : créez-en un nouveau.',
+      en: 'This token has expired: make a new one',
+    },
+  },
+} as const satisfies DomainErrors<ErrorCodesPrefix.Client>;
+
 export const ERRORS = {
   General: GENERAL,
   Database: DATABASE,
   Backup: BACKUP,
   Tag: TAG,
   Schedule: SCHEDULE,
+  Client: CLIENT,
 } as const;

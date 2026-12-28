@@ -1,4 +1,4 @@
-import { BACKUPS_KEPT, BackupStatus } from '@backup-manager/shared';
+import { BackupStatus } from '@backup-manager/shared';
 import { Button, ButtonVariant, DetailPage } from '@/components';
 import { ScheduleSection } from '@/features/schedules/components';
 import { isBackingUp } from '../helpers';
@@ -17,11 +17,7 @@ export function BackupsPage({ database, onBack }: BackupsPageProps) {
   const shownError = start.error ?? error;
 
   return (
-    <DetailPage
-      title={`Backups of ${database.name}`}
-      note={`The last ${BACKUPS_KEPT} of each format are kept.`}
-      onBack={onBack}
-    >
+    <DetailPage title={`Backups of ${database.name}`} onBack={onBack}>
       <ScheduleSection databaseId={database.id} />
       <Button
         variant={ButtonVariant.Primary}

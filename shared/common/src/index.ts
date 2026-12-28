@@ -44,9 +44,18 @@ export { ErrorCodesPrefix } from './errors/error-codes-prefix.enum';
 export type { ErrorCode, ErrorEntry, Lang } from './errors/error.types';
 export { ERRORS } from './errors/errors.constants';
 export {
+  CLIENT_NAME_MAX_LENGTH,
+  TOKEN_MINUTES,
+} from './clients/clients.constants';
+export { formatFingerprint } from './clients/clients.format';
+export {
   DEFAULT_DAEMON_PORT,
   DEFAULT_DAEMON_URL,
+  LOCAL_HOST,
+  LOOPBACK_ADDRESSES,
 } from './daemon/daemon.constants';
+export type { DaemonConnection } from './daemon/daemon.types';
+export { isLocalUrl, toAddress, toDaemonUrl } from './daemon/daemon.url';
 export {
   HEALTH_CHECKS_KEPT_DAYS,
   HEALTH_CHECKS_PAGE_SIZE,

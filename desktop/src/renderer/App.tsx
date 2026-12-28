@@ -1,58 +1,21 @@
-import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { AllBackupsPage, BackupsPage } from '@/features/backups/components';
-import { DatabasesPage } from '@/features/databases/components';
-import { useDatabases } from '@/features/databases/hooks';
-import { HealthChecksPage } from '@/features/health-checks/components';
-import { ImagesPage } from '@/features/images/components';
-import { TagsPage } from '@/features/tags/components';
+import { ConnectPage } from '@/features/settings/components';
+import { useConnection } from '@/features/settings/hooks';
+import { UpdateButton } from '@/features/updates/components';
 import { APP_VERSION } from './constants';
-import { useDaemonEvents } from './hooks';
-import type { OpenList, OpenPage } from './types';
+import { Pages } from './Pages';
 
 export function App() {
-  useDaemonEvents();
-  const { data: databases } = useDatabases();
-  const [open, setOpen] = useState<OpenPage>();
-  const [list, setList] = useState<OpenList>();
-  const opener = useRef<Element>(null);
-  const database = databases?.find(({ id }) => id === open?.databaseId);
-
-  const show = (page: { list?: OpenList; open?: OpenPage }) => {
-    opener.current = document.activeElement;
-    setList(page.list);
-    setOpen(page.open);
-  };
-
-  const goBack = () => {
-    // Shown again first, so that it can take the focus.
-    flushSync(() => {
-      setList(undefined);
-      setOpen(undefined);
-    });
-    if (opener.current instanceof HTMLElement) opener.current.focus();
-  };
+  const { data: connection } = useConnection();
 
   return (
     <>
-      <p className="app-version">{APP_VERSION}</p>
-      {/* Hidden, not removed: an open form keeps what was typed. */}
-      <div hidden={Boolean(list) || Boolean(database)}>
-        <DatabasesPage
-          onShowAllBackups={() => show({ list: { Page: AllBackupsPage } })}
-          onShowTags={() => show({ list: { Page: TagsPage } })}
-          onShowImages={() => show({ list: { Page: ImagesPage } })}
-          onShowHealth={({ id }) =>
-            show({ open: { Page: HealthChecksPage, databaseId: id } })
-          }
-          onShowBackups={({ id }) =>
-            show({ open: { Page: BackupsPage, databaseId: id } })
-          }
-        />
+      <div className="app-version">
+        <p>{APP_VERSION}</p>
+        <UpdateButton />
       </div>
-      {list && <list.Page onBack={goBack} />}
-      {open && database && (
-        <open.Page key={database.id} database={database} onBack={goBack} />
+      {connection?.isJoined && <Pages />}
+      {connection?.isJoined === false && (
+        <ConnectPage connection={connection} />
       )}
     </>
   );

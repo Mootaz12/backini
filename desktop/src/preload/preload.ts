@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { DaemonEvent } from '@backup-manager/shared';
 import {
   BridgeChannel,
+  CONNECTION_CHANGED_CHANNEL,
   DAEMON_EVENT_CHANNEL,
 } from '../bridge/bridge.constants';
 import type { BackupManagerBridge } from '../bridge/bridge.types';
@@ -13,6 +14,20 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.on(DAEMON_EVENT_CHANNEL, forward);
     return () => void ipcRenderer.off(DAEMON_EVENT_CHANNEL, forward);
   },
+  onConnectionChanged: (listener) => {
+    const forward = () => listener();
+    ipcRenderer.on(CONNECTION_CHANGED_CHANNEL, forward);
+    return () => void ipcRenderer.off(CONNECTION_CHANGED_CHANNEL, forward);
+  },
+  getConnection: () => ipcRenderer.invoke(BridgeChannel.GetConnection),
+  saveConnection: (body) =>
+    ipcRenderer.invoke(BridgeChannel.SaveConnection, body),
+  listClients: () => ipcRenderer.invoke(BridgeChannel.ListClients),
+  createToken: (body) => ipcRenderer.invoke(BridgeChannel.CreateToken, body),
+  removeClient: (id) => ipcRenderer.invoke(BridgeChannel.RemoveClient, id),
+  copyText: (text) => ipcRenderer.invoke(BridgeChannel.CopyText, text),
+  findNewVersion: () => ipcRenderer.invoke(BridgeChannel.FindNewVersion),
+  updateApp: () => ipcRenderer.invoke(BridgeChannel.UpdateApp),
   listDatabases: () => ipcRenderer.invoke(BridgeChannel.ListDatabases),
   createDatabase: (body) =>
     ipcRenderer.invoke(BridgeChannel.CreateDatabase, body),
