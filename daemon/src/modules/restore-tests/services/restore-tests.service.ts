@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { Injectable, Logger } from '@nestjs/common';
-import { ERRORS, RestoreTestStatus } from '@backup-manager/shared';
+import { ERRORS, RestoreTestStatus } from '@backini/shared';
 import {
   ConnectionsService,
   type LocalRestore,

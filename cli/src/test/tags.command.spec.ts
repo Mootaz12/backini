@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { TagResponse } from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import type { TagResponse } from '@backini/shared/api';
+import type { DaemonClient } from '@backini/shared/client';
 import { tagsCommand } from '../commands/tags.command';
 
 const prod: TagResponse = {

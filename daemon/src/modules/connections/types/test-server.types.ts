@@ -1,5 +1,5 @@
 import type { Readable } from 'node:stream';
-import type { BackupFileFormat } from '@backup-manager/shared';
+import type { BackupFileFormat } from '@backini/shared';
 
 /** A container like a server, to restore its backups in. */
 export interface TestServer {

@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import type { DaemonClient } from '@backini/shared/client';
 import { printTags } from '../helpers/print.helper';
 import { findTag } from '../helpers/tag.helper';
 import type { TagOptions } from '../types';

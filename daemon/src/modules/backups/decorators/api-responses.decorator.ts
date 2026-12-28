@@ -1,5 +1,5 @@
 import { ApiConflictResponse } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
+import { ErrorResponseDto } from '@backini/nest-shared';
 
 export const ApiRunningResponse = () =>
   ApiConflictResponse({

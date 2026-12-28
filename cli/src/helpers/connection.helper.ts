@@ -1,14 +1,14 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { DaemonConnection } from '@backup-manager/shared';
-import { DaemonError } from '@backup-manager/shared/client';
+import type { DaemonConnection } from '@backini/shared';
+import { DaemonError } from '@backini/shared/client';
 import {
   createPinnedFetch,
   type JoinedDaemon,
   parseIdentity,
   readConnection,
   saveConnection,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import { readKeyring, writeKeyring } from './keyring.helper';
 
 export const connectionPath = (): string =>

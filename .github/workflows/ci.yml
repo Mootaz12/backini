@@ -77,7 +77,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @backup-manager/${{ matrix.app }} build
+      - run: pnpm --filter @backini/${{ matrix.app }} build
 
   version:
     name: Version

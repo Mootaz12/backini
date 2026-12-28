@@ -1,10 +1,10 @@
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import type { SqliteErrorKind } from '@connections/types/sqlite.types';
 
 export const SQLITE_TOOL = 'Built in';
 
 /** Private folder of a copy, while it is backed up or restored. */
-export const TEMPORARY_FOLDER = 'backup-manager-';
+export const TEMPORARY_FOLDER = 'backini-';
 
 /** For another program to let go of the file. */
 export const LOCK_TIMEOUT_MS = 30_000;

@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup Manager daemon
+Description=backini daemon
 # Not for the login screen, which has a user of its own.
 ConditionUser=!@system
 StartLimitIntervalSec=300
@@ -7,7 +7,7 @@ StartLimitBurst=5
 
 [Service]
 UMask=0077
-ExecStart="/opt/Backup Manager/resources/server/backup-manager-daemon"
+ExecStart=/opt/backini/resources/server/backini-daemon
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=60

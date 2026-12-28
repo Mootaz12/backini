@@ -28,9 +28,9 @@ ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 
 COPY --chown=ubuntu . .
 RUN pnpm install --frozen-lockfile \
-  && pnpm --filter @backup-manager/daemon --filter @backup-manager/cli build
+  && pnpm --filter @backini/daemon --filter @backini/cli build
 
-ENV DB_PATH=/data/backup-manager.sqlite \
+ENV DB_PATH=/data/backini.sqlite \
   TOOLS_DIR=/data/tools \
   BACKUPS_DIR=/backups
 

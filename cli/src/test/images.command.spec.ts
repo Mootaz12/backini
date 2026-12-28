@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { TestImageStatus } from '@backup-manager/shared';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { TestImageStatus } from '@backini/shared';
+import type { DaemonClient } from '@backini/shared/client';
 import { imagesCommand } from '../commands/images.command';
 
 describe('images', () => {

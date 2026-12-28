@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DATABASE_ENGINES } from '@backup-manager/shared';
+import { DATABASE_ENGINES } from '@backini/shared';
 import { Button, ButtonVariant, TagBadge } from '@/components';
 import { SSL_MODE_TEXTS } from '../constants';
 import { ENGINE_ICONS } from '../engine-icons.constants';

@@ -1,4 +1,4 @@
 import { createZodDto } from 'nestjs-zod';
-import { BackupsQuerySchema } from '@backup-manager/shared/api';
+import { BackupsQuerySchema } from '@backini/shared/api';
 
 export class BackupsQueryDto extends createZodDto(BackupsQuerySchema) {}

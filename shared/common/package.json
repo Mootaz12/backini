@@ -1,5 +1,5 @@
 {
-  "name": "@backup-manager/shared",
+  "name": "@backini/shared",
   "version": "0.0.1",
   "private": true,
   "description": "Schemas, constants and error codes shared by the daemon and its clients",

@@ -1,4 +1,4 @@
-import type { CreateTagRequest, TagResponse } from '@backup-manager/shared/api';
+import type { CreateTagRequest, TagResponse } from '@backini/shared/api';
 
 export type TagFormValues = CreateTagRequest;
 

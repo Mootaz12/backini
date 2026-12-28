@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import type { HealthChecksQuery } from '@backup-manager/shared/api';
+import type { HealthChecksQuery } from '@backini/shared/api';
 import type { HealthChecksFilter } from './types';
 
 const toDate = (local: string): dayjs.Dayjs | undefined => {

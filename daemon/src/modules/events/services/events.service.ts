@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type Observable, Subject } from 'rxjs';
-import type { DaemonEvent } from '@backup-manager/shared';
+import type { DaemonEvent } from '@backini/shared';
 
 /** Tells the clients of GET /events what changed. */
 @Injectable()

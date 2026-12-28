@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 # Their exact images are downloaded: the oldest and a usual one.
 TESTED_RESTORES=' 9.6 17 '
 VERSIONS=${*:-9.6 13 14 15 16 17 18 19}
-NETWORK=backup-manager-e2e_internet
+NETWORK=backini-e2e_internet
 logs=$(mktemp -d)
 
 compose() { docker compose --progress quiet "$@"; }

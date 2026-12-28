@@ -5,7 +5,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { HEALTH_CHECKS_PAGE_SIZE } from '@backup-manager/shared';
+import { HEALTH_CHECKS_PAGE_SIZE } from '@backini/shared';
 import { ApiDatabaseNotFoundResponse } from '@databases';
 import { HealthCheckDto } from '@health-checks/dto/health-check.dto';
 import { HealthChecksPageDto } from '@health-checks/dto/health-checks-page.dto';

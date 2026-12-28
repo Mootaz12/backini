@@ -7,7 +7,7 @@ import {
   DaemonEvent,
   nextRun,
   SCHEDULE_CHECK_INTERVAL_MS,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import { ScheduleNotFoundException } from '@daemon-exceptions/schedule.exception';

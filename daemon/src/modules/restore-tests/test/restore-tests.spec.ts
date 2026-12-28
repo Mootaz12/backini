@@ -16,7 +16,7 @@ import {
   ERRORS,
   RestoreTestStatus,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   ConnectionsService,
   ConnectionTarget,
@@ -139,7 +139,7 @@ describe('RestoreTestsService', () => {
       restoreTest: Passed,
       restoreTestNote: 'db:1.2-small',
     });
-    const name = 'backup-manager-restore-1';
+    const name = 'backini-restore-1';
     expect(await calls()).toEqual([
       'image inspect docker.io/library/db:1.2-small',
       `run -d --name ${name} --pull=never --network=none --security-opt no-new-privileges --cap-drop=all --cap-add=CHOWN,DAC_OVERRIDE,SETGID,SETUID --shm-size 1g --env MODE=test docker.io/library/db:1.2-small --fast`,
@@ -300,7 +300,7 @@ esac`);
 
   it('finds the servers that are left, none without Podman', async () => {
     await install(
-      'case "$*" in "ps "*) printf "backup-manager-restore-7\\nbackup-manager-restore-8\\n" ;; esac',
+      'case "$*" in "ps "*) printf "backini-restore-7\\nbackini-restore-8\\n" ;; esac',
     );
     await expect(service.findServers()).resolves.toEqual(['7', '8']);
     process.env.PATH = folder;
@@ -339,7 +339,7 @@ esac`);
     await expect(result).resolves.toMatchObject(interrupted);
     await expect(waiting).resolves.toMatchObject(interrupted);
     expect((await calls()).at(-1)).toBe(
-      'rm --force --volumes backup-manager-restore-1',
+      'rm --force --volumes backini-restore-1',
     );
   });
 });

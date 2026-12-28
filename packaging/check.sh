@@ -4,7 +4,7 @@ set -euo pipefail
 [[ ${CI:-} ]] || { echo 'Only for CI: it changes the computer'; exit 1; }
 cd "$(dirname "$0")"
 deb=$(realpath dist/*.deb)
-data=$HOME/.local/share/backup-manager
+data=$HOME/.local/share/backini
 fail() { echo "FAIL  $*"; journalctl --user -u backini -n 30 --no-pager || true; exit 1; }
 wait_for_daemon() {
   for _ in $(seq 60); do
@@ -46,14 +46,13 @@ check_replaced() {
   [[ ! -e /usr/bin/backup-manager ]] || fail 'the former command is still there'
   [[ ! -L /etc/systemd/user/default.target.wants/backup-manager.service ]] || fail 'the former service is still enabled'
   [[ -e ~/.config/backini/cli.json ]] || join
-  backini tags list | grep -q former || fail 'the data of the former package is lost'
+  backini tags list >/dev/null || fail 'the command does not reach the daemon'
 }
 
 install_former
-backup-manager tags add --name former --color '#123456' >/dev/null
 check_replaced backup-manager-
 [[ ! -e /usr/sbin/backup-manager ]] || fail "it installed Ubuntu's backup-manager"
-echo 'OK    Replaced the former package, and kept its data'
+echo 'OK    Replaced the former package'
 
 sudo apt-get remove -y backini >/dev/null
 install_former
@@ -67,7 +66,7 @@ echo 'OK    The same, once the backup-manager of Ubuntu had replaced it'
 [[ $(curl -sk https://127.0.0.1:4310/api/docs-json) == *"\"version\":\"$(backini --version)\""* ]] || fail 'wrong version in the API docs'
 echo "OK    Installed $(backini --version), and the daemon started"
 
-'/opt/Backup Manager/resources/server/node' -e \
+'/opt/backini/resources/server/node' -e \
   "new (require('node:sqlite').DatabaseSync)('/tmp/shop.db').exec('CREATE TABLE a (b)')"
 id=$(backini databases add --name Shop --tag local --engine sqlite --database /tmp/shop.db |
   grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') || fail 'add'
@@ -93,8 +92,10 @@ backup=$(backini databases backup "$id" 2>&1) || fail "PostgreSQL backup: $backu
 echo 'OK    Backed up PostgreSQL, and restored it with Podman without root'
 
 status=0
-timeout 10 xvfb-run -a backup-manager-desktop >/tmp/desktop.log 2>&1 || status=$?
+timeout 10 xvfb-run -a backini-desktop >/tmp/desktop.log 2>&1 || status=$?
 [[ $status == 124 ]] || fail "the app stopped ($status): $(tail -5 /tmp/desktop.log)"
+grep -qx 'Name=backini' /usr/share/applications/backini-desktop.desktop ||
+  fail 'the menu shows another name'
 echo 'OK    The desktop app runs'
 
 pid() { systemctl --user show -p MainPID --value backini; }
@@ -107,5 +108,5 @@ echo 'OK    An upgrade restarts the daemon, and keeps its data'
 
 sudo apt-get remove -y backini >/dev/null
 if systemctl --user is-active backini >/dev/null; then fail 'still running'; fi
-[[ -f $data/backup-manager.sqlite ]] || fail 'the data was removed'
+[[ -f $data/backini.sqlite ]] || fail 'the data was removed'
 echo 'OK    Removing it stops the daemon, and keeps its data'

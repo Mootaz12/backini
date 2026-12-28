@@ -1,4 +1,4 @@
-import { type BackupFileFormat, BackupFormat } from '@backup-manager/shared';
+import { type BackupFileFormat, BackupFormat } from '@backini/shared';
 
 export const SSL_UNSUPPORTED_MESSAGE =
   'The server does not support SSL connections';

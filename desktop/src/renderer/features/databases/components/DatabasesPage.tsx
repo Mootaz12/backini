@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DatabaseResponse } from '@backup-manager/shared/api';
+import type { DatabaseResponse } from '@backini/shared/api';
 import { Button, ButtonVariant } from '@/components';
 import { isClientUnknown } from '@/helpers/bridge.error';
 import { useDatabases, useIsSavingDatabase } from '../hooks';

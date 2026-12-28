@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { PrepareBackupToolRequest } from '@backup-manager/shared/api';
+import type { PrepareBackupToolRequest } from '@backini/shared/api';
 import { unwrap } from '@/helpers/bridge.helper';
 import { changedFields } from '@/helpers/changes.helper';
 import {
@@ -20,14 +20,14 @@ import type { DatabaseFormValues, DatabaseRemoval } from './types';
 export const useDatabases = () =>
   useQuery({
     queryKey: DATABASES_QUERY_KEY,
-    queryFn: () => unwrap(window.backupManager.listDatabases()),
+    queryFn: () => unwrap(window.backini.listDatabases()),
   });
 
 /** The last health check of each database. */
 export const useLatestHealthChecks = () =>
   useQuery({
     queryKey: HEALTH_QUERY_KEY,
-    queryFn: () => unwrap(window.backupManager.listLatestHealthChecks()),
+    queryFn: () => unwrap(window.backini.listLatestHealthChecks()),
   });
 
 /** Adds a database, or edits the one with `id`, opened with `initial`. */
@@ -38,11 +38,11 @@ export function useSaveDatabase(initial: DatabaseFormValues, id?: string) {
     mutationFn: (values: DatabaseFormValues) =>
       unwrap(
         id
-          ? window.backupManager.updateDatabase(
+          ? window.backini.updateDatabase(
               id,
               changedFields(toRequest(values), toRequest(initial)),
             )
-          : window.backupManager.createDatabase(toRequest(values)),
+          : window.backini.createDatabase(toRequest(values)),
       ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: DATABASES_QUERY_KEY }),
@@ -59,8 +59,8 @@ export const useTestConnection = (id?: string) =>
       const body = toRequest(values);
       return unwrap(
         id
-          ? window.backupManager.testSavedConnection(id, body)
-          : window.backupManager.testConnection(body),
+          ? window.backini.testSavedConnection(id, body)
+          : window.backini.testConnection(body),
       );
     },
   });
@@ -73,7 +73,7 @@ export const useBackupTool = ({
   useQuery({
     queryKey: [...BACKUP_TOOL_QUERY_KEY, engine, serverMajor],
     queryFn: () =>
-      unwrap(window.backupManager.prepareBackupTool({ engine, serverMajor })),
+      unwrap(window.backini.prepareBackupTool({ engine, serverMajor })),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -82,28 +82,27 @@ export const useBackupTool = ({
 export const useDefaultFolder = () =>
   useQuery({
     queryKey: DEFAULT_FOLDER_QUERY_KEY,
-    queryFn: () => unwrap(window.backupManager.getDefaultFolder()),
+    queryFn: () => unwrap(window.backini.getDefaultFolder()),
   });
 
 /** Opens the system's own window; null when the user cancels. */
 export const useChooseFile = () =>
   useMutation({
-    mutationFn: (current: string) =>
-      unwrap(window.backupManager.chooseFile(current)),
+    mutationFn: (current: string) => unwrap(window.backini.chooseFile(current)),
   });
 
 /** Opens the system's own window; null when the user cancels. */
 export const useChooseFolder = () =>
   useMutation({
     mutationFn: (current: string) =>
-      unwrap(window.backupManager.chooseFolder(current)),
+      unwrap(window.backini.chooseFolder(current)),
   });
 
 export function useRemoveDatabase() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, removeBackups }: DatabaseRemoval) =>
-      unwrap(window.backupManager.removeDatabase(id, removeBackups)),
+      unwrap(window.backini.removeDatabase(id, removeBackups)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: DATABASES_QUERY_KEY }),
   });

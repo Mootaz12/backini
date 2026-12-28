@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { TLSSocket } from 'node:tls';
 import type { Request } from 'express';
-import { fingerprintOf } from '@backup-manager/shared/node';
+import { fingerprintOf } from '@backini/shared/node';
 
 /** TLS checked that the client has the key of this certificate. */
 export function peerFingerprint({ socket }: Request): string | undefined {

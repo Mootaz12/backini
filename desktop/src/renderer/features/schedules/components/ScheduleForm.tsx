@@ -4,7 +4,7 @@ import {
   type DailySchedule,
   nextRun,
   WEEKDAYS,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { MODE_OPTIONS } from '../constants';
 import {

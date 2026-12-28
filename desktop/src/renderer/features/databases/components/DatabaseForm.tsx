@@ -5,7 +5,7 @@ import {
   DATABASE_NAME_MAX_LENGTH,
   DATABASE_PASSWORD_MAX_LENGTH,
   POSTGRES_IDENTIFIER_MAX_LENGTH,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { useTags } from '@/features/tags/hooks';
 import { ENGINE_OPTIONS, ENGINE_TEXTS, SSL_MODE_OPTIONS } from '../constants';

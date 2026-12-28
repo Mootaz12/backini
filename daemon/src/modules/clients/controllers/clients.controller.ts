@@ -20,7 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
+import { ErrorResponseDto } from '@backini/nest-shared';
 import { ClientUnknownException } from '@daemon-exceptions/request.exception';
 import { AdminOnly, Public } from '@clients/decorators/access.decorator';
 import { Peer } from '@clients/decorators/peer.decorator';

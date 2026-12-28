@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { DaemonEvent } from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { DaemonEvent } from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import { EventsModule, EventsService } from '@events';
 
 describe('GET /events', () => {

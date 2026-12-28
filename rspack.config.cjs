@@ -22,7 +22,7 @@ module.exports = (options) => ({
     nodeExternals({
       additionalModuleDirs: workspaceModuleDirs,
       // Workspace packages (shared/*) are TS source: bundled, never required.
-      allowlist: [/^@backup-manager\//],
+      allowlist: [/^@backini\//],
     }),
   ],
   // Drops the shared packages' modules an app doesn't use (package.json

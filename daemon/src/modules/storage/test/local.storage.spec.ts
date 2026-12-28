@@ -20,7 +20,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import { LocalStorage } from '@storage/adapters/local.storage';
 
 async function* content(text: string, error?: Error) {

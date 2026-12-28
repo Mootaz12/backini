@@ -9,11 +9,8 @@ import {
 } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
+import { DaemonClient } from '@backini/shared/client';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { BackupsController } from '@backups/controllers/backups.controller';
 import { AllBackupsController } from '@backups/controllers/all-backups.controller';

@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
-import { isBackupRunning } from '@backup-manager/shared';
-import type { BackupResponse } from '@backup-manager/shared/api';
-import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+import { isBackupRunning } from '@backini/shared';
+import type { BackupResponse } from '@backini/shared/api';
+import { DaemonError, type DaemonClient } from '@backini/shared/client';
 import { BACKUP_POLL_MS } from '../constants';
 
 /** Resolves once all are done and tested, or failed. */

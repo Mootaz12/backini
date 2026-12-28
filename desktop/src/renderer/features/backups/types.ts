@@ -1,8 +1,5 @@
-import type { BackupOutcome } from '@backup-manager/shared';
-import type {
-  BackupResponse,
-  DatabaseResponse,
-} from '@backup-manager/shared/api';
+import type { BackupOutcome } from '@backini/shared';
+import type { BackupResponse, DatabaseResponse } from '@backini/shared/api';
 
 export interface BackupsPageProps {
   database: DatabaseResponse;

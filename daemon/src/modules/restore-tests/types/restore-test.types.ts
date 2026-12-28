@@ -1,8 +1,5 @@
 import type { Readable } from 'node:stream';
-import type {
-  BackupFileFormat,
-  RestoreTestStatus,
-} from '@backup-manager/shared';
+import type { BackupFileFormat, RestoreTestStatus } from '@backini/shared';
 import type { ConnectionTarget } from '@connections';
 
 export interface RestoreTest {

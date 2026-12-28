@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import type { DaemonClient } from '@backini/shared/client';
 import { printImages } from '../helpers/print.helper';
 
 export const imagesCommand = (daemon: DaemonClient): Command =>

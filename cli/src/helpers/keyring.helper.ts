@@ -20,7 +20,7 @@ export const readKeyring = (): string | undefined =>
 
 /** Whether it was kept, checked by reading it back. */
 export function writeKeyring(secret: string): boolean {
-  const label = '--label=Backup Manager CLI';
+  const label = '--label=backini CLI';
   secretTool(['store', label, ...KEYRING_ENTRY], secret);
   return readKeyring() === secret;
 }

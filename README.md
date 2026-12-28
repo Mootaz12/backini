@@ -26,7 +26,7 @@ sudo apt install ./backini_*_amd64.deb backup-manager-
 
 - PostgreSQL backups are tested with [Podman](https://podman.io), installed with the package. It needs no root.
 - Up to 0.2.1 the tests used Docker. Its images stay: `docker image ls postgres` lists them, `docker image rm <image>` removes one.
-- Everything is in `~/.local/share/backup-manager`, and stays there if you remove the package.
+- Everything is in `~/.local/share/backini`, and stays there if you remove the package.
 - Keep a copy of that folder. Without its `secret.key`, the saved passwords can't be read; without its `identity.json`, every client needs a new token.
 - Settings go in a `.env` file in that folder; see [`daemon/.env.example`](daemon/.env.example). Then run `systemctl --user restart backini`.
 - The daemon stops when you log out. To keep it running: `sudo loginctl enable-linger $USER`.
@@ -74,7 +74,7 @@ Needs Node 26 and pnpm 12.
 ```bash
 pnpm install
 cp daemon/.env.example daemon/.env
-pnpm --filter @backup-manager/daemon migration:run
+pnpm --filter @backini/daemon migration:run
 
 pnpm daemon      # API on https://127.0.0.1:4310/api, its docs at /api/docs
 pnpm desktop     # in another terminal

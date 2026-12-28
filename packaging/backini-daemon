@@ -1,8 +1,8 @@
 #!/bin/sh
 # The daemon keeps everything in the folder it starts in.
 set -e
-server='/opt/Backup Manager/resources/server'
-data="${XDG_DATA_HOME:-$HOME/.local/share}/backup-manager"
+server='/opt/backini/resources/server'
+data="${XDG_DATA_HOME:-$HOME/.local/share}/backini"
 mkdir -p "$data"
 chmod 700 "$data"
 cd "$data"

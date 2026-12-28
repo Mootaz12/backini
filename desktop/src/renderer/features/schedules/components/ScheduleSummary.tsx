@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describeCron } from '@backup-manager/shared';
+import { describeCron } from '@backini/shared';
 import { Button, ButtonVariant } from '@/components';
 import { formatRun } from '../helpers';
 import { usePauseSchedule } from '../hooks';

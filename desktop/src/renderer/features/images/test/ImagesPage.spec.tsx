@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
-import { TestImageStatus } from '@backup-manager/shared';
-import type { TestImageResponse } from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+import { TestImageStatus } from '@backini/shared';
+import type { TestImageResponse } from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { ImagesPage } from '../components';
 
 const image = (changes: Partial<TestImageResponse>): TestImageResponse => ({
@@ -17,10 +17,10 @@ const image = (changes: Partial<TestImageResponse>): TestImageResponse => ({
 });
 
 describe('ImagesPage', () => {
-  const listTestImages = jest.fn<BackupManagerBridge['listTestImages']>();
+  const listTestImages = jest.fn<BackiniBridge['listTestImages']>();
 
   const open = () => {
-    window.backupManager = { listTestImages } as unknown as BackupManagerBridge;
+    window.backini = { listTestImages } as unknown as BackiniBridge;
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -55,9 +55,7 @@ describe('ImagesPage', () => {
     expect(rows[1].textContent).toContain('postgres:16.4Safe to remove1.0 MB');
     expect(rows[2].textContent).toContain('Used by tests');
     expect(rows[2].textContent).toContain('Shop, Blog');
-    expect(rows[3].textContent).toContain(
-      'Check first1.0 MBBackup Manager did',
-    );
+    expect(rows[3].textContent).toContain('Check first1.0 MBbackini did');
   });
 
   it('says when there is none, or no Podman', async () => {

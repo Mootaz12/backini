@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { TestImageStatus } from '@backup-manager/shared';
+import { TestImageStatus } from '@backini/shared';
 import { BackupsService } from '@backups';
 import { DatabasesService } from '@databases';
 import { ImagesService, type LocalImage } from '@restore-tests';

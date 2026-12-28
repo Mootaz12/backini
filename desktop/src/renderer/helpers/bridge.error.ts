@@ -1,4 +1,4 @@
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 
 /** A failure of the main process; `code` is the daemon's, if any. */
 export class BridgeError extends Error {

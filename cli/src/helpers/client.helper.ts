@@ -1,5 +1,5 @@
-import type { ClientResponse } from '@backup-manager/shared/api';
-import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+import type { ClientResponse } from '@backini/shared/api';
+import { DaemonError, type DaemonClient } from '@backini/shared/client';
 
 export async function findClient(
   daemon: DaemonClient,

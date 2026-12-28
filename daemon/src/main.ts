@@ -1,8 +1,8 @@
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { LOOPBACK_ADDRESSES } from '@backup-manager/shared';
-import { loadOrCreateIdentity } from '@backup-manager/shared/node';
+import { LOOPBACK_ADDRESSES } from '@backini/shared';
+import { loadOrCreateIdentity } from '@backini/shared/node';
 import { type AppConfig, secretsConfig } from '@daemon-config';
 import { BackupsService } from '@backups';
 import { localOnly } from '@daemon-config/local-only.middleware';
@@ -10,7 +10,7 @@ import {
   HttpExceptionFilter,
   setupSwagger,
   ZodValidationPipe,
-} from '@backup-manager/nest-shared';
+} from '@backini/nest-shared';
 import { AppModule } from './app.module';
 import { printToken } from './token.command';
 

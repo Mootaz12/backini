@@ -4,12 +4,8 @@ import type {
   DatabaseResponse,
   HealthCheckResponse,
   ScheduleResponse,
-} from '@backup-manager/shared/api';
-import type {
-  BackupFormat,
-  DatabaseEngine,
-  SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared/api';
+import type { BackupFormat, DatabaseEngine, SslMode } from '@backini/shared';
 
 export interface DatabaseFormValues {
   name: string;

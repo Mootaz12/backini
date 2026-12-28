@@ -1,6 +1,6 @@
 import { ApiProperty, PickType } from '@nestjs/swagger';
-import { AbstractDto } from '@backup-manager/nest-shared';
-import { BackupFormat, DatabaseEngine, SslMode } from '@backup-manager/shared';
+import { AbstractDto } from '@backini/nest-shared';
+import { BackupFormat, DatabaseEngine, SslMode } from '@backini/shared';
 import { TagDto } from '@databases/dto/tag.dto';
 import type { Tag } from '@databases/entities/tag.entity';
 import type { DatabaseEntry } from '@databases/entities/database-entry.entity';

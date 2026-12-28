@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HEALTH_CHECKS_KEPT_DAYS } from '@backup-manager/shared';
+import { HEALTH_CHECKS_KEPT_DAYS } from '@backini/shared';
 import { Button, DetailPage, Field, FieldType } from '@/components';
 import {
   ALL_HEALTH_CHECKS,

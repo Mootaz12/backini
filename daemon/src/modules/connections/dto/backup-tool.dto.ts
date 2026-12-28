@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { createZodDto } from 'nestjs-zod';
-import { PrepareBackupToolRequestSchema } from '@backup-manager/shared/api';
+import { PrepareBackupToolRequestSchema } from '@backini/shared/api';
 
 export class PrepareBackupToolDto extends createZodDto(
   PrepareBackupToolRequestSchema,

@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { createZodDto } from 'nestjs-zod';
-import { AbstractDto } from '@backup-manager/nest-shared';
+import { AbstractDto } from '@backini/nest-shared';
 import {
   CreateTokenRequestSchema,
   JoinRequestSchema,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 import type { Client } from '@clients/entities/client.entity';
 
 export class CreateTokenDto extends createZodDto(CreateTokenRequestSchema) {}

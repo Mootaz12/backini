@@ -1,4 +1,4 @@
-import { DaemonEvent } from '@backup-manager/shared';
+import { DaemonEvent } from '@backini/shared';
 import type { TagFormValues } from './types';
 
 export const TAGS_QUERY_KEY = [DaemonEvent.Tags];

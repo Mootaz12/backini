@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { TOKEN_MINUTES } from '@backup-manager/shared';
+import { TOKEN_MINUTES } from '@backini/shared';
 import { runDaemon } from '../helpers/daemon.helper';
 
 export function tokenCommand(): Command {

@@ -15,7 +15,7 @@ import {
   DatabaseEngine,
   ERRORS,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type { ConnectionsService } from '@connections';
 import { AppDataSource } from '@daemon-config';
 import {

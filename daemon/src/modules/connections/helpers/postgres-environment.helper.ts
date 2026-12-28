@@ -1,4 +1,4 @@
-import { DATABASE_TIMEOUT_MS } from '@backup-manager/shared';
+import { DATABASE_TIMEOUT_MS } from '@backini/shared';
 import type { ConnectionTarget } from '@connections/types/connection.types';
 import type { PostgresTool } from '@connections/types/postgres-tool.types';
 

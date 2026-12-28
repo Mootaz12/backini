@@ -5,7 +5,7 @@ import {
   DATE_FORMAT,
   DATE_TIME_FORMAT,
   DAY_WITHOUT_CLOCK_CHANGE,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { DATE_INPUT_FORMATS, TIME_INPUT_FORMATS } from '../constants';
 
 dayjs.extend(customParseFormat);

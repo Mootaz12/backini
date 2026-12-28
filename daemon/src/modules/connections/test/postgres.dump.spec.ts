@@ -9,7 +9,7 @@ import {
   DatabaseEngine,
   ERRORS,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { dumpPostgres } from '@connections/connectors/postgres.dump';
 
 const { Backup } = ERRORS;

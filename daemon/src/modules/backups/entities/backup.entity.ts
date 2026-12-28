@@ -1,11 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { UseDto } from '@backup-manager/nest-shared';
+import { UseDto } from '@backini/nest-shared';
 import {
   type BackupFileFormat,
   BackupFormat,
   BackupStatus,
   RestoreTestStatus,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { BACKUP_DATABASE_INDEX, BaseEntity } from '@database';
 import { DatabaseEntry } from '@databases';
 import { BackupDto } from '@backups/dto/backup.dto';

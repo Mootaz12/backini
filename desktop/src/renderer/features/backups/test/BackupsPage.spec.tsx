@@ -9,16 +9,9 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import {
-  BackupFormat,
-  BackupStatus,
-  RestoreTestStatus,
-} from '@backup-manager/shared';
-import type {
-  BackupResponse,
-  DatabaseResponse,
-} from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+import { BackupFormat, BackupStatus, RestoreTestStatus } from '@backini/shared';
+import type { BackupResponse, DatabaseResponse } from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { BackupsPage } from '../components';
 
 const running: BackupResponse = {
@@ -51,8 +44,8 @@ const failed: BackupResponse = {
 };
 
 describe('BackupsPage', () => {
-  const listBackups = jest.fn<BackupManagerBridge['listBackups']>();
-  const startBackup = jest.fn<BackupManagerBridge['startBackup']>();
+  const listBackups = jest.fn<BackiniBridge['listBackups']>();
+  const startBackup = jest.fn<BackiniBridge['startBackup']>();
 
   const answer = (...data: BackupResponse[]) =>
     listBackups.mockResolvedValue({ ok: true, data });
@@ -74,11 +67,11 @@ describe('BackupsPage', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    window.backupManager = {
+    window.backini = {
       listBackups,
       startBackup,
       listSchedules: () => Promise.resolve({ ok: true, data: [] }),
-    } as unknown as BackupManagerBridge;
+    } as unknown as BackiniBridge;
     startBackup.mockResolvedValue({ ok: true, data: [running] });
   });
 

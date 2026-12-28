@@ -1,4 +1,4 @@
-import type { DaemonEvent } from '@backup-manager/shared';
+import type { DaemonEvent } from '@backini/shared';
 import type {
   BackupResponse,
   BackupToolResponse,
@@ -22,7 +22,7 @@ import type {
   TokenResponse,
   UpdateDatabaseRequest,
   UpdateTagRequest,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 
 /** IPC drops custom errors, so results carry their failure. */
 export type BridgeResult<T> =
@@ -47,8 +47,8 @@ export interface ConnectionInput {
   token: string;
 }
 
-/** What the preload script exposes as `window.backupManager`. */
-export interface BackupManagerBridge {
+/** What the preload script exposes as `window.backini`. */
+export interface BackiniBridge {
   /** Returns how to stop listening. */
   onDaemonEvent(listener: (event: DaemonEvent) => void): () => void;
   /** Another daemon is used now. Returns how to stop listening. */

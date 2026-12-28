@@ -9,9 +9,9 @@ import {
   it,
   jest,
 } from '@jest/globals';
-import type { ClientResponse } from '@backup-manager/shared/api';
-import { DaemonClient } from '@backup-manager/shared/client';
-import { createJoinSecret, formatJoinToken } from '@backup-manager/shared/node';
+import type { ClientResponse } from '@backini/shared/api';
+import { DaemonClient } from '@backini/shared/client';
+import { createJoinSecret, formatJoinToken } from '@backini/shared/node';
 import { clientsCommand } from '../commands/clients.command';
 import { connectCommand } from '../commands/connect.command';
 import {

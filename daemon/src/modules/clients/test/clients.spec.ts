@@ -16,10 +16,7 @@ import dayjs from 'dayjs';
 import { NEVER, type Observable, startWith } from 'rxjs';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
 import {
   clientOf,
   createIdentity,
@@ -28,7 +25,7 @@ import {
   joinDaemon,
   loadOrCreateIdentity,
   parseJoinToken,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import { AppDataSource, secretsConfig } from '@daemon-config';
 import { ClientsModule, ClientsService } from '@clients';
 import { Client } from '@clients/entities/client.entity';

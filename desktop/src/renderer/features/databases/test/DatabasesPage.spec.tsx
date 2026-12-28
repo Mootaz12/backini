@@ -24,14 +24,14 @@ import {
   DatabaseEngine,
   DEFAULT_DAEMON_URL,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   BackupResponse,
   DatabaseResponse,
   HealthCheckResponse,
   TagResponse,
-} from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+} from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { App } from '../../../App';
 
 const shop: DatabaseResponse = {
@@ -89,33 +89,32 @@ const backup: BackupResponse = {
 
 describe('DatabasesPage', () => {
   const bridge = {
-    onDaemonEvent: jest.fn<BackupManagerBridge['onDaemonEvent']>(),
-    getConnection: jest.fn<BackupManagerBridge['getConnection']>(),
-    listDatabases: jest.fn<BackupManagerBridge['listDatabases']>(),
-    createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
-    updateDatabase: jest.fn<BackupManagerBridge['updateDatabase']>(),
-    removeDatabase: jest.fn<BackupManagerBridge['removeDatabase']>(),
-    chooseFile: jest.fn<BackupManagerBridge['chooseFile']>(),
-    chooseFolder: jest.fn<BackupManagerBridge['chooseFolder']>(),
-    listHealthChecks: jest.fn<BackupManagerBridge['listHealthChecks']>(),
-    listLatestHealthChecks:
-      jest.fn<BackupManagerBridge['listLatestHealthChecks']>(),
-    listTags: jest.fn<BackupManagerBridge['listTags']>(),
-    createTag: jest.fn<BackupManagerBridge['createTag']>(),
-    updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
-    removeTag: jest.fn<BackupManagerBridge['removeTag']>(),
-    prepareBackupTool: jest.fn<BackupManagerBridge['prepareBackupTool']>(),
-    listSchedules: jest.fn<BackupManagerBridge['listSchedules']>(),
-    saveSchedule: jest.fn<BackupManagerBridge['saveSchedule']>(),
-    pauseSchedule: jest.fn<BackupManagerBridge['pauseSchedule']>(),
-    removeSchedule: jest.fn<BackupManagerBridge['removeSchedule']>(),
-    listBackups: jest.fn<BackupManagerBridge['listBackups']>(),
-    startBackup: jest.fn<BackupManagerBridge['startBackup']>(),
-    getDefaultFolder: jest.fn<BackupManagerBridge['getDefaultFolder']>(),
-    listAllBackups: jest.fn<BackupManagerBridge['listAllBackups']>(),
-    listTestImages: jest.fn<BackupManagerBridge['listTestImages']>(),
-    testConnection: jest.fn<BackupManagerBridge['testConnection']>(),
-    testSavedConnection: jest.fn<BackupManagerBridge['testSavedConnection']>(),
+    onDaemonEvent: jest.fn<BackiniBridge['onDaemonEvent']>(),
+    getConnection: jest.fn<BackiniBridge['getConnection']>(),
+    listDatabases: jest.fn<BackiniBridge['listDatabases']>(),
+    createDatabase: jest.fn<BackiniBridge['createDatabase']>(),
+    updateDatabase: jest.fn<BackiniBridge['updateDatabase']>(),
+    removeDatabase: jest.fn<BackiniBridge['removeDatabase']>(),
+    chooseFile: jest.fn<BackiniBridge['chooseFile']>(),
+    chooseFolder: jest.fn<BackiniBridge['chooseFolder']>(),
+    listHealthChecks: jest.fn<BackiniBridge['listHealthChecks']>(),
+    listLatestHealthChecks: jest.fn<BackiniBridge['listLatestHealthChecks']>(),
+    listTags: jest.fn<BackiniBridge['listTags']>(),
+    createTag: jest.fn<BackiniBridge['createTag']>(),
+    updateTag: jest.fn<BackiniBridge['updateTag']>(),
+    removeTag: jest.fn<BackiniBridge['removeTag']>(),
+    prepareBackupTool: jest.fn<BackiniBridge['prepareBackupTool']>(),
+    listSchedules: jest.fn<BackiniBridge['listSchedules']>(),
+    saveSchedule: jest.fn<BackiniBridge['saveSchedule']>(),
+    pauseSchedule: jest.fn<BackiniBridge['pauseSchedule']>(),
+    removeSchedule: jest.fn<BackiniBridge['removeSchedule']>(),
+    listBackups: jest.fn<BackiniBridge['listBackups']>(),
+    startBackup: jest.fn<BackiniBridge['startBackup']>(),
+    getDefaultFolder: jest.fn<BackiniBridge['getDefaultFolder']>(),
+    listAllBackups: jest.fn<BackiniBridge['listAllBackups']>(),
+    listTestImages: jest.fn<BackiniBridge['listTestImages']>(),
+    testConnection: jest.fn<BackiniBridge['testConnection']>(),
+    testSavedConnection: jest.fn<BackiniBridge['testSavedConnection']>(),
   };
 
   const send = (event: DaemonEvent) =>
@@ -150,7 +149,7 @@ describe('DatabasesPage', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = bridge as unknown as BackupManagerBridge;
+    window.backini = bridge as unknown as BackiniBridge;
     bridge.getConnection.mockResolvedValue({
       ok: true,
       data: {

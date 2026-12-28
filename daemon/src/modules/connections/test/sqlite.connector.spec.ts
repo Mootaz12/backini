@@ -12,7 +12,7 @@ import {
   BackupFormat,
   DatabaseEngine,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { SqliteConnector } from '@connections/connectors/sqlite.connector';
 import { restoreSqlite } from '@connections/connectors/sqlite.jobs';
 
@@ -261,7 +261,7 @@ INSERT INTO two');
     await expect(first).rejects.toThrow();
     const left = (await readdir(tmpdir())).filter(
       (name) =>
-        name.startsWith('backup-manager-') &&
+        name.startsWith('backini-') &&
         !before.includes(name) &&
         existsSync(join(tmpdir(), name, 'copy.db')),
     );

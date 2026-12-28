@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import {
   TestConnectionRequestSchema,
   TestSavedConnectionRequestSchema,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 
 export class TestConnectionDto extends createZodDto(
   TestConnectionRequestSchema,

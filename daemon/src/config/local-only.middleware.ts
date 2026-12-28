@@ -1,7 +1,7 @@
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import type { NextFunction, Request, Response } from 'express';
-import { LOCAL_HOST } from '@backup-manager/shared';
-import { HttpExceptionFilter } from '@backup-manager/nest-shared';
+import { LOCAL_HOST } from '@backini/shared';
+import { HttpExceptionFilter } from '@backini/nest-shared';
 import { RequestNotLocalException } from '@daemon-exceptions/request.exception';
 
 const filter = new HttpExceptionFilter();

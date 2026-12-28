@@ -1,4 +1,4 @@
-import { toAddress } from '@backup-manager/shared';
+import { toAddress } from '@backini/shared';
 import type { ConnectionInfo } from '../../../bridge/bridge.types';
 import type { ConnectionFormValues } from './types';
 

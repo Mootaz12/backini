@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { parseEnv, promisify } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
-import { TOOL_DOWNLOAD_TIMEOUT_MS } from '@backup-manager/shared';
+import { TOOL_DOWNLOAD_TIMEOUT_MS } from '@backini/shared';
 import { POSTGRES_REPOSITORY_KEY } from '@connections/constants/postgres-repository.key';
 import {
   CLIENT_PACKAGE,

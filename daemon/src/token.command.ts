@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import { NestFactory } from '@nestjs/core';
-import { CreateTokenRequestSchema } from '@backup-manager/shared/api';
+import { CreateTokenRequestSchema } from '@backini/shared/api';
 import { ClientsService } from '@clients';
 import { TokenModule } from './token.module';
 

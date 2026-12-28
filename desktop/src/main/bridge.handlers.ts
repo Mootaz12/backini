@@ -17,8 +17,8 @@ import {
   type TestSavedConnectionRequest,
   type UpdateDatabaseRequest,
   type UpdateTagRequest,
-} from '@backup-manager/shared/api';
-import { type DaemonClient, DaemonError } from '@backup-manager/shared/client';
+} from '@backini/shared/api';
+import { type DaemonClient, DaemonError } from '@backini/shared/client';
 import { BridgeChannel } from '../bridge/bridge.constants';
 import type { BridgeResult } from '../bridge/bridge.types';
 import type { Connection } from './connection';

@@ -1,4 +1,4 @@
-import type { ClientResponse } from '@backup-manager/shared/api';
+import type { ClientResponse } from '@backini/shared/api';
 import type {
   ConnectionInfo,
   ConnectionInput,
@@ -29,4 +29,8 @@ export interface NewTokenDialogProps {
 export interface RemoveClientDialogProps {
   client: ClientResponse;
   onClose: () => void;
+}
+
+export interface CopyTextProps {
+  text: string;
 }

@@ -14,7 +14,7 @@ export const SECURITY_OPTIONS = [
 /** A backup can hold commands: they get the rights of the server. */
 export const SERVER_USER = 'postgres';
 
-export const CONTAINER_PREFIX = 'backup-manager-restore-';
+export const CONTAINER_PREFIX = 'backini-restore-';
 
 /** Podman's 64 MB is too little to build indexes in parallel. */
 export const SHARED_MEMORY = '1g';

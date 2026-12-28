@@ -6,7 +6,7 @@ import { UPDATE_CHECK_MS, UPDATE_QUERY_KEY } from './constants';
 export const useNewVersion = () =>
   useQuery({
     queryKey: UPDATE_QUERY_KEY,
-    queryFn: () => unwrap(window.backupManager.findNewVersion()),
+    queryFn: () => unwrap(window.backini.findNewVersion()),
     staleTime: UPDATE_CHECK_MS,
     refetchInterval: UPDATE_CHECK_MS,
   });
@@ -14,5 +14,5 @@ export const useNewVersion = () =>
 /** The app restarts once it is installed. */
 export const useUpdateApp = () =>
   useMutation({
-    mutationFn: () => unwrap(window.backupManager.updateApp()),
+    mutationFn: () => unwrap(window.backini.updateApp()),
   });

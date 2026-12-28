@@ -1,5 +1,5 @@
 import { type Command, InvalidArgumentError } from 'commander';
-import { dailyToCron, WEEKDAYS } from '@backup-manager/shared';
+import { dailyToCron, WEEKDAYS } from '@backini/shared';
 import type { ScheduleOptions } from '../types';
 
 /** "sat,sun" → [6, 0]. */

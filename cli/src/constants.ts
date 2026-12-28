@@ -1,8 +1,4 @@
-import {
-  DATE_FORMAT,
-  DATE_TIME_FORMAT,
-  MINUTE_FORMAT,
-} from '@backup-manager/shared';
+import { DATE_FORMAT, DATE_TIME_FORMAT, MINUTE_FORMAT } from '@backini/shared';
 
 /** The dates that can be typed. */
 export const DATE_INPUT_FORMATS = [

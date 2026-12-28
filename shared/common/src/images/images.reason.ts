@@ -15,6 +15,6 @@ export function describeImage({
     case TestImageStatus.InUse:
       return `Container: ${containers.join(', ')}. Keep it.`;
     case TestImageStatus.NotOurs:
-      return 'Backup Manager did not download it. Something else may need it.';
+      return 'backini did not download it. Something else may need it.';
   }
 }

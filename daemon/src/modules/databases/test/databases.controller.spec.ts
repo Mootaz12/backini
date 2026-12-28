@@ -10,12 +10,9 @@ import {
 import dayjs from 'dayjs';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
-import { BackupFormat, DatabaseEngine, SslMode } from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
+import { BackupFormat, DatabaseEngine, SslMode } from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import { DatabasesController } from '@databases/controllers/databases.controller';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';

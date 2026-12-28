@@ -3,7 +3,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { AbstractDto } from '@backup-manager/nest-shared';
+import type { AbstractDto } from '@backini/nest-shared';
 import { NOW } from '@database/constants/time.constants';
 
 /** Columns every table has: a uuid id and creation/update timestamps. */

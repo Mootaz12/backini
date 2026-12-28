@@ -4,7 +4,7 @@ import {
   describeImage,
   formatSize,
   IMAGE_STATUS_LABELS,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { DataTable } from '@/components';
 import type { ImagesTableProps } from '../types';
 

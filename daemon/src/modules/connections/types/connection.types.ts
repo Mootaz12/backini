@@ -2,7 +2,7 @@ import type {
   BackupFileFormat,
   DatabaseEngine,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   LocalRestore,
   TestServer,

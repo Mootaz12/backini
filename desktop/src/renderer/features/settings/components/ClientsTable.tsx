@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { MINUTE_FORMAT } from '@backup-manager/shared';
+import { MINUTE_FORMAT } from '@backini/shared';
 import { Button, ButtonVariant, DataTable } from '@/components';
 import type { ClientsTableProps } from '../types';
 

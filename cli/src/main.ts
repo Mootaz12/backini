@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { DaemonClient, DaemonError } from '@backup-manager/shared/client';
+import { DaemonClient, DaemonError } from '@backini/shared/client';
 import { clientsCommand } from './commands/clients.command';
 import { connectCommand } from './commands/connect.command';
 import { databasesCommand } from './commands/databases.command';

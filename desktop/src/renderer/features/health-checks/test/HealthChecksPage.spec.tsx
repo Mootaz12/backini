@@ -16,12 +16,12 @@ import {
 } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { userEvent } from '@testing-library/user-event';
-import { HealthCheckStatus } from '@backup-manager/shared';
+import { HealthCheckStatus } from '@backini/shared';
 import type {
   DatabaseResponse,
   HealthCheckResponse,
-} from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+} from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { HealthChecksPage } from '../components';
 import { toQuery } from '../helpers';
 
@@ -43,7 +43,7 @@ const down: HealthCheckResponse = {
 };
 
 describe('HealthChecksPage', () => {
-  const listHealthChecks = jest.fn<BackupManagerBridge['listHealthChecks']>();
+  const listHealthChecks = jest.fn<BackiniBridge['listHealthChecks']>();
   const onBack = jest.fn();
 
   const answer = (items: HealthCheckResponse[], total = items.length) =>
@@ -66,9 +66,9 @@ describe('HealthChecksPage', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    window.backupManager = {
+    window.backini = {
       listHealthChecks,
-    } as unknown as BackupManagerBridge;
+    } as unknown as BackiniBridge;
   });
 
   afterEach(cleanup);

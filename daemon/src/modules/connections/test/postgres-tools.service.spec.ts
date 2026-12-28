@@ -10,7 +10,7 @@ import {
   jest,
 } from '@jest/globals';
 import dayjs from 'dayjs';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import { OLDEST_PG_DUMP } from '@connections/constants/postgres-tools.constants';
 import type { PostgresRepository } from '@connections/services/postgres-repository.service';
 import { PostgresToolsService } from '@connections/services/postgres-tools.service';

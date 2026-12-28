@@ -1,13 +1,13 @@
 {
-  "name": "backup-manager",
+  "name": "backini",
   "version": "0.0.1",
-  "description": "backup-manager: daemon, desktop app and CLI to back up PostgreSQL and SQLite databases (pnpm workspace)",
+  "description": "backini: daemon, desktop app and CLI to back up PostgreSQL and SQLite databases (pnpm workspace)",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "daemon": "pnpm --filter @backup-manager/daemon start:dev",
-    "desktop": "pnpm --filter @backup-manager/desktop start",
-    "cli": "pnpm --silent --filter @backup-manager/cli start",
+    "daemon": "pnpm --filter @backini/daemon start:dev",
+    "desktop": "pnpm --filter @backini/desktop start",
+    "cli": "pnpm --silent --filter @backini/cli start",
     "format": "pnpm -r --if-present format",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",

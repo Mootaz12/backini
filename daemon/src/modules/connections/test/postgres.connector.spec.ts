@@ -9,7 +9,7 @@ import {
   DatabaseEngine,
   ERRORS,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import type { PostgresToolsService } from '@connections/services/postgres-tools.service';
 import type {

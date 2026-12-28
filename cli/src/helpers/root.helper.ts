@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { DaemonError } from '@backup-manager/shared/client';
+import { DaemonError } from '@backini/shared/client';
 
 /** Asks for the password in the terminal when needed. */
 export async function runWithSudo(command: string[]): Promise<void> {

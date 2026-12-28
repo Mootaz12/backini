@@ -1,5 +1,5 @@
 import { Column, Entity, Index } from 'typeorm';
-import { UseDto } from '@backup-manager/nest-shared';
+import { UseDto } from '@backini/nest-shared';
 import {
   BaseEntity,
   CLIENT_FINGERPRINT_INDEX,

@@ -1,4 +1,4 @@
-import { SslMode } from '@backup-manager/shared';
+import { SslMode } from '@backini/shared';
 
 /** What a file has in the columns of a server. */
 export const NO_SERVER = {

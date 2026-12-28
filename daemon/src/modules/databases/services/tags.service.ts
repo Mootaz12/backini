@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { SortOrder } from '@backup-manager/nest-shared';
-import { DaemonEvent } from '@backup-manager/shared';
+import { SortOrder } from '@backini/nest-shared';
+import { DaemonEvent } from '@backini/shared';
 import {
   TagInUseException,
   TagNameTakenException,

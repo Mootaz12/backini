@@ -9,15 +9,15 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { UpdateButton } from '../components';
 
 describe('UpdateButton', () => {
   const bridge = {
-    getConnection: jest.fn<BackupManagerBridge['getConnection']>(),
-    findNewVersion: jest.fn<BackupManagerBridge['findNewVersion']>(),
-    listAllBackups: jest.fn<BackupManagerBridge['listAllBackups']>(),
-    updateApp: jest.fn<BackupManagerBridge['updateApp']>(),
+    getConnection: jest.fn<BackiniBridge['getConnection']>(),
+    findNewVersion: jest.fn<BackiniBridge['findNewVersion']>(),
+    listAllBackups: jest.fn<BackiniBridge['listAllBackups']>(),
+    updateApp: jest.fn<BackiniBridge['updateApp']>(),
   };
   const open = () => {
     render(
@@ -37,7 +37,7 @@ describe('UpdateButton', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = bridge as unknown as BackupManagerBridge;
+    window.backini = bridge as unknown as BackiniBridge;
   });
 
   afterEach(cleanup);

@@ -11,17 +11,14 @@ import { Test } from '@nestjs/testing';
 import dayjs from 'dayjs';
 import { DataSource, Repository } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
 import {
   BackupFormat,
   DaemonEvent,
   DatabaseEngine,
   SslMode,
-} from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+} from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import { AppDataSource } from '@daemon-config';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';

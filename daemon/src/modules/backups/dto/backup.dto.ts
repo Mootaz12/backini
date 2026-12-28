@@ -1,12 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AbstractDto } from '@backup-manager/nest-shared';
+import { AbstractDto } from '@backini/nest-shared';
 import {
   type BackupFileFormat,
   BackupFormat,
   BackupStatus,
   FILE_FORMATS,
   RestoreTestStatus,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type { Backup } from '@backups/entities/backup.entity';
 
 export class BackupDto extends AbstractDto {

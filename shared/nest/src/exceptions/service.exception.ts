@@ -1,4 +1,4 @@
-import type { ErrorCode, ErrorEntry } from '@backup-manager/shared';
+import type { ErrorCode, ErrorEntry } from '@backini/shared';
 
 /**
  * Base of every domain exception a service throws. HttpExceptionFilter turns

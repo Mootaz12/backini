@@ -10,7 +10,7 @@ import { dirname, isAbsolute, join, parse } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import { storageConfig, type StorageConfig } from '@daemon-config';
 import { BackupFolderException } from '@daemon-exceptions/backup.exception';
 import {

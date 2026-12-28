@@ -8,14 +8,10 @@ import {
 } from '@jest/globals';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import {
-  DatabaseEngine,
-  DEFAULT_DAEMON_URL,
-  ERRORS,
-} from '@backup-manager/shared';
-import type { ClientResponse } from '@backup-manager/shared/api';
+import { DatabaseEngine, DEFAULT_DAEMON_URL, ERRORS } from '@backini/shared';
+import type { ClientResponse } from '@backini/shared/api';
 import type {
-  BackupManagerBridge,
+  BackiniBridge,
   ConnectionInfo,
 } from '../../../../bridge/bridge.types';
 import { Root } from '../../../Root';
@@ -47,21 +43,20 @@ const script: ClientResponse = {
 
 describe('SettingsPage', () => {
   const bridge = {
-    onDaemonEvent: jest.fn<BackupManagerBridge['onDaemonEvent']>(),
-    onConnectionChanged: jest.fn<BackupManagerBridge['onConnectionChanged']>(),
-    getConnection: jest.fn<BackupManagerBridge['getConnection']>(),
-    saveConnection: jest.fn<BackupManagerBridge['saveConnection']>(),
-    listClients: jest.fn<BackupManagerBridge['listClients']>(),
-    createToken: jest.fn<BackupManagerBridge['createToken']>(),
-    removeClient: jest.fn<BackupManagerBridge['removeClient']>(),
-    copyText: jest.fn<BackupManagerBridge['copyText']>(),
-    listDatabases: jest.fn<BackupManagerBridge['listDatabases']>(),
-    listTags: jest.fn<BackupManagerBridge['listTags']>(),
-    getDefaultFolder: jest.fn<BackupManagerBridge['getDefaultFolder']>(),
-    createDatabase: jest.fn<BackupManagerBridge['createDatabase']>(),
-    listLatestHealthChecks:
-      jest.fn<BackupManagerBridge['listLatestHealthChecks']>(),
-    listSchedules: jest.fn<BackupManagerBridge['listSchedules']>(),
+    onDaemonEvent: jest.fn<BackiniBridge['onDaemonEvent']>(),
+    onConnectionChanged: jest.fn<BackiniBridge['onConnectionChanged']>(),
+    getConnection: jest.fn<BackiniBridge['getConnection']>(),
+    saveConnection: jest.fn<BackiniBridge['saveConnection']>(),
+    listClients: jest.fn<BackiniBridge['listClients']>(),
+    createToken: jest.fn<BackiniBridge['createToken']>(),
+    removeClient: jest.fn<BackiniBridge['removeClient']>(),
+    copyText: jest.fn<BackiniBridge['copyText']>(),
+    listDatabases: jest.fn<BackiniBridge['listDatabases']>(),
+    listTags: jest.fn<BackiniBridge['listTags']>(),
+    getDefaultFolder: jest.fn<BackiniBridge['getDefaultFolder']>(),
+    createDatabase: jest.fn<BackiniBridge['createDatabase']>(),
+    listLatestHealthChecks: jest.fn<BackiniBridge['listLatestHealthChecks']>(),
+    listSchedules: jest.fn<BackiniBridge['listSchedules']>(),
   };
 
   const button = (name: string) =>
@@ -85,7 +80,7 @@ describe('SettingsPage', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = bridge as unknown as BackupManagerBridge;
+    window.backini = bridge as unknown as BackiniBridge;
     bridge.onDaemonEvent.mockReturnValue(() => undefined);
     bridge.onConnectionChanged.mockReturnValue(() => undefined);
     for (const list of [
@@ -111,6 +106,10 @@ describe('SettingsPage', () => {
     render(<Root />);
     await screen.findByRole('heading', { name: 'Connect to a daemon' });
     expect(bridge.listDatabases).not.toHaveBeenCalled();
+    bridge.copyText.mockResolvedValue({ ok: true, data: undefined });
+    await user.click(button('Copy'));
+    await screen.findByText('Copied.');
+    expect(bridge.copyText).toHaveBeenCalledWith('backini token "My laptop"');
     expect(screen.getByLabelText<HTMLInputElement>('Address').value).toBe(
       '127.0.0.1:4310',
     );
@@ -175,9 +174,6 @@ describe('SettingsPage', () => {
     await user.click(screen.getByLabelText('Can manage clients'));
     await user.click(button('Add client'));
     await screen.findByText('secret');
-    screen.getByText(/It works once, for 10 minutes\.$/, {
-      selector: 'dialog p',
-    });
     expect(bridge.createToken).toHaveBeenCalledWith({
       name: 'Phone',
       isAdmin: true,
@@ -226,7 +222,7 @@ describe('SettingsPage', () => {
   it('forgets the former daemon, and its late answers', async () => {
     const user = await openSettings();
     let answerLate: (
-      result: Awaited<ReturnType<BackupManagerBridge['listDatabases']>>,
+      result: Awaited<ReturnType<BackiniBridge['listDatabases']>>,
     ) => void = () => undefined;
     bridge.listDatabases.mockReturnValueOnce(
       new Promise((resolve) => (answerLate = resolve)),

@@ -8,10 +8,7 @@ export function Root() {
   const [{ queryClient, startedAt }, setSession] = useState(createSession);
 
   useEffect(
-    () =>
-      window.backupManager.onConnectionChanged(() =>
-        setSession(createSession()),
-      ),
+    () => window.backini.onConnectionChanged(() => setSession(createSession())),
     [],
   );
 

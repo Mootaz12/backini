@@ -15,8 +15,8 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { TagResponse } from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+import type { TagResponse } from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { TagsPage } from '../components';
 
 const prod: TagResponse = {
@@ -29,10 +29,10 @@ const prod: TagResponse = {
 
 describe('TagsPage', () => {
   const bridge = {
-    listTags: jest.fn<BackupManagerBridge['listTags']>(),
-    createTag: jest.fn<BackupManagerBridge['createTag']>(),
-    updateTag: jest.fn<BackupManagerBridge['updateTag']>(),
-    removeTag: jest.fn<BackupManagerBridge['removeTag']>(),
+    listTags: jest.fn<BackiniBridge['listTags']>(),
+    createTag: jest.fn<BackiniBridge['createTag']>(),
+    updateTag: jest.fn<BackiniBridge['updateTag']>(),
+    removeTag: jest.fn<BackiniBridge['removeTag']>(),
   };
 
   const open = () => {
@@ -59,7 +59,7 @@ describe('TagsPage', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = bridge as unknown as BackupManagerBridge;
+    window.backini = bridge as unknown as BackiniBridge;
     bridge.listTags.mockResolvedValue({ ok: true, data: [prod] });
     bridge.createTag.mockResolvedValue({ ok: true, data: prod });
     bridge.updateTag.mockResolvedValue({ ok: true, data: prod });

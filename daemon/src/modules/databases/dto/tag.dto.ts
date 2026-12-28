@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { createZodDto } from 'nestjs-zod';
-import { AbstractDto } from '@backup-manager/nest-shared';
+import { AbstractDto } from '@backini/nest-shared';
 import {
   CreateTagRequestSchema,
   UpdateTagRequestSchema,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 import type { Tag } from '@databases/entities/tag.entity';
 
 export class CreateTagDto extends createZodDto(CreateTagRequestSchema) {}

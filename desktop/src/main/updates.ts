@@ -1,11 +1,7 @@
 import { execFile } from 'node:child_process';
 import { app } from 'electron';
-import { type DaemonClient, DaemonError } from '@backup-manager/shared/client';
-import {
-  DEV_VERSION,
-  findUpdate,
-  installUpdate,
-} from '@backup-manager/shared/node';
+import { type DaemonClient, DaemonError } from '@backini/shared/client';
+import { DEV_VERSION, findUpdate, installUpdate } from '@backini/shared/node';
 import { PASSWORD_NOT_GIVEN } from './updates.constants';
 
 /** Shows the system's own password window. */

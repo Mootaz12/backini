@@ -9,10 +9,10 @@ rm -rf "$build" packaging/dist
 mkdir -p "$server/cli"
 
 for app in daemon cli desktop; do
-  pnpm --filter "@backup-manager/$app" build
+  pnpm --filter "@backini/$app" build
 done
 
-pnpm --filter @backup-manager/daemon --prod --legacy deploy "$server/daemon"
+pnpm --filter @backini/daemon --prod --legacy deploy "$server/daemon"
 # Its sources, and its builds for other systems.
 sqlite=$(realpath "$server/daemon/node_modules/better-sqlite3")
 rm -rf "$sqlite"/{deps,src}
@@ -24,7 +24,7 @@ pnpm esbuild daemon/src/database/migrations/*.ts --format=cjs --platform=node \
   --outdir="$server/daemon/database/migrations" --log-level=warning
 cp cli/dist/main.js "$server/cli/main.js"
 cp "$(node -p process.execPath)" "$server/node"
-cp packaging/backup-manager-daemon "$server/"
+cp packaging/backini-daemon "$server/"
 
 # electron-builder's own script, then ours.
 builder=$(cd desktop && node -p "require('node:module').createRequire(require.resolve('electron-builder')).resolve('app-builder-lib/package.json')")

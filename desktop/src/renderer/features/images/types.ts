@@ -1,4 +1,4 @@
-import type { TestImageResponse } from '@backup-manager/shared/api';
+import type { TestImageResponse } from '@backini/shared/api';
 
 export interface ImagesPageProps {
   onBack: () => void;

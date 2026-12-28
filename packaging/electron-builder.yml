@@ -1,5 +1,5 @@
-appId: io.github.mootaz12.backup-manager
-productName: Backup Manager
+appId: io.github.mootaz12.backini
+productName: backini
 directories:
   output: ../packaging/dist
 # Everything it needs is bundled in dist.
@@ -21,8 +21,12 @@ linux:
   target: deb
   category: Utility
   icon: assets/icon.png
-  executableName: backup-manager-desktop
+  executableName: backini-desktop
   syncDesktopName: true
+  desktop:
+    entry:
+      Name: backini
+      Keywords: backup;database;postgresql;sqlite;
   synopsis: Back up PostgreSQL and SQLite databases
   maintainer: Mootaz12 <Mootaz12@users.noreply.github.com>
   artifactName: backini_${version}_${arch}.${ext}

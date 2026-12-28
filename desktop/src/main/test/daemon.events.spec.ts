@@ -11,7 +11,7 @@ import {
   type DaemonConnection,
   DaemonEvent,
   HEALTH_CHECK_INTERVAL_MS,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { watchDaemon } from '../daemon.events';
 
 jest.mock('eventsource', () => ({ EventSource: jest.fn() }));

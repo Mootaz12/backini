@@ -6,7 +6,7 @@ import {
   formatSize,
   RESTORE_TEST_LABELS,
   RestoreTestStatus,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { DataTable } from '@/components';
 import { STATUS_LABELS } from '../constants';
 import type { BackupsTableProps } from '../types';

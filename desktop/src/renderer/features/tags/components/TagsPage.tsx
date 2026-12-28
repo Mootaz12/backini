@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { TagResponse } from '@backup-manager/shared/api';
+import type { TagResponse } from '@backini/shared/api';
 import { Button, ButtonVariant, DetailPage } from '@/components';
 import { useIsSavingTag, useTags } from '../hooks';
 import type { TagsPageProps } from '../types';

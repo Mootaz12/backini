@@ -1,11 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { UseDto } from '@backup-manager/nest-shared';
+import { UseDto } from '@backini/nest-shared';
 import {
   BackupFormat,
   DatabaseEngine,
   DEFAULT_DATABASE_ENGINE,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { BaseEntity, DATABASE_NAME_INDEX } from '@database';
 import { DatabaseDto } from '@databases/dto/database.dto';
 import { Tag } from '@databases/entities/tag.entity';

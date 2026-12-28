@@ -1,9 +1,5 @@
-import {
-  BackupOutcome,
-  isBackupRunning,
-  outcomeOf,
-} from '@backup-manager/shared';
-import type { BackupResponse } from '@backup-manager/shared/api';
+import { BackupOutcome, isBackupRunning, outcomeOf } from '@backini/shared';
+import type { BackupResponse } from '@backini/shared/api';
 import type { FieldOption } from '@/components';
 import { OUTCOME_LABELS } from './constants';
 import type { OutcomeFilter } from './types';

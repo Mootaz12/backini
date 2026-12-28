@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme } from 'electron';
-import { DaemonEvent } from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { DaemonEvent } from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import {
   CONNECTION_CHANGED_CHANNEL,
   DAEMON_EVENT_CHANNEL,
@@ -24,7 +24,7 @@ function createWindow(): void {
     minWidth: 560,
     minHeight: 480,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#10161d' : '#f2f5f8',
-    title: 'Backup Manager',
+    title: 'backini',
     icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
