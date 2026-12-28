@@ -61,7 +61,7 @@ jobs:
         include:
           - script: run.sh
           - script: run-servers.sh
-            others: ' (MySQL)'
+            others: ' (MySQL, MariaDB)'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Ubuntu forbids Podman's user namespaces inside a container.

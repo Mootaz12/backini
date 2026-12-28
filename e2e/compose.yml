@@ -19,10 +19,16 @@ x-mysql: &mysql
   tmpfs: [/var/lib/mysql]
   volumes: ['backups:/backups:ro']
   networks: [databases]
-  healthcheck:
+  healthcheck: &healthcheck
     test: mysqladmin ping -h127.0.0.1
     interval: 1s
     retries: 90
+
+x-mariadb: &mariadb
+  <<: *mysql
+  healthcheck:
+    <<: *healthcheck
+    test: mariadb-admin ping -h127.0.0.1
 
 services:
   daemon:
@@ -62,6 +68,8 @@ services:
   mysql-5.7: { <<: *mysql, image: 'mysql:5.7' }
   mysql-8.4: { <<: *mysql, image: 'mysql:8.4' }
   mysql-9: { <<: *mysql, image: 'mysql:9' }
+  mariadb-10.6: { <<: *mariadb, image: 'mariadb:10.6' }
+  mariadb-11: { <<: *mariadb, image: 'mariadb:11' }
 
 volumes:
   backups:

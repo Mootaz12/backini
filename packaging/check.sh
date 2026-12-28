@@ -61,6 +61,19 @@ backup=$(backini databases backup "$id" 2>&1) || fail "PostgreSQL backup: $backu
 [[ -z $(podman ps --all --quiet) ]] || fail 'a test container is left'
 echo 'OK    Backed up PostgreSQL, and restored it with Podman without root'
 
+# Its backup tool runs with Podman too.
+sudo apt-get install -y mariadb-server >/dev/null
+sudo mariadb -e "CREATE DATABASE shop; CREATE TABLE shop.a (b int);
+  CREATE USER backup@'%' IDENTIFIED BY 'secret'; GRANT ALL ON shop.* TO backup@'%'"
+id=$(backini databases add --name MariaDB --tag local --engine mariadb --host 127.0.0.1 \
+  --database shop --user backup --test-restore --password <<<secret |
+  grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') || fail 'add MariaDB'
+backup=$(backini databases backup "$id" 2>&1) || fail "MariaDB backup: $backup"
+[[ $(grep -c "'Restored'" <<<"$backup") == 2 && $backup != *'Not tested'* ]] ||
+  fail "MariaDB restore test: $backup"
+[[ -z $(podman ps --all --quiet) ]] || fail 'a container is left'
+echo 'OK    Backed up MariaDB with Podman, and restored it'
+
 status=0
 timeout 10 xvfb-run -a backini-desktop >/tmp/desktop.log 2>&1 || status=$?
 [[ $status == 124 ]] || fail "the app stopped ($status): $(tail -5 /tmp/desktop.log)"

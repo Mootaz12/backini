@@ -26,7 +26,7 @@ linux:
   desktop:
     entry:
       Name: backini
-      Keywords: backup;database;postgresql;mysql;sqlite;
+      Keywords: backup;database;postgresql;mysql;mariadb;sqlite;
   synopsis: Back up databases, and test that they restore
   maintainer: Mootaz12 <Mootaz12@users.noreply.github.com>
   artifactName: backini_${version}_${arch}.${ext}

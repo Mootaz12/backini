@@ -74,6 +74,16 @@ export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
     },
     testRestore: SERVER_TEST,
   },
+  [DatabaseEngine.Mariadb]: {
+    database: 'Database',
+    formats: {
+      [BackupFormat.Sql]: 'Readable text. Restore it with mariadb.',
+      [BackupFormat.Compressed]:
+        'Smaller files. Restore them with gunzip and mariadb.',
+      [BackupFormat.Both]: BOTH_HINT,
+    },
+    testRestore: SERVER_TEST,
+  },
   [DatabaseEngine.Sqlite]: {
     database: 'File',
     formats: {

@@ -39,8 +39,11 @@ export const DUMP_ARGS = [
   '--no-tablespaces',
 ].join(' ');
 
-/** What differs between those that speak its protocol. */
-export const MYSQL_FAMILY: Record<DatabaseEngine.Mysql, MysqlFamily> = {
+/** What differs between the two. */
+export const MYSQL_FAMILY: Record<
+  DatabaseEngine.Mysql | DatabaseEngine.Mariadb,
+  MysqlFamily
+> = {
   [DatabaseEngine.Mysql]: {
     repository: 'mysql',
     server: 'mysqld',
@@ -51,9 +54,19 @@ export const MYSQL_FAMILY: Record<DatabaseEngine.Mysql, MysqlFamily> = {
     // A server then hides the password with its own key.
     withoutSsl: ['ssl-mode=DISABLED', 'loose-get-server-public-key'],
   },
+  [DatabaseEngine.Mariadb]: {
+    repository: 'mariadb',
+    server: 'mariadbd',
+    tool: 'mariadb-dump',
+    dumpArgs: '',
+    client: 'mariadb',
+    withSsl: ['ssl', 'skip-ssl-verify-server-cert'],
+    withoutSsl: ['skip-ssl'],
+  },
 };
 
-export const DUMP_NOISE = /^mysqldump: (Error: )?|^WARNING: .*\n/gm;
+export const DUMP_NOISE =
+  /^(mysqldump|mariadb-dump): (Error: )?|^WARNING: .*\n/gm;
 
 /** The largest value a server can send. */
 export const MAX_PACKET = '1G';
@@ -72,6 +85,7 @@ export const TEST_SERVER_ARGS = [
 /** Nobody can reach it: it has no network. */
 export const TEST_ENVIRONMENT = {
   MYSQL_ALLOW_EMPTY_PASSWORD: 'yes',
+  MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes',
 };
 
 /** What the real server has, or how the test server ended. */

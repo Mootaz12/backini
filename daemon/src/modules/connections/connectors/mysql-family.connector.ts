@@ -47,12 +47,12 @@ import type {
 } from '@connections/types/mysql.types';
 import type { TestServer } from '@containers';
 
-/** For the servers of the same protocol, each with its own tools. */
+/** MySQL and MariaDB: the same protocol, each with its own tools. */
 export abstract class MysqlFamilyConnector implements DatabaseConnector {
   readonly isToolInImage = true;
 
   protected constructor(
-    private readonly engine: DatabaseEngine.Mysql,
+    private readonly engine: DatabaseEngine.Mysql | DatabaseEngine.Mariadb,
     private readonly tools: ImageToolsService,
   ) {}
 
@@ -186,12 +186,15 @@ export abstract class MysqlFamilyConnector implements DatabaseConnector {
     }
   }
 
-  /** Its tools can't back up MariaDB, which speaks the same. */
+  /** The tools of one can't back up the other. */
   private checkEngine(version: string): void {
-    if (!/mariadb/i.test(version)) return;
+    const engine = /mariadb/i.test(version)
+      ? DatabaseEngine.Mariadb
+      : DatabaseEngine.Mysql;
+    if (engine === this.engine) return;
     throw new DatabaseConnectionException(
       ERRORS.Database.WRONG_ENGINE,
-      'MariaDB',
+      DATABASE_ENGINES[engine].label,
     );
   }
 }
