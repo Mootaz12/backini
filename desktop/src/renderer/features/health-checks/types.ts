@@ -19,10 +19,3 @@ export interface HealthChecksPageProps {
 export interface HealthChecksTableProps {
   checks: HealthCheckResponse[];
 }
-
-export interface PagerProps {
-  page: number;
-  total: number;
-  isLoading: boolean;
-  onChange: (page: number) => void;
-}

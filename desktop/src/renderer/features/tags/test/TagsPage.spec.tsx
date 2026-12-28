@@ -84,6 +84,22 @@ describe('TagsPage', () => {
     });
   });
 
+  it('shows the page of the tag just added', async () => {
+    const tags = Array.from({ length: 10 }, (_, index) => ({
+      ...prod,
+      id: `many-${index}`,
+      name: `many-${index}`,
+    }));
+    bridge.listTags.mockResolvedValue({ ok: true, data: tags });
+    const user = open();
+    await user.click(screen.getByRole('button', { name: 'Add a tag' }));
+    await user.type(screen.getByLabelText('Name'), 'prod');
+    bridge.listTags.mockResolvedValue({ ok: true, data: [...tags, prod] });
+    await user.click(screen.getByRole('button', { name: 'Add tag' }));
+    await screen.findByText('11–11 of 11');
+    screen.getByRole('button', { name: 'Edit prod' });
+  });
+
   it('edits a tag, and keeps the form open when it is refused', async () => {
     bridge.updateTag.mockResolvedValueOnce({
       ok: false,

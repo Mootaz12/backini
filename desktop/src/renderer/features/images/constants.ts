@@ -6,3 +6,5 @@ export const IMAGES_QUERY_KEY = [
   DaemonEvent.Databases,
   'test-images',
 ];
+
+export const IMAGES_PAGE_SIZE = 18;

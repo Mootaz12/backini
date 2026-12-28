@@ -1,10 +1,12 @@
 import dayjs from 'dayjs';
 import { MINUTE_FORMAT, UNKNOWN } from '@backini/shared';
 import { Button, ButtonVariant, DataTable, TagBadge } from '@/components';
+import { TAGS_PAGE_SIZE } from '../constants';
 import type { TagsTableProps } from '../types';
 
 export function TagsTable({
   tags,
+  addedId,
   isSaving,
   onEdit,
   onRemove,
@@ -12,6 +14,8 @@ export function TagsTable({
   return (
     <DataTable
       label="Tags"
+      pageSize={TAGS_PAGE_SIZE}
+      addedId={addedId}
       columns={['Tag', 'Color', 'Created at', 'Created by', 'Actions']}
       rows={tags.map((tag) => ({
         id: tag.id,

@@ -5,7 +5,7 @@ import { EMPTY_TAG_FORM } from '../constants';
 import { useSaveTag } from '../hooks';
 import type { TagFormProps, TagFormValues } from '../types';
 
-export function TagForm({ tag, onClose }: TagFormProps) {
+export function TagForm({ tag, onSaved, onClose }: TagFormProps) {
   const [initial] = useState<TagFormValues>(
     tag ? { name: tag.name, color: tag.color } : EMPTY_TAG_FORM,
   );
@@ -17,7 +17,7 @@ export function TagForm({ tag, onClose }: TagFormProps) {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate(values, { onSuccess: onClose });
+    save.mutate(values, { onSuccess: onSaved });
   };
 
   return (

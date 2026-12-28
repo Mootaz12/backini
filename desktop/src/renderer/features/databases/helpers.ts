@@ -17,7 +17,28 @@ import {
   EMPTY_DATABASE_FORM,
   ENGINE_TEXTS,
 } from './constants';
+import type { DatabaseFilter } from '@backini/shared';
 import type { DatabaseFormValues } from './types';
+
+/** Without its tag once the last database with it is gone. */
+export const usableFilter = (
+  databases: DatabaseResponse[] = [],
+  filter: Required<DatabaseFilter>,
+): Required<DatabaseFilter> =>
+  databases.some(({ tag }) => tag.name === filter.tag)
+    ? filter
+    : { ...filter, tag: '' };
+
+/** The ones in use, by name. */
+export const toTagOptions = (
+  databases: DatabaseResponse[],
+): FieldOption<string>[] => {
+  const names = new Set(databases.map(({ tag }) => tag.name));
+  return [
+    { value: '', label: 'All' },
+    ...[...names].sort().map((name) => ({ value: name, label: name })),
+  ];
+};
 
 export const isFile = (engine: DatabaseEngine): boolean =>
   DATABASE_ENGINES[engine].isFile;

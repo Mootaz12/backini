@@ -180,9 +180,9 @@ describe('HealthChecksService', () => {
     });
     await expect(find({ from, page: 1 })).resolves.toMatchObject({ total: 50 });
     await expect(find({ to, page: 1 })).resolves.toMatchObject({ total: 13 });
-    await expect(find({ page: 2 })).resolves.toEqual({
+    await expect(find({ page: 5 })).resolves.toEqual({
       total: 60,
-      minutes: [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+      minutes: [7, 6, 5, 4, 3, 2, 1, 0],
     });
   });
 

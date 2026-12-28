@@ -8,3 +8,9 @@ export interface DatabaseEngineInfo {
   nameMaxLength: number;
   userMaxLength: number;
 }
+
+/** Empty or absent for all of them. */
+export interface DatabaseFilter {
+  name?: string;
+  tag?: string;
+}

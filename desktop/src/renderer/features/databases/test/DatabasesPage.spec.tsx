@@ -215,8 +215,68 @@ describe('DatabasesPage', () => {
     await screen.findByText('Shop');
     screen.getByText('postgres@localhost:5432/shop');
     screen.getByText('PostgreSQL · Password saved · SSL if available');
-    screen.getByText('local');
+    screen.getByText('local', { ignore: 'option' });
     screen.getByText('Daemon connected');
+  });
+
+  it('finds databases by name and by tag', async () => {
+    const blog = { ...shop, id: 'id-2', name: 'Blog', tag: prod };
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop, blog] });
+    const user = open();
+    await screen.findByText('Shop');
+    const names = () =>
+      screen
+        .queryAllByRole('listitem')
+        .map((row) => row.querySelector('h2')?.firstChild?.textContent);
+    await user.type(screen.getByLabelText('Find by name'), 'BLO');
+    expect(names()).toEqual(['Blog']);
+    await user.selectOptions(screen.getByLabelText('Find by tag'), 'local');
+    screen.getByText('No databases match.');
+    await user.clear(screen.getByLabelText('Find by name'));
+    expect(names()).toEqual(['Shop']);
+    await user.click(button('Show all'));
+    expect(names()).toEqual(['Shop', 'Blog']);
+  });
+
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...shop,
+      id: `many-${index + 1}`,
+      name: `Many ${index + 1}`,
+    }));
+
+  it('keeps the removal open when its row goes to another page', async () => {
+    const five = many(5);
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: five });
+    const user = open();
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove Many 5' }),
+    );
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: [shop, ...five] });
+    send(DaemonEvent.Databases);
+    await screen.findByText('1–5 of 6');
+    expect(screen.queryByRole('button', { name: 'Edit Many 5' })).toBeNull();
+    screen.getByRole('heading', { name: 'Remove Many 5?' });
+  });
+
+  it('shows the database just added, whatever was filtered', async () => {
+    bridge.listDatabases.mockResolvedValue({ ok: true, data: many(6) });
+    const user = open();
+    await user.type(await screen.findByLabelText('Find by name'), 'many 6');
+    await user.click(button('Add a database'));
+    await user.type(screen.getByLabelText('Name'), 'Shop');
+    await user.type(screen.getByLabelText('Database'), 'shop');
+    await user.type(screen.getByLabelText('User'), 'postgres');
+    bridge.listDatabases.mockResolvedValue({
+      ok: true,
+      data: [...many(6), shop],
+    });
+    await user.click(button('Add database'));
+    await formToClose();
+    screen.getByRole('heading', { name: /^Shop/ });
+    screen.getByText('6–7 of 7');
+    await user.type(screen.getByLabelText('Find by name'), 'm');
+    screen.getByText('1–5 of 6');
   });
 
   it('shows whether each database is up', async () => {
@@ -1007,5 +1067,19 @@ describe('DatabasesPage', () => {
     expect(rows[1].textContent).toMatch(/^Shop.*Restore failed.*Broken$/);
     await user.selectOptions(screen.getByLabelText('Status'), 'Running (0)');
     screen.getByText('No backups match.');
+    await user.click(button('Show all'));
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    await user.type(
+      screen.getByRole('textbox', { name: 'Find by name' }),
+      'blog',
+    );
+    screen.getByText('No backups match.');
+    screen.getByRole('option', { name: 'All (0)' });
+    await user.click(button('Show all'));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Find by tag' }),
+      'local',
+    );
+    expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 });

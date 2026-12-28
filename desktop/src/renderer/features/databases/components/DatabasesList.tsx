@@ -1,4 +1,6 @@
+import { Pager, usePage } from '@/components';
 import { useSchedules } from '@/features/schedules/hooks';
+import { DATABASES_PAGE_SIZE } from '../constants';
 import { useLatestHealthChecks } from '../hooks';
 import type { DatabasesListProps } from '../types';
 import { DatabaseRow } from './DatabaseRow';
@@ -6,10 +8,16 @@ import { DatabaseRow } from './DatabaseRow';
 export function DatabasesList({
   databases,
   editedId,
+  addedId,
   ...actions
 }: DatabasesListProps) {
   const { data: checks, error } = useLatestHealthChecks();
   const { data: schedules } = useSchedules();
+  const { page, shown, setPage } = usePage(
+    databases,
+    DATABASES_PAGE_SIZE,
+    addedId,
+  );
 
   return (
     <>
@@ -19,7 +27,7 @@ export function DatabasesList({
         </p>
       )}
       <ul className="databases-list">
-        {databases.map((database) => (
+        {shown.map((database) => (
           <DatabaseRow
             key={database.id}
             database={database}
@@ -35,6 +43,12 @@ export function DatabasesList({
           />
         ))}
       </ul>
+      <Pager
+        page={page}
+        pageSize={DATABASES_PAGE_SIZE}
+        total={databases.length}
+        onChange={setPage}
+      />
     </>
   );
 }

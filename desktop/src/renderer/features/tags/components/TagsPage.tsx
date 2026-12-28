@@ -10,6 +10,7 @@ export function TagsPage() {
   const { data: tags, error, isPending } = useTags();
   const [isAdding, setIsAdding] = useState(false);
   const [editedId, setEditedId] = useState<string>();
+  const [addedId, setAddedId] = useState<string>();
   const [removed, setRemoved] = useState<TagResponse>();
   /* Gives the focus back to the add button. */
   const [focusKey, setFocusKey] = useState(0);
@@ -34,7 +35,15 @@ export function TagsPage() {
       note="Tags tell your database environments apart, so they are part of the backup file names."
     >
       {isAdding || edited ? (
-        <TagForm key={edited?.id ?? 'new'} tag={edited} onClose={closeForm} />
+        <TagForm
+          key={edited?.id ?? 'new'}
+          tag={edited}
+          onSaved={({ id }) => {
+            if (!edited) setAddedId(id);
+            closeForm();
+          }}
+          onClose={closeForm}
+        />
       ) : (
         <AddButton focusKey={focusKey} onClick={() => openForm()}>
           Add a tag
@@ -52,6 +61,7 @@ export function TagsPage() {
       {!error && Boolean(tags?.length) && (
         <TagsTable
           tags={tags ?? []}
+          addedId={addedId}
           isSaving={isSaving}
           onEdit={openForm}
           onRemove={setRemoved}

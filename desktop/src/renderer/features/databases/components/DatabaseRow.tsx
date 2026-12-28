@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { DATABASE_ENGINES } from '@backini/shared';
 import { Button, ButtonVariant, TagBadge } from '@/components';
 import { SSL_MODE_TEXTS } from '../constants';
@@ -6,7 +5,6 @@ import { ENGINE_ICONS } from '../engine-icons.constants';
 import { connectionOf, isFile } from '../helpers';
 import type { DatabaseRowProps } from '../types';
 import { HealthStatus } from './HealthStatus';
-import { RemoveDatabaseDialog } from './RemoveDatabaseDialog';
 import { ScheduleStatus } from './ScheduleStatus';
 
 export function DatabaseRow({
@@ -18,8 +16,8 @@ export function DatabaseRow({
   onShowHealth,
   onShowBackups,
   onEdit,
+  onRemove,
 }: DatabaseRowProps) {
-  const [isRemoving, setIsRemoving] = useState(false);
   const { name, tag } = database;
 
   return (
@@ -74,17 +72,11 @@ export function DatabaseRow({
         <Button
           variant={ButtonVariant.Danger}
           aria-label={`Remove ${name}`}
-          onClick={() => setIsRemoving(true)}
+          onClick={() => onRemove(database)}
         >
           Remove
         </Button>
       </div>
-      {isRemoving && (
-        <RemoveDatabaseDialog
-          database={database}
-          onClose={() => setIsRemoving(false)}
-        />
-      )}
     </li>
   );
 }

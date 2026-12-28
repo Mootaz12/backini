@@ -6,12 +6,14 @@ import {
   IMAGE_STATUS_LABELS,
 } from '@backini/shared';
 import { DataTable } from '@/components';
+import { IMAGES_PAGE_SIZE } from '../constants';
 import type { ImagesTableProps } from '../types';
 
 export function ImagesTable({ images }: ImagesTableProps) {
   return (
     <DataTable
       label="Podman images"
+      pageSize={IMAGES_PAGE_SIZE}
       isLastText
       columns={['Image', 'Can I remove it?', 'Size', 'Downloaded at', 'Why']}
       rows={images.map((image) => ({

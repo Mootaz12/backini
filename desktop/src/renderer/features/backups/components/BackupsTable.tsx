@@ -8,13 +8,14 @@ import {
   RestoreTestStatus,
 } from '@backini/shared';
 import { DataTable } from '@/components';
-import { STATUS_LABELS } from '../constants';
+import { BACKUPS_PAGE_SIZE, STATUS_LABELS } from '../constants';
 import type { BackupsTableProps } from '../types';
 
 export function BackupsTable({ backups, databases }: BackupsTableProps) {
   return (
     <DataTable
       label="Backups"
+      pageSize={BACKUPS_PAGE_SIZE}
       isLastText
       columns={[
         ...(databases ? ['Database'] : []),

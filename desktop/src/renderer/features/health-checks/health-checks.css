@@ -1,14 +1,3 @@
-.health-checks-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.health-checks-filter .field:has(select) {
-  width: 110px;
-}
-
 .health-checks-status {
   color: var(--danger);
 }
@@ -17,14 +6,7 @@
   color: var(--good);
 }
 
-.health-checks-pager {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  gap: 8px;
-}
-
-.health-checks-pager span {
-  margin-right: 8px;
-  color: var(--muted);
+.health-checks-list {
+  justify-self: stretch;
+  min-width: 0;
 }

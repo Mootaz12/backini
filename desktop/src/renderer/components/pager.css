@@ -1,0 +1,12 @@
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pager span {
+  margin-right: 8px;
+  color: var(--muted);
+}
