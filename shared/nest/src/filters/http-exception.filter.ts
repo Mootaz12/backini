@@ -7,7 +7,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import type { ErrorResponseDto } from '../dto/error-response.dto';
 import { INTERNAL_ERROR_CODE } from '../exceptions/error-codes.constants';
 import dayjs from 'dayjs';

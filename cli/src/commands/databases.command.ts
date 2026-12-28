@@ -6,12 +6,9 @@ import {
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
   outcomeOf,
-} from '@backup-manager/shared';
-import type {
-  BackupsQuery,
-  HealthChecksQuery,
-} from '@backup-manager/shared/api';
-import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+} from '@backini/shared';
+import type { BackupsQuery, HealthChecksQuery } from '@backini/shared/api';
+import { DaemonError, type DaemonClient } from '@backini/shared/client';
 import { BACKUP_FOLDER_HELP, DATABASE_HELP } from '../constants';
 import { waitForBackups } from '../helpers/backup.helper';
 import { toRangeEnd, toRangeStart, toTime } from '../helpers/date.helper';

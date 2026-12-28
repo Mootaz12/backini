@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { DATE_TIME_FORMAT } from '@backup-manager/shared';
+import { DATE_TIME_FORMAT } from '@backini/shared';
 import { DataTable } from '@/components';
 import type { HealthChecksTableProps } from '../types';
 

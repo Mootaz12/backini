@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
-import { ERRORS } from '@backup-manager/shared';
-import { ServiceException } from '@backup-manager/nest-shared';
+import { ERRORS } from '@backini/shared';
+import { ServiceException } from '@backini/nest-shared';
 
 export class RequestNotLocalException extends ServiceException {
   constructor(detail: string) {

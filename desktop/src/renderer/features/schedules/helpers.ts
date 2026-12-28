@@ -5,8 +5,8 @@ import {
   dailyToCron,
   RUN_FORMAT,
   WEEKDAYS,
-} from '@backup-manager/shared';
-import type { ScheduleResponse } from '@backup-manager/shared/api';
+} from '@backini/shared';
+import type { ScheduleResponse } from '@backini/shared/api';
 import { isTime } from '@/components';
 import { EMPTY_SCHEDULE_FORM } from './constants';
 import { ScheduleMode, type ScheduleFormValues } from './types';

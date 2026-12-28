@@ -18,7 +18,7 @@ import {
   ERRORS,
   RestoreTestStatus,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { AppDataSource } from '@daemon-config';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import { Backup } from '@backups/entities/backup.entity';

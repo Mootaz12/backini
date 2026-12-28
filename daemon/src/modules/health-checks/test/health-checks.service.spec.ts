@@ -15,7 +15,7 @@ import {
   ERRORS,
   HealthCheckStatus,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { AppDataSource } from '@daemon-config';
 import {
   DatabaseConnectionException,

@@ -14,7 +14,7 @@ import {
   RESTORE_TEST_LABELS,
   RestoreTestStatus,
   RUN_FORMAT,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   BackupResponse,
   ClientResponse,
@@ -25,7 +25,7 @@ import type {
   ScheduleResponse,
   TagResponse,
   TestImageResponse,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 import { toPrintable } from './text.helper';
 
 const nameOf = (databases: DatabaseResponse[], databaseId: string): string =>

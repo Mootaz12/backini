@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import dayjs from 'dayjs';
-import { failureOf } from '@backup-manager/shared';
-import type { BackupResponse } from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { failureOf } from '@backini/shared';
+import type { BackupResponse } from '@backini/shared/api';
+import type { DaemonClient } from '@backini/shared/client';
 import { RunStage } from './backup-alerts.constants';
 import { toFailureAlert, toRunAlert, toRuns } from './backup-alerts.helpers';
 import type {

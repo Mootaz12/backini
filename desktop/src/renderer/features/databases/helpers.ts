@@ -4,13 +4,13 @@ import {
   DATABASE_ENGINES,
   type DatabaseEngine,
   TIME_FORMAT,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   CreateDatabaseInput,
   DatabaseResponse,
   HealthCheckResponse,
   TagResponse,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 import type { FieldOption } from '@/components';
 import {
   BACKUP_FORMAT_LABELS,

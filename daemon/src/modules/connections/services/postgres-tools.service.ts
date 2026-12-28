@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import dayjs from 'dayjs';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import { toolsConfig, type ToolsConfig } from '@daemon-config';
 import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import { PG_DUMP } from '@connections/constants/postgres.constants';

@@ -3,17 +3,14 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
 import {
   BackupFormat,
   DaemonEvent,
   DatabaseEngine,
   SslMode,
-} from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+} from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import { AppDataSource } from '@daemon-config';
 import { TagsController } from '@databases/controllers/tags.controller';
 import { DatabaseEntry } from '@databases/entities/database-entry.entity';

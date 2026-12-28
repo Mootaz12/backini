@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { DaemonError } from '@backup-manager/shared/client';
+import { DaemonError } from '@backini/shared/client';
 
 /** The daemon of this computer: installed beside the CLI, or its code. */
 function findDaemon(): { file: string; args: string[]; cwd?: string } {
-  const installed = join(__dirname, '..', 'backup-manager-daemon');
+  const installed = join(__dirname, '..', 'backini-daemon');
   if (existsSync(installed)) return { file: installed, args: [] };
   const cwd = join(__dirname, '..', '..', 'daemon');
   const main = join(cwd, 'dist', 'main.js');

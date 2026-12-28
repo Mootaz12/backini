@@ -1,5 +1,5 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { UseDto } from '@backup-manager/nest-shared';
+import { UseDto } from '@backini/nest-shared';
 import { BaseEntity, HEALTH_CHECK_DATABASE_INDEX } from '@database';
 import { DatabaseEntry } from '@databases';
 import { HealthCheckDto } from '@health-checks/dto/health-check.dto';

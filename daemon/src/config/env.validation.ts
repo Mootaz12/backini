@@ -8,7 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { createEnvValidator } from '@backup-manager/nest-shared';
+import { createEnvValidator } from '@backini/nest-shared';
 
 class DaemonEnvironment {
   @IsOptional() @IsInt() @Min(1) @Max(65535) PORT?: number;

@@ -2,13 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import dayjs from 'dayjs';
 import { LessThan, Not, type Repository } from 'typeorm';
-import { DaemonEvent, TOKEN_MINUTES } from '@backup-manager/shared';
+import { DaemonEvent, TOKEN_MINUTES } from '@backini/shared';
 import {
   createJoinSecret,
   formatJoinToken,
   type Identity,
   identityFingerprint,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import {
   ClientInUseException,
   ClientNameTakenException,

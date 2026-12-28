@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { TestImageStatus } from '@backup-manager/shared';
+import { TestImageStatus } from '@backini/shared';
 import type { LocalImage } from '@restore-tests';
 
 export class TestImageDto {

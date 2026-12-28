@@ -1,5 +1,5 @@
-import type { TagResponse } from '@backup-manager/shared/api';
-import { DaemonError, type DaemonClient } from '@backup-manager/shared/client';
+import type { TagResponse } from '@backini/shared/api';
+import { DaemonError, type DaemonClient } from '@backini/shared/client';
 
 /** The CLI names tags; the daemon wants their id. */
 export async function findTag(

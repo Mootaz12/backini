@@ -1,4 +1,4 @@
-import { isLocalUrl } from '@backup-manager/shared';
+import { isLocalUrl } from '@backini/shared';
 import { Button, ButtonVariant, Dialog } from '@/components';
 import { useAllBackups } from '@/features/backups/hooks';
 import { useConnection } from '@/features/settings/hooks';

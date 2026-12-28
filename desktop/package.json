@@ -1,7 +1,7 @@
 {
-  "name": "@backup-manager/desktop",
-  "productName": "Backup Manager",
-  "desktopName": "backup-manager-desktop.desktop",
+  "name": "@backini/desktop",
+  "productName": "backini",
+  "desktopName": "backini-desktop.desktop",
   "version": "0.0.1",
   "private": true,
   "description": "Back up PostgreSQL and SQLite databases on a schedule, and test that each backup restores",
@@ -23,7 +23,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@backup-manager/shared": "workspace:*",
+    "@backini/shared": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

@@ -14,9 +14,9 @@
     "sourceMap": true,
     "outDir": "./dist",
     "paths": {
-      "@backup-manager/nest-shared": ["./shared/nest/src"],
-      "@backup-manager/shared": ["./shared/common/src"],
-      "@backup-manager/shared/*": ["./shared/common/src/*"],
+      "@backini/nest-shared": ["./shared/nest/src"],
+      "@backini/shared": ["./shared/common/src"],
+      "@backini/shared/*": ["./shared/common/src/*"],
       "@daemon-config": ["./daemon/src/config"],
       "@daemon-config/*": ["./daemon/src/config/*"],
       "@database": ["./daemon/src/database"],

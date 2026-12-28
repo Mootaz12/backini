@@ -1,5 +1,5 @@
 {
-  "name": "@backup-manager/nest-shared",
+  "name": "@backini/nest-shared",
   "version": "0.0.1",
   "private": true,
   "description": "NestJS helpers (TS source, bundled into each app)",
@@ -25,7 +25,7 @@
     "@nestjs/common": "catalog:",
     "@nestjs/swagger": "catalog:",
     "@types/express": "catalog:",
-    "@backup-manager/shared": "workspace:*",
+    "@backini/shared": "workspace:*",
     "class-transformer": "catalog:",
     "class-validator": "catalog:",
     "dayjs": "catalog:",

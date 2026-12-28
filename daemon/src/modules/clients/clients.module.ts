@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { loadOrCreateIdentity } from '@backup-manager/shared/node';
+import { loadOrCreateIdentity } from '@backini/shared/node';
 import { secretsConfig, type SecretsConfig } from '@daemon-config';
 import { IDENTITY } from '@clients/constants/clients.constants';
 import { ClientsController } from '@clients/controllers/clients.controller';

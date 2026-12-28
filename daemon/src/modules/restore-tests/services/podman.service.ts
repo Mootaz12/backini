@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
-import { PODMAN_TIMEOUT_MS, ERRORS } from '@backup-manager/shared';
+import { PODMAN_TIMEOUT_MS, ERRORS } from '@backini/shared';
 import type { TestServer } from '@connections';
 import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
 import {

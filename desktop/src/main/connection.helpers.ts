@@ -1,4 +1,4 @@
-import { DaemonError } from '@backup-manager/shared/client';
+import { DaemonError } from '@backini/shared/client';
 import type { ConnectionInput } from '../bridge/bridge.types';
 
 export function isConnectionInput(value: unknown): value is ConnectionInput {

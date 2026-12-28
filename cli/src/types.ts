@@ -3,7 +3,7 @@ import type {
   BackupOutcome,
   DatabaseEngine,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 
 export interface DatabaseOptions {
   name?: string;

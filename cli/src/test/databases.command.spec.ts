@@ -7,15 +7,15 @@ import {
   HealthCheckStatus,
   RestoreTestStatus,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type {
   BackupResponse,
   DatabaseResponse,
   HealthCheckResponse,
   ScheduleResponse,
   TagResponse,
-} from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+} from '@backini/shared/api';
+import type { DaemonClient } from '@backini/shared/client';
 import { databasesCommand } from '../commands/databases.command';
 import { readPassword } from '../helpers/password.helper';
 

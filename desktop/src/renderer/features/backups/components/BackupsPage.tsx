@@ -1,4 +1,4 @@
-import { BackupStatus } from '@backup-manager/shared';
+import { BackupStatus } from '@backini/shared';
 import { Button, ButtonVariant, DetailPage } from '@/components';
 import { ScheduleSection } from '@/features/schedules/components';
 import { isBackingUp } from '../helpers';

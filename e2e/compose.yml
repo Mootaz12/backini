@@ -1,4 +1,4 @@
-name: backup-manager-e2e
+name: backini-e2e
 
 x-postgres: &postgres
   environment:

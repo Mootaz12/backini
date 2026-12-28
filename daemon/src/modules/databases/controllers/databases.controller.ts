@@ -17,7 +17,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
+import { ErrorResponseDto } from '@backini/nest-shared';
 import { ConnectionTestDto } from '@connections';
 import {
   ApiConnectionFailedResponse,

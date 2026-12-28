@@ -5,8 +5,8 @@ import {
   FORMAT_LABELS,
   outcomeOf,
   RESTORE_TEST_LABELS,
-} from '@backup-manager/shared';
-import type { BackupResponse } from '@backup-manager/shared/api';
+} from '@backini/shared';
+import type { BackupResponse } from '@backini/shared/api';
 import { RunStage } from './backup-alerts.constants';
 import type { BackupAlert, BackupRun } from './backup-alerts.types';
 

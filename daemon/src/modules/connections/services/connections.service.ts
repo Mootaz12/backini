@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type BackupFileFormat, DatabaseEngine } from '@backup-manager/shared';
+import { type BackupFileFormat, DatabaseEngine } from '@backini/shared';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import { SqliteConnector } from '@connections/connectors/sqlite.connector';
 import { BackupToolDto } from '@connections/dto/backup-tool.dto';

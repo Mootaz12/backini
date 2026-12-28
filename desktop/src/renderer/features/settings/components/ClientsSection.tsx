@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
-import { CLIENT_NAME_MAX_LENGTH } from '@backup-manager/shared';
-import type { ClientResponse } from '@backup-manager/shared/api';
+import { CLIENT_NAME_MAX_LENGTH } from '@backini/shared';
+import type { ClientResponse } from '@backini/shared/api';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { isAdminOnly } from '@/helpers/bridge.error';
 import { useClients, useCreateToken } from '../hooks';

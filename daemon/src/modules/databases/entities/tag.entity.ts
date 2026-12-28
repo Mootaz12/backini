@@ -1,5 +1,5 @@
 import { Column, Entity, Index } from 'typeorm';
-import { UseDto } from '@backup-manager/nest-shared';
+import { UseDto } from '@backini/nest-shared';
 import { BaseEntity, TAG_NAME_INDEX } from '@database';
 import { TagDto } from '@databases/dto/tag.dto';
 

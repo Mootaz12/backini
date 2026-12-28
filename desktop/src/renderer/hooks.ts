@@ -6,7 +6,7 @@ export function useDaemonEvents(): void {
   const queryClient = useQueryClient();
   useEffect(
     () =>
-      window.backupManager.onDaemonEvent((event) => {
+      window.backini.onDaemonEvent((event) => {
         const filter: QueryFilters = {
           predicate: ({ queryKey }) => queryKey.includes(event),
         };

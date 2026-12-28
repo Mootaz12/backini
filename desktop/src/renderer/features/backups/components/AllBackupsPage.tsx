@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { outcomeOf } from '@backup-manager/shared';
+import { outcomeOf } from '@backini/shared';
 import { DetailPage, Field, FieldType } from '@/components';
 import { useDatabases } from '@/features/databases/hooks';
 import { toOutcomeOptions } from '../helpers';

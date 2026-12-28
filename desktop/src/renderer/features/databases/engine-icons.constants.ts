@@ -1,4 +1,4 @@
-import { DatabaseEngine } from '@backup-manager/shared';
+import { DatabaseEngine } from '@backini/shared';
 
 /** Logos from simpleicons.org (CC0), as paths of a 24 × 24 drawing. */
 export const ENGINE_ICONS: Record<DatabaseEngine, string> = {

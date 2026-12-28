@@ -1,4 +1,4 @@
-import type { BackupResponse } from '@backup-manager/shared/api';
+import type { BackupResponse } from '@backini/shared/api';
 import type { RunStage } from './backup-alerts.constants';
 
 /** What the user was already told, kept between runs of the app. */

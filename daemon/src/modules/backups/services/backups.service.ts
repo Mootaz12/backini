@@ -11,7 +11,7 @@ import {
   DaemonEvent,
   FILE_FORMATS,
   RestoreTestStatus,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { BackupRunningException } from '@daemon-exceptions/backup.exception';
 import { DatabaseNotFoundException } from '@daemon-exceptions/database.exception';
 import {

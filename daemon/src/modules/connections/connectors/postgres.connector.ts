@@ -4,7 +4,7 @@ import {
   type BackupFileFormat,
   DATABASE_TIMEOUT_MS,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { dumpPostgres } from '@connections/connectors/postgres.dump';
 import { toTestServer } from '@connections/connectors/postgres.test-server';
 import { SafeConnection } from '@connections/connectors/safe.connection';

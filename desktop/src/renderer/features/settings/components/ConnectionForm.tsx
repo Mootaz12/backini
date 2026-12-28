@@ -1,5 +1,4 @@
 import { useState, type SubmitEvent } from 'react';
-import { TOKEN_MINUTES } from '@backup-manager/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { toFormValues } from '../helpers';
 import { useSaveConnection } from '../hooks';
@@ -37,7 +36,6 @@ export function ConnectionForm({ connection }: ConnectionProps) {
         placeholder={
           isJoined ? 'Leave empty to stay with this daemon' : undefined
         }
-        hint={`It works once, for ${TOKEN_MINUTES} minutes.`}
         value={values.token}
         onChange={(token) => change({ token })}
       />

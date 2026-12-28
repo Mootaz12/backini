@@ -1,10 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  ERRORS,
-  type ErrorCode,
-  type ErrorEntry,
-} from '@backup-manager/shared';
-import { ServiceException } from '@backup-manager/nest-shared';
+import { ERRORS, type ErrorCode, type ErrorEntry } from '@backini/shared';
+import { ServiceException } from '@backini/nest-shared';
 
 export class DatabaseNotFoundException extends ServiceException {
   constructor(id: string) {

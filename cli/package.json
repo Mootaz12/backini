@@ -1,5 +1,5 @@
 {
-  "name": "@backup-manager/cli",
+  "name": "@backini/cli",
   "version": "0.0.1",
   "private": true,
   "description": "Command line client of the daemon",
@@ -19,6 +19,6 @@
     "dayjs": "catalog:"
   },
   "devDependencies": {
-    "@backup-manager/shared": "workspace:*"
+    "@backini/shared": "workspace:*"
   }
 }

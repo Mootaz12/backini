@@ -6,11 +6,7 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import { Injectable } from '@nestjs/common';
-import {
-  type BackupFileFormat,
-  BackupFormat,
-  ERRORS,
-} from '@backup-manager/shared';
+import { type BackupFileFormat, BackupFormat, ERRORS } from '@backini/shared';
 import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import { DatabaseConnectionException } from '@daemon-exceptions/database.exception';
 import {

@@ -1,5 +1,5 @@
 import { createZodDto } from 'nestjs-zod';
-import { UpdateDatabaseRequestSchema } from '@backup-manager/shared/api';
+import { UpdateDatabaseRequestSchema } from '@backini/shared/api';
 
 export class UpdateDatabaseDto extends createZodDto(
   UpdateDatabaseRequestSchema,

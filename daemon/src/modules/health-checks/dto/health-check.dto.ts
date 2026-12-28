@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AbstractDto } from '@backup-manager/nest-shared';
+import { AbstractDto } from '@backini/nest-shared';
 import type { HealthCheck } from '@health-checks/entities/health-check.entity';
 
 export class HealthCheckDto extends AbstractDto {

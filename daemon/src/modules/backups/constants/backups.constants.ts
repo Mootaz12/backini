@@ -1,8 +1,4 @@
-import {
-  BackupStatus,
-  ERRORS,
-  RestoreTestStatus,
-} from '@backup-manager/shared';
+import { BackupStatus, ERRORS, RestoreTestStatus } from '@backini/shared';
 
 /** Leaves room for the rest in the 255 bytes of a file name. */
 export const MAX_HOST_LENGTH = 100;

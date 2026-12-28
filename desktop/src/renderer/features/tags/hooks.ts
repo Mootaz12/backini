@@ -12,7 +12,7 @@ import type { TagFormValues } from './types';
 export const useTags = () =>
   useQuery({
     queryKey: TAGS_QUERY_KEY,
-    queryFn: () => unwrap(window.backupManager.listTags()),
+    queryFn: () => unwrap(window.backini.listTags()),
   });
 
 /** Adds a tag, or edits the one with `id`, opened with `initial`. */
@@ -23,8 +23,8 @@ export function useSaveTag(initial: TagFormValues, id?: string) {
     mutationFn: (values: TagFormValues) =>
       unwrap(
         id
-          ? window.backupManager.updateTag(id, changedFields(values, initial))
-          : window.backupManager.createTag(values),
+          ? window.backini.updateTag(id, changedFields(values, initial))
+          : window.backini.createTag(values),
       ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }),
@@ -37,7 +37,7 @@ export const useIsSavingTag = (): boolean =>
 export function useRemoveTag() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => unwrap(window.backupManager.removeTag(id)),
+    mutationFn: (id: string) => unwrap(window.backini.removeTag(id)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }),
   });

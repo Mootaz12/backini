@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import type { DatabaseResponse } from '@backup-manager/shared/api';
+import type { DatabaseResponse } from '@backini/shared/api';
 
 /** What the app knows of the daemon it is connected to. */
 export interface DaemonSession {

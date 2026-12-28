@@ -1,6 +1,6 @@
 import { Command } from 'commander';
-import { TOKEN_MINUTES } from '@backup-manager/shared';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { TOKEN_MINUTES } from '@backini/shared';
+import type { DaemonClient } from '@backini/shared/client';
 import { findClient } from '../helpers/client.helper';
 import { printClients } from '../helpers/print.helper';
 

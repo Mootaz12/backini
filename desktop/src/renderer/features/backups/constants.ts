@@ -1,8 +1,4 @@
-import {
-  BackupOutcome,
-  BackupStatus,
-  DaemonEvent,
-} from '@backup-manager/shared';
+import { BackupOutcome, BackupStatus, DaemonEvent } from '@backini/shared';
 
 export const BACKUPS_QUERY_KEY = [DaemonEvent.Backups];
 

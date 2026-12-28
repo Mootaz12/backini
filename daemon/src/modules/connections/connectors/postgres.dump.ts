@@ -4,7 +4,7 @@ import {
   DUMP_MAX_SILENCE_MS,
   ERRORS,
   formatDuration,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import {
   MAX_ERROR_LENGTH,

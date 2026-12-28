@@ -16,7 +16,7 @@ import {
   HEALTH_CHECKS_KEPT_DAYS,
   HEALTH_CHECKS_PAGE_SIZE,
   HealthCheckStatus,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import {
   DatabaseConnectionException,
   DatabaseNotFoundException,

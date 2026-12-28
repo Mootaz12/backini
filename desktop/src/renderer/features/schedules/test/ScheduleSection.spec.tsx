@@ -9,8 +9,8 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ScheduleResponse } from '@backup-manager/shared/api';
-import type { BackupManagerBridge } from '../../../../bridge/bridge.types';
+import type { ScheduleResponse } from '@backini/shared/api';
+import type { BackiniBridge } from '../../../../bridge/bridge.types';
 import { ScheduleSection } from '../components';
 
 const schedule: ScheduleResponse = {
@@ -24,10 +24,10 @@ const schedule: ScheduleResponse = {
 };
 
 describe('ScheduleSection', () => {
-  const listSchedules = jest.fn<BackupManagerBridge['listSchedules']>();
-  const saveSchedule = jest.fn<BackupManagerBridge['saveSchedule']>();
-  const pauseSchedule = jest.fn<BackupManagerBridge['pauseSchedule']>();
-  const removeSchedule = jest.fn<BackupManagerBridge['removeSchedule']>();
+  const listSchedules = jest.fn<BackiniBridge['listSchedules']>();
+  const saveSchedule = jest.fn<BackiniBridge['saveSchedule']>();
+  const pauseSchedule = jest.fn<BackiniBridge['pauseSchedule']>();
+  const removeSchedule = jest.fn<BackiniBridge['removeSchedule']>();
 
   const answer = (...data: ScheduleResponse[]) =>
     listSchedules.mockResolvedValue({ ok: true, data });
@@ -57,12 +57,12 @@ describe('ScheduleSection', () => {
     HTMLDialogElement.prototype.close = function () {
       this.open = false;
     };
-    window.backupManager = {
+    window.backini = {
       listSchedules,
       saveSchedule,
       pauseSchedule,
       removeSchedule,
-    } as unknown as BackupManagerBridge;
+    } as unknown as BackiniBridge;
     saveSchedule.mockResolvedValue({ ok: true, data: schedule });
     pauseSchedule.mockResolvedValue({ ok: true, data: schedule });
     removeSchedule.mockResolvedValue({ ok: true, data: undefined });

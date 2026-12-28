@@ -4,7 +4,7 @@ import {
   DAEMON_RECONNECT_MS,
   type DaemonConnection,
   DaemonEvent,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 
 /** Reports changes, all when it comes or goes; returns a reconnect. */
 export function watchDaemon(

@@ -1,8 +1,5 @@
-import {
-  DEFAULT_DAEMON_URL,
-  type DaemonConnection,
-} from '@backup-manager/shared';
-import { DaemonError } from '@backup-manager/shared/client';
+import { DEFAULT_DAEMON_URL, type DaemonConnection } from '@backini/shared';
+import { DaemonError } from '@backini/shared/client';
 import {
   createIdentity,
   createPinnedFetch,
@@ -12,7 +9,7 @@ import {
   moveDaemon,
   readConnection,
   saveConnection,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import type { ConnectionInfo, ConnectionInput } from '../bridge/bridge.types';
 import { refuseToSend } from './connection.helpers';
 import { protectIdentity, readIdentity } from './identity.protection';

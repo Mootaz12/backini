@@ -1,4 +1,4 @@
-import { DATABASE_PATH_MAX_LENGTH } from '@backup-manager/shared';
+import { DATABASE_PATH_MAX_LENGTH } from '@backini/shared';
 import { Field } from '@/components';
 import { PATH_HINT } from '../constants';
 import type { PathFieldProps } from '../types';

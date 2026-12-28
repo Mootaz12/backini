@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron';
-import { type Identity, parseIdentity } from '@backup-manager/shared/node';
+import { type Identity, parseIdentity } from '@backini/shared/node';
 import { ENCRYPTED_PREFIX, PLAIN_PREFIX } from './connection.constants';
 
 /** Encrypted by the system's keyring, when there is one. */

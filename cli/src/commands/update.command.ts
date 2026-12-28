@@ -1,11 +1,11 @@
 import { Command } from 'commander';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import type { DaemonClient } from '@backini/shared/client';
 import {
   DEV_VERSION,
   findUpdate,
   installUpdate,
   seesLocalBackups,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import { runWithSudo } from '../helpers/root.helper';
 
 export function updateCommand(version: string, daemon: DaemonClient): Command {

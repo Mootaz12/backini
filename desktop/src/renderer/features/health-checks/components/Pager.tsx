@@ -1,4 +1,4 @@
-import { HEALTH_CHECKS_PAGE_SIZE } from '@backup-manager/shared';
+import { HEALTH_CHECKS_PAGE_SIZE } from '@backini/shared';
 import { Button } from '@/components';
 import type { PagerProps } from '../types';
 

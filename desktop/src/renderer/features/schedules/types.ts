@@ -1,5 +1,5 @@
-import type { DailySchedule } from '@backup-manager/shared';
-import type { ScheduleResponse } from '@backup-manager/shared/api';
+import type { DailySchedule } from '@backini/shared';
+import type { ScheduleResponse } from '@backini/shared/api';
 
 export enum ScheduleMode {
   Daily = 'daily',

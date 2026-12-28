@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from '@backup-manager/shared';
+import { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from '@backini/shared';
 import { Button, ButtonVariant, Field, FieldType } from '@/components';
 import { EMPTY_TAG_FORM } from '../constants';
 import { useSaveTag } from '../hooks';

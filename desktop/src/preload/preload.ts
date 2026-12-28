@@ -1,13 +1,13 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { DaemonEvent } from '@backup-manager/shared';
+import type { DaemonEvent } from '@backini/shared';
 import {
   BridgeChannel,
   CONNECTION_CHANGED_CHANNEL,
   DAEMON_EVENT_CHANNEL,
 } from '../bridge/bridge.constants';
-import type { BackupManagerBridge } from '../bridge/bridge.types';
+import type { BackiniBridge } from '../bridge/bridge.types';
 
-const bridge: BackupManagerBridge = {
+const bridge: BackiniBridge = {
   onDaemonEvent: (listener) => {
     const forward = (_event: IpcRendererEvent, event: DaemonEvent) =>
       listener(event);
@@ -70,4 +70,4 @@ const bridge: BackupManagerBridge = {
     ipcRenderer.invoke(BridgeChannel.TestSavedConnection, id, changes),
 };
 
-contextBridge.exposeInMainWorld('backupManager', bridge);
+contextBridge.exposeInMainWorld('backini', bridge);

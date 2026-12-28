@@ -5,7 +5,7 @@ import {
   DatabaseEngine,
   DEFAULT_DATABASE_ENGINE,
   SslMode,
-} from '@backup-manager/shared';
+} from '@backini/shared';
 import type { FieldOption } from '@/components';
 import type { DatabaseFormValues, EngineTexts, SslModeText } from './types';
 

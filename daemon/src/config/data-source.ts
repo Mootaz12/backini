@@ -6,7 +6,7 @@ import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 /** Used by the TypeORM CLI (pnpm migration:*) and by AppModule. */
 export const AppDataSource = new DataSource({
   type: 'better-sqlite3',
-  database: process.env.DB_PATH ?? 'backup-manager.sqlite',
+  database: process.env.DB_PATH ?? 'backini.sqlite',
   logging: process.env.DB_LOGGING === 'true',
   entities: [join(__dirname, '..', 'modules', '**', '*.entity.{ts,js}')],
   migrations: [join(__dirname, '..', 'database', 'migrations', '*.{ts,js}')],

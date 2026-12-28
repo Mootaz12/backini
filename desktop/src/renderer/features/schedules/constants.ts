@@ -1,4 +1,4 @@
-import { DaemonEvent } from '@backup-manager/shared';
+import { DaemonEvent } from '@backini/shared';
 import type { FieldOption } from '@/components';
 import { ScheduleMode, type ScheduleFormValues } from './types';
 

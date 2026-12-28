@@ -1,8 +1,8 @@
-import type { HealthCheckStatus } from '@backup-manager/shared';
+import type { HealthCheckStatus } from '@backini/shared';
 import type {
   DatabaseResponse,
   HealthCheckResponse,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 
 /** Values of the inputs, dates in local time; empty for no limit. */
 export interface HealthChecksFilter {

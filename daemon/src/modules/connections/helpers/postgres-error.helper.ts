@@ -1,5 +1,5 @@
 import { DatabaseError } from 'pg';
-import { ERRORS } from '@backup-manager/shared';
+import { ERRORS } from '@backini/shared';
 import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import { DatabaseConnectionException } from '@daemon-exceptions/database.exception';
 import {

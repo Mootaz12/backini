@@ -1,4 +1,4 @@
-import { formatFingerprint } from '@backup-manager/shared';
+import { formatFingerprint } from '@backini/shared';
 import type { ConnectionProps } from '../types';
 
 /** To compare by eye with what the other side shows. */

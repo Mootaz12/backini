@@ -17,15 +17,15 @@ import {
   jest,
 } from '@jest/globals';
 import { safeStorage } from 'electron';
-import { DEFAULT_DAEMON_URL } from '@backup-manager/shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { DEFAULT_DAEMON_URL } from '@backini/shared';
+import { DaemonClient } from '@backini/shared/client';
 import {
   createIdentity,
   type Identity,
   identityFingerprint,
   joinDaemon,
   moveDaemon,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import { Connection } from '../connection';
 
 // Never the real keyring.
@@ -36,8 +36,8 @@ jest.mock('electron', () => ({
     decryptString: jest.fn(),
   },
 }));
-jest.mock('@backup-manager/shared/node', () => ({
-  ...jest.requireActual<object>('@backup-manager/shared/node'),
+jest.mock('@backini/shared/node', () => ({
+  ...jest.requireActual<object>('@backini/shared/node'),
   createIdentity: jest.fn(),
   joinDaemon: jest.fn(),
   moveDaemon: jest.fn(),
@@ -65,7 +65,7 @@ describe('Connection', () => {
   beforeAll(async () => {
     identity = await jest
       .requireActual<{ createIdentity: typeof createIdentity }>(
-        '@backup-manager/shared/node',
+        '@backini/shared/node',
       )
       .createIdentity();
   });

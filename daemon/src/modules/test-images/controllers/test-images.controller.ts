@@ -5,7 +5,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '@backup-manager/nest-shared';
+import { ErrorResponseDto } from '@backini/nest-shared';
 import { TestImageDto } from '@test-images/dto/test-image.dto';
 import { TestImagesService } from '@test-images/services/test-images.service';
 

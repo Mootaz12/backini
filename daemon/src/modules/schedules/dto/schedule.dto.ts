@@ -1,11 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { createZodDto } from 'nestjs-zod';
-import { AbstractDto } from '@backup-manager/nest-shared';
-import { nextRun } from '@backup-manager/shared';
+import { AbstractDto } from '@backini/nest-shared';
+import { nextRun } from '@backini/shared';
 import {
   PauseScheduleRequestSchema,
   SaveScheduleRequestSchema,
-} from '@backup-manager/shared/api';
+} from '@backini/shared/api';
 import type { Schedule } from '@schedules/entities/schedule.entity';
 
 export class SaveScheduleDto extends createZodDto(SaveScheduleRequestSchema) {}

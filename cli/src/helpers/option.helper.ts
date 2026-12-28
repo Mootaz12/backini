@@ -5,8 +5,8 @@ import {
   DatabaseEngine,
   DEFAULT_DATABASE_ENGINE,
   SslMode,
-} from '@backup-manager/shared';
-import { DatabaseResponseSchema } from '@backup-manager/shared/api';
+} from '@backini/shared';
+import { DatabaseResponseSchema } from '@backini/shared/api';
 import type { DatabaseOptions, RequiredConnection } from '../types';
 
 function toId(value: string): string {

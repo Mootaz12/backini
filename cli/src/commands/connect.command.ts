@@ -3,15 +3,15 @@ import {
   DEFAULT_DAEMON_URL,
   formatFingerprint,
   toAddress,
-} from '@backup-manager/shared';
-import { DaemonError } from '@backup-manager/shared/client';
+} from '@backini/shared';
+import { DaemonError } from '@backini/shared/client';
 import {
   createIdentity,
   identityFingerprint,
   type JoinedDaemon,
   joinDaemon,
   moveDaemon,
-} from '@backup-manager/shared/node';
+} from '@backini/shared/node';
 import {
   connectionPath,
   readJoined,

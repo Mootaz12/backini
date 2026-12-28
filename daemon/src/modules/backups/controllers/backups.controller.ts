@@ -20,7 +20,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { BACKUPS_KEPT } from '@backup-manager/shared';
+import { BACKUPS_KEPT } from '@backini/shared';
 import { ApiDatabaseNotFoundResponse } from '@databases';
 import { ApiRunningResponse } from '@backups/decorators/api-responses.decorator';
 import { BackupDto } from '@backups/dto/backup.dto';

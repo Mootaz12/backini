@@ -1,4 +1,4 @@
-import { HealthCheckStatus } from '@backup-manager/shared';
+import { HealthCheckStatus } from '@backini/shared';
 import type { FieldOption } from '@/components';
 import type { HealthChecksFilter } from './types';
 

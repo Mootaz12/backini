@@ -1,5 +1,5 @@
 import { registerAs } from '@nestjs/config';
-import { DEFAULT_DAEMON_PORT } from '@backup-manager/shared';
+import { DEFAULT_DAEMON_PORT } from '@backini/shared';
 
 export const appConfig = registerAs('app', () => ({
   version: process.env.VERSION ?? 'dev',

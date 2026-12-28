@@ -10,16 +10,9 @@ import {
   jest,
 } from '@jest/globals';
 import dayjs from 'dayjs';
-import {
-  BackupFormat,
-  BackupStatus,
-  RestoreTestStatus,
-} from '@backup-manager/shared';
-import type {
-  BackupResponse,
-  DatabaseResponse,
-} from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { BackupFormat, BackupStatus, RestoreTestStatus } from '@backini/shared';
+import type { BackupResponse, DatabaseResponse } from '@backini/shared/api';
+import type { DaemonClient } from '@backini/shared/client';
 import { BackupAlerts } from '../backup-alerts';
 import type { BackupAlert } from '../backup-alerts.types';
 

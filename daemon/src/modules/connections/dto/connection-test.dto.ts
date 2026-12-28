@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { DatabaseEngine } from '@backup-manager/shared';
+import { DatabaseEngine } from '@backini/shared';
 import type { ServerVersion } from '@connections/types/connection.types';
 
 /** What a successful connection test found. */

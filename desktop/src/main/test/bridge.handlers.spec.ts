@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { clipboard, dialog, ipcMain } from 'electron';
-import { type DaemonClient, DaemonError } from '@backup-manager/shared/client';
+import { type DaemonClient, DaemonError } from '@backini/shared/client';
 import { BridgeChannel } from '../../bridge/bridge.constants';
 import type { Connection } from '../connection';
 import { registerBridgeHandlers } from '../bridge.handlers';

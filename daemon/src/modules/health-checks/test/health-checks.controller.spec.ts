@@ -9,13 +9,10 @@ import {
 } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import {
-  HttpExceptionFilter,
-  ZodValidationPipe,
-} from '@backup-manager/nest-shared';
-import { HealthCheckStatus } from '@backup-manager/shared';
-import type { HealthChecksQuery } from '@backup-manager/shared/api';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { HttpExceptionFilter, ZodValidationPipe } from '@backini/nest-shared';
+import { HealthCheckStatus } from '@backini/shared';
+import type { HealthChecksQuery } from '@backini/shared/api';
+import { DaemonClient } from '@backini/shared/client';
 import { HealthChecksController } from '@health-checks/controllers/health-checks.controller';
 import { HealthChecksService } from '@health-checks/services/health-checks.service';
 

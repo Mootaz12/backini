@@ -9,8 +9,8 @@ import {
 } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { HttpExceptionFilter } from '@backup-manager/nest-shared';
-import { DaemonClient } from '@backup-manager/shared/client';
+import { HttpExceptionFilter } from '@backini/nest-shared';
+import { DaemonClient } from '@backini/shared/client';
 import { BackupsService } from '@backups';
 import { DatabasesService } from '@databases';
 import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
