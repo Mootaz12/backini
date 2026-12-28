@@ -1,35 +1,18 @@
 #!/usr/bin/env bash
 # Backs up and restores real servers, from a daemon that has no pg_dump.
-set -uo pipefail
-cd "$(dirname "$0")"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
 
 # Their exact images are downloaded: the oldest and a usual one.
 TESTED_RESTORES=' 9.6 17 '
 VERSIONS=${*:-9.6 13 14 15 16 17 18 19}
-NETWORK=backini-e2e_internet
-logs=$(mktemp -d)
 
-compose() { docker compose --progress quiet "$@"; }
-cli() { compose exec -T daemon node /app/cli/dist/main.js "$@"; }
 sql() { compose exec -T "postgres-$1" psql -qAt -v ON_ERROR_STOP=1 -U postgres "${@:2}"; }
-fail() { echo "FAIL  $*"; exit 1; }
-
-cleanup() {
-  compose down --volumes --remove-orphans
-  rm -rf "$logs"
-}
-trap cleanup EXIT
-
 # Prints its id.
 add_database() {
   cli databases add --name "$1" --host "postgres-$2" --database shop \
     --user postgres --tag prod "${@:3}" --password <<<secret |
-    grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
-}
-
-# Prints the files of the last backups (1 by default), or why they failed.
-last_backups() {
-  cli databases backups "$1" | grep "│ [0-$((${2:-1} - 1))] " | grep -oE "/backups/[^',]+|pg_dump [0-9]+ \(.*[^ │]"
+    grep -oE "$UUID"
 }
 
 restore() {
@@ -81,20 +64,6 @@ check_offline() {
   echo "OK    No internet: $message"
 }
 
-check_schedule() {
-  local version=$1 id file
-  id=$(add_database Scheduled "$version" --no-test-restore) || fail "schedule add"
-  cli databases schedule "$id" --cron '* * * * *' >/dev/null
-  for _ in $(seq 80); do
-    file=$(last_backups "$id")
-    [[ $file == /backups/* ]] && break
-    sleep 1
-  done
-  [[ $file == /backups/* ]] || fail "no scheduled backup"
-  cli databases schedule "$id" --remove >/dev/null
-  echo "OK    Schedule: ran by itself on PostgreSQL $version"
-}
-
 # With the sqlite3 command, which the daemon does not use.
 check_sqlite() {
   local id backup file files expected
@@ -104,7 +73,7 @@ check_sqlite() {
   cli databases test --engine sqlite --database /data/none.db >/dev/null 2>&1 && fail "SQLite missing file"
   compose exec -T daemon test ! -e /data/none.db || fail "SQLite file created"
   id=$(cli databases add --name SQLite --engine sqlite --database /data/shop.db \
-    --tag prod --backup-format both | grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') || fail "SQLite add"
+    --tag prod --backup-format both | grep -oE "$UUID") || fail "SQLite add"
   backup=$(cli databases backup "$id" 2>&1) || fail "SQLite backup: $backup"
   [[ $(grep -c "'Restored'" <<<"$backup") == 2 ]] || fail "SQLite restore test: $backup"
   files=$(last_backups "$id" 2)
@@ -127,18 +96,11 @@ check_sqlite() {
 
 read -r first _ <<<"$VERSIONS"
 # shellcheck disable=SC2086
-if ! compose up --build --wait daemon $(printf "postgres-%s " $VERSIONS) >"$logs/up" 2>&1; then
-  tail -40 "$logs/up"
-  exit 1
-fi
+start $(printf "postgres-%s " $VERSIONS)
 compose exec -T daemon sh -c '! command -v pg_dump && ! ls /usr/lib/postgresql 2>/dev/null' ||
   fail 'the daemon has a pg_dump already'
 status=$(compose exec -T daemon node -e "require('https').get({ host: '127.0.0.1', port: 4310, path: '/api/tags', rejectUnauthorized: false }, (r) => { console.log(r.statusCode); process.exit(); })")
 [[ $status == 401 ]] || fail "an unknown client gets $status"
-token=$(cli token e2e 2>/dev/null) || fail 'token'
-cli connect <<<"$token" >/dev/null || fail 'connect'
-cli connect <<<"$token" >/dev/null 2>&1 && fail 'the token works twice'
-echo "OK    The CLI joined with a token, once"
 echo "OK    The daemon has no pg_dump, and runs as $(compose exec -T daemon id -un)"
 [[ $(compose exec -T daemon podman info --format '{{.Host.Security.Rootless}}') == true ]] ||
   fail 'Podman does not run without root'
@@ -149,29 +111,18 @@ docker network disconnect "$NETWORK" "$(compose ps -q daemon)"
 (check_offline "$first") || exit 1
 docker network connect "$NETWORK" "$(compose ps -q daemon)"
 
-declare -A jobs
-(check_schedule "$first") >"$logs/schedule" 2>&1 &
-jobs[schedule]=$!
-(check_sqlite) >"$logs/sqlite" 2>&1 &
-jobs[sqlite]=$!
+scheduled=$(add_database Scheduled "$first" --no-test-restore) || fail "schedule add"
+begin schedule check_schedule "$scheduled" "PostgreSQL $first"
+begin sqlite check_sqlite
 for version in $VERSIONS; do
-  (check_version "$version") >"$logs/$version" 2>&1 &
-  jobs[$version]=$!
+  begin "$version" check_version "$version"
 done
-
-status=0
-for job in $VERSIONS sqlite schedule; do
-  if wait "${jobs[$job]}"; then
-    grep '^OK' "$logs/$job"
-  else
-    status=1
-    cat "$logs/$job"
-  fi
-done
+# shellcheck disable=SC2086
+finish $VERSIONS sqlite schedule
+status=$?
 for version in $VERSIONS; do
   [[ $TESTED_RESTORES != *" $version "* ]] || cli images | grep -q "'postgres:$version\.[0-9]*-alpine'" ||
     { echo "FAIL  $version: its image is not listed"; status=1; }
 done
 echo "      Downloaded: $(compose exec -T daemon ls /data/tools/postgres | sort -n | xargs)"
-((status)) && compose logs daemon | grep -E "WARN|ERROR" | tail -20
 exit $status

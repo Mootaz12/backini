@@ -130,7 +130,7 @@ export class DaemonClient {
     return this.request('POST', `${this.databasePath(databaseId)}/backups`);
   }
 
-  /** The Podman images that restore tests can use. */
+  /** The Podman images that backups and their tests can use. */
   listTestImages(): Promise<TestImageResponse[]> {
     return this.request(
       'GET',

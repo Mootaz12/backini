@@ -633,6 +633,7 @@ describe('DatabasesPage', () => {
     expect(bridge.prepareBackupTool).toHaveBeenCalledWith({
       engine: DatabaseEngine.Postgres,
       serverMajor: 17,
+      serverVersion: 'PostgreSQL 17.12',
     });
   });
 

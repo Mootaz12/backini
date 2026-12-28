@@ -12,9 +12,10 @@ import { Test } from '@nestjs/testing';
 import { HttpExceptionFilter } from '@backini/nest-shared';
 import { DaemonClient } from '@backini/shared/client';
 import { BackupsService } from '@backups';
+import { ConnectionsService } from '@connections';
 import { DatabasesService } from '@databases';
 import { PodmanUnavailableException } from '@daemon-exceptions/backup.exception';
-import { ImagesService } from '@restore-tests';
+import { ImagesService } from '@containers';
 import { TestImagesController } from '@test-images/controllers/test-images.controller';
 import { TestImagesService } from '@test-images/services/test-images.service';
 
@@ -29,6 +30,10 @@ describe('test images', () => {
   const images = { findAll: jest.fn<ImagesService['findAll']>() };
   const backups = { findTestImages: jest.fn() };
   const databases = { findAll: jest.fn() };
+  const connections = {
+    imageRepositories: () => ['db', 'tools'],
+    toolRepository: (engine: string) => (engine === 'mysql' ? 'tools' : null),
+  };
   let app: INestApplication;
   let daemon: DaemonClient;
 
@@ -38,6 +43,7 @@ describe('test images', () => {
       providers: [
         TestImagesService,
         { provide: ImagesService, useValue: images },
+        { provide: ConnectionsService, useValue: connections },
         { provide: BackupsService, useValue: backups },
         { provide: DatabasesService, useValue: databases },
       ],
@@ -53,6 +59,7 @@ describe('test images', () => {
     databases.findAll.mockReturnValue([
       { id: '1', name: 'Shop', testRestore: true },
       { id: '2', name: 'Blog', testRestore: false },
+      { id: '3', name: 'Forum', engine: 'mysql', testRestore: false },
     ]);
     backups.findTestImages.mockReturnValue(
       new Map([
@@ -74,6 +81,8 @@ describe('test images', () => {
       image('db:16', true),
       image('db:15', false),
       image('db:14', false, 'other'),
+      image('tools:8.4', true),
+      image('tools:8.0', true),
     ]);
     const found = await daemon.listTestImages();
     expect(
@@ -86,6 +95,8 @@ describe('test images', () => {
       ['db:17.2', 'needed', 'Shop'],
       ['db:17.2-small', 'needed', 'Shop'],
       ['db:17.12', 'in-use'],
+      ['tools:8.0', 'needed', 'Forum'],
+      ['tools:8.4', 'needed', 'Forum'],
     ]);
   });
 

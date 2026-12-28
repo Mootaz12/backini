@@ -22,6 +22,3 @@ export const PG_DUMP_FORMATS: Record<BackupFileFormat, string> = {
   [BackupFormat.Sql]: 'plain',
   [BackupFormat.Compressed]: 'custom',
 };
-
-/** The end is kept: it says what stopped it. */
-export const MAX_ERROR_LENGTH = 2000;

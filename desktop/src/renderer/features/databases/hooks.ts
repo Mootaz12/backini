@@ -69,11 +69,18 @@ export const useTestConnection = (id?: string) =>
 export const useBackupTool = ({
   engine,
   serverMajor,
+  serverVersion,
 }: PrepareBackupToolRequest) =>
   useQuery({
-    queryKey: [...BACKUP_TOOL_QUERY_KEY, engine, serverMajor],
+    queryKey: [...BACKUP_TOOL_QUERY_KEY, engine, serverVersion],
     queryFn: () =>
-      unwrap(window.backini.prepareBackupTool({ engine, serverMajor })),
+      unwrap(
+        window.backini.prepareBackupTool({
+          engine,
+          serverMajor,
+          serverVersion,
+        }),
+      ),
     retry: false,
     refetchOnWindowFocus: false,
   });

@@ -7,11 +7,10 @@ import { ConnectionTestDto } from '@connections/dto/connection-test.dto';
 import type {
   ConnectionTarget,
   DatabaseConnector,
+  ServerVersion,
 } from '@connections/types/connection.types';
-import type {
-  LocalRestore,
-  TestServer,
-} from '@connections/types/test-server.types';
+import type { TestServer } from '@containers';
+import type { LocalRestore } from '@connections/types/local-restore.types';
 
 /** Connects to the databases to back up, whatever their engine. */
 @Injectable()
@@ -39,11 +38,9 @@ export class ConnectionsService {
   /** Throws BackupFailedException when it can't be downloaded. */
   async prepareTool(
     engine: DatabaseEngine,
-    serverMajor: number,
+    server: ServerVersion,
   ): Promise<BackupToolDto> {
-    return new BackupToolDto(
-      await this.connectors[engine].prepareTool(serverMajor),
-    );
+    return new BackupToolDto(await this.connectors[engine].prepareTool(server));
   }
 
   /** Throws BackupFailedException while read; `signal` stops it. */
@@ -62,9 +59,15 @@ export class ConnectionsService {
     return this.connectors[target.engine].describeRestore(target);
   }
 
-  testImageRepositories(): string[] {
+  imageRepositories(): string[] {
     return Object.values(this.connectors).flatMap(
-      ({ testImageRepository }) => testImageRepository ?? [],
+      ({ imageRepository }) => imageRepository ?? [],
     );
+  }
+
+  /** Of the images that hold its backup tool, if they do. */
+  toolRepository(engine: DatabaseEngine): string | null {
+    const { imageRepository, isToolInImage } = this.connectors[engine];
+    return isToolInImage ? imageRepository : null;
   }
 }

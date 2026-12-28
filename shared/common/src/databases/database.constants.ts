@@ -9,8 +9,8 @@ export const DATABASE_PATH_MAX_LENGTH = 4096;
 export const DATABASE_HOST_MAX_LENGTH = 255;
 export const DATABASE_PASSWORD_MAX_LENGTH = 1024;
 
-/** PostgreSQL's limit for database and role names. */
-export const POSTGRES_IDENTIFIER_MAX_LENGTH = 63;
+/** The longest that an engine accepts. */
+export const DATABASE_USER_MAX_LENGTH = 128;
 
 /** Every supported engine; the API, CLI and desktop app read it. */
 export const DATABASE_ENGINES: Record<DatabaseEngine, DatabaseEngineInfo> = {
@@ -18,12 +18,14 @@ export const DATABASE_ENGINES: Record<DatabaseEngine, DatabaseEngineInfo> = {
     label: 'PostgreSQL',
     defaultPort: 5432,
     isFile: false,
-    nameMaxLength: POSTGRES_IDENTIFIER_MAX_LENGTH,
+    nameMaxLength: 63,
+    userMaxLength: 63,
   },
   [DatabaseEngine.Sqlite]: {
     label: 'SQLite',
     defaultPort: 0,
     isFile: true,
     nameMaxLength: DATABASE_PATH_MAX_LENGTH,
+    userMaxLength: 0,
   },
 };

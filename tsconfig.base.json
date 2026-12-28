@@ -27,6 +27,8 @@
       "@secrets/*": ["./daemon/src/modules/secrets/*"],
       "@clients": ["./daemon/src/modules/clients"],
       "@clients/*": ["./daemon/src/modules/clients/*"],
+      "@containers": ["./daemon/src/modules/containers"],
+      "@containers/*": ["./daemon/src/modules/containers/*"],
       "@connections": ["./daemon/src/modules/connections"],
       "@connections/*": ["./daemon/src/modules/connections/*"],
       "@events": ["./daemon/src/modules/events"],

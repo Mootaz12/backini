@@ -180,15 +180,19 @@ export class DatabasesService {
   }
 
   /** Ahead of the first backup, which tries again if it fails. */
-  private prepareTool({ engine, serverMajor }: ConnectionTestDto): void {
-    this.connections.prepareTool(engine, serverMajor).catch(() => undefined);
+  private prepareTool(tested: ConnectionTestDto): void {
+    const { engine, serverMajor: major, serverVersion: name } = tested;
+    this.connections
+      .prepareTool(engine, { name, major })
+      .catch(() => undefined);
   }
 
   /** Complete, or it throws DatabaseConnectionException. */
   private toTarget(connection: TestConnectionDto): ConnectionTarget {
     const { engine, databaseName, host, port, username, password, sslMode } =
       connection;
-    const { isFile, defaultPort, nameMaxLength } = DATABASE_ENGINES[engine];
+    const { isFile, defaultPort, nameMaxLength, userMaxLength } =
+      DATABASE_ENGINES[engine];
     if (isFile) {
       if (!isAbsolute(databaseName)) {
         throw new DatabaseConnectionException(
@@ -201,7 +205,13 @@ export class DatabasesService {
     if (!host || !username) {
       throw new DatabaseConnectionException(ERRORS.Database.SERVER_INCOMPLETE);
     }
-    // The server would cut it, and open another database.
+    // The server would cut them, and open another database.
+    if (username.length > userMaxLength) {
+      throw new DatabaseConnectionException(
+        ERRORS.Database.LOGIN_REFUSED,
+        username,
+      );
+    }
     if (databaseName.length > nameMaxLength) {
       throw new DatabaseConnectionException(
         ERRORS.Database.MISSING_ON_SERVER,

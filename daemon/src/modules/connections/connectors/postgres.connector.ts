@@ -28,7 +28,7 @@ import type {
   ServerVersion,
 } from '@connections/types/connection.types';
 import type { ServerDetails } from '@connections/types/postgres-test-server.types';
-import type { TestServer } from '@connections/types/test-server.types';
+import type { TestServer } from '@containers';
 
 @Injectable()
 export class PostgresConnector implements DatabaseConnector {
@@ -38,7 +38,9 @@ export class PostgresConnector implements DatabaseConnector {
     return this.query<ServerVersion>(target, VERSION_QUERY);
   }
 
-  readonly testImageRepository = TEST_IMAGE_REPOSITORY;
+  readonly imageRepository = TEST_IMAGE_REPOSITORY;
+
+  readonly isToolInImage = false;
 
   async describeRestore(target: ConnectionTarget): Promise<TestServer> {
     return toTestServer(
@@ -63,8 +65,8 @@ export class PostgresConnector implements DatabaseConnector {
     }
   }
 
-  async prepareTool(serverMajor: number): Promise<string> {
-    const { major } = await this.tools.provide(serverMajor);
+  async prepareTool(server: ServerVersion): Promise<string> {
+    const { major } = await this.tools.provide(server.major);
     return `${PG_DUMP} ${major}`;
   }
 

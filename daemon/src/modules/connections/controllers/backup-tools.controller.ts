@@ -29,6 +29,9 @@ export class BackupToolsController {
     description: 'Not installed, and not downloaded (E0202).',
   })
   prepare(@Body() dto: PrepareBackupToolDto): Promise<BackupToolDto> {
-    return this.connections.prepareTool(dto.engine, dto.serverMajor);
+    return this.connections.prepareTool(dto.engine, {
+      name: dto.serverVersion ?? '',
+      major: dto.serverMajor,
+    });
   }
 }

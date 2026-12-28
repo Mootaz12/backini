@@ -51,6 +51,9 @@ export const BACKUP_FORMAT_LABELS: Record<BackupFormat, string> = {
 
 const BOTH_HINT = 'One backup of each.';
 
+const SERVER_TEST =
+  'In a throwaway container of the server’s version, or the closest there is.';
+
 export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
   [DatabaseEngine.Postgres]: {
     database: 'Database',
@@ -59,7 +62,7 @@ export const ENGINE_TEXTS: Record<DatabaseEngine, EngineTexts> = {
       [BackupFormat.Compressed]: 'Smaller files. Restore them with pg_restore.',
       [BackupFormat.Both]: BOTH_HINT,
     },
-    testRestore: 'In a throwaway container of the server’s exact version.',
+    testRestore: SERVER_TEST,
   },
   [DatabaseEngine.Sqlite]: {
     database: 'File',
