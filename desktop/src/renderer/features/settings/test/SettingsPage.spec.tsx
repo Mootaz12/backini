@@ -28,6 +28,7 @@ const thisApp: ClientResponse = {
   id: 'client-1',
   name: 'My laptop',
   isAdmin: true,
+  createdBy: null,
   fingerprint: own,
   lastUsedAt: '2026-12-25T08:00:00.000Z',
   createdAt: '2026-12-22T08:00:00.000Z',
@@ -38,6 +39,7 @@ const script: ClientResponse = {
   id: 'client-2',
   name: 'Script',
   isAdmin: false,
+  createdBy: 'My laptop',
   fingerprint: 'ef'.repeat(32),
 };
 
@@ -62,12 +64,12 @@ describe('SettingsPage', () => {
   const button = (name: string) =>
     screen.getByRole<HTMLButtonElement>('button', { name });
 
-  const openSettings = async (connection: ConnectionInfo = joined) => {
-    bridge.getConnection.mockResolvedValue({ ok: true, data: connection });
+  const open = async (page: 'Settings' | 'Clients') => {
+    bridge.getConnection.mockResolvedValue({ ok: true, data: joined });
     const user = userEvent.setup();
     render(<Root />);
-    await user.click(await screen.findByRole('button', { name: 'Settings' }));
-    await screen.findByRole('heading', { name: 'Clients' });
+    await user.click(await screen.findByRole('button', { name: page }));
+    await screen.findByRole('heading', { name: page });
     return user;
   };
 
@@ -132,7 +134,7 @@ describe('SettingsPage', () => {
   });
 
   it('changes the address without a token, and shows both sides', async () => {
-    const user = await openSettings();
+    const user = await open('Settings');
     expect(screen.getByLabelText<HTMLInputElement>('Token').required).toBe(
       false,
     );
@@ -158,31 +160,53 @@ describe('SettingsPage', () => {
       message: langs.en,
       code,
     });
-    await openSettings();
+    await open('Clients');
     await screen.findByText('Only an admin client can manage the clients.');
-    expect(screen.queryByRole('button', { name: 'Add client' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a client' })).toBeNull();
   });
 
   it('shows the token of a new client once', async () => {
-    const user = await openSettings();
+    const user = await open('Clients');
     bridge.createToken.mockResolvedValue({
       ok: true,
       data: { token: 'secret', expiresAt: '2026-12-25T08:10:00.000Z' },
     });
     bridge.copyText.mockResolvedValue({ ok: true, data: undefined });
-    await user.type(await screen.findByLabelText('Name'), ' Phone ');
-    await user.click(screen.getByLabelText('Can manage clients'));
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a client' }),
+    );
+    await user.type(screen.getByLabelText('Name'), ' Phone ');
     await user.click(button('Add client'));
     await screen.findByText('secret');
     expect(bridge.createToken).toHaveBeenCalledWith({
       name: 'Phone',
-      isAdmin: true,
     });
     await user.click(button('Copy'));
     await screen.findByText('Copied.');
     expect(bridge.copyText).toHaveBeenCalledWith('secret');
     await user.click(button('Close'));
     expect(screen.queryByText('secret')).toBeNull();
+    expect(document.activeElement).toBe(button('Add a client'));
+  });
+
+  it('stays on the page while a token is made: it is shown once', async () => {
+    const user = await open('Clients');
+    let answer: (value: Awaited<ReturnType<typeof bridge.createToken>>) => void;
+    bridge.createToken.mockReturnValue(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a client' }),
+    );
+    await user.type(screen.getByLabelText('Name'), 'Phone');
+    await user.click(button('Add client'));
+    await user.click(button('Tags'));
+    screen.getByRole('heading', { name: 'Clients' });
+    answer!({
+      ok: true,
+      data: { token: 'secret', expiresAt: '2026-12-25T08:10:00.000Z' },
+    });
+    await screen.findByText('secret');
   });
 
   it('removes another client once confirmed, never this app', async () => {
@@ -191,9 +215,10 @@ describe('SettingsPage', () => {
       data: [thisApp, script],
     });
     bridge.removeClient.mockResolvedValue({ ok: true, data: undefined });
-    const user = await openSettings();
+    const user = await open('Clients');
     const remove = await screen.findByRole('button', { name: 'Remove Script' });
     screen.getByRole('cell', { name: 'This app' });
+    expect(screen.getAllByRole('cell', { name: 'My laptop' })).toHaveLength(2);
     expect(
       screen.queryByRole('button', { name: 'Remove My laptop' }),
     ).toBeNull();
@@ -201,6 +226,7 @@ describe('SettingsPage', () => {
     expect(bridge.removeClient).not.toHaveBeenCalled();
     await user.click(button('Remove client'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(button('Add a client'));
     expect(bridge.removeClient).toHaveBeenCalledWith('client-2');
   });
 
@@ -220,7 +246,7 @@ describe('SettingsPage', () => {
   });
 
   it('forgets the former daemon, and its late answers', async () => {
-    const user = await openSettings();
+    const user = await open('Settings');
     let answerLate: (
       result: Awaited<ReturnType<BackiniBridge['listDatabases']>>,
     ) => void = () => undefined;

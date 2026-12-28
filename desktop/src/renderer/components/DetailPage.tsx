@@ -2,19 +2,14 @@ import { Button } from './Button';
 import type { DetailPageProps } from './types';
 import './detail-page.css';
 
-/** A page opened from the list of databases. */
-export function DetailPage({
-  title,
-  note,
-  isBusy,
-  onBack,
-  children,
-}: DetailPageProps) {
+export function DetailPage({ title, note, onBack, children }: DetailPageProps) {
   return (
     <main className="detail-page">
-      <Button autoFocus isBusy={isBusy} onClick={onBack}>
-        ← Databases
-      </Button>
+      {onBack && (
+        <Button autoFocus onClick={onBack}>
+          ← Databases
+        </Button>
+      )}
       <h1>{title}</h1>
       {note && <p className="detail-page-note">{note}</p>}
       {children}

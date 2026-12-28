@@ -31,6 +31,7 @@ import { Client } from '@clients/entities/client.entity';
 import { ClientToken } from '@clients/entities/client-token.entity';
 import { hashSecret } from '@clients/helpers/peer.helper';
 import { ClientSocketsService } from '@clients/services/client-sockets.service';
+import type { TokenOrigin } from '@clients/types/token-origin';
 import { EventsService } from '@events';
 
 @Injectable()
@@ -56,7 +57,10 @@ export class ClientsService {
   }
 
   /** Another one for the same name replaces it; only its hash is kept. */
-  async createToken({ name, isAdmin }: CreateTokenDto): Promise<TokenDto> {
+  async createToken(
+    { name }: CreateTokenDto,
+    { isAdmin = false, createdBy = null }: TokenOrigin = {},
+  ): Promise<TokenDto> {
     if (await this.clients.existsBy({ name })) {
       throw new ClientNameTakenException(name);
     }
@@ -68,6 +72,7 @@ export class ClientsService {
       this.tokens.create({
         name,
         isAdmin,
+        createdBy,
         secretHash: hashSecret(secret),
         expiresAt: dayjs().add(TOKEN_MINUTES, 'minute').toDate(),
       }),
@@ -82,7 +87,7 @@ export class ClientsService {
     const token = await this.tokens.findOneBy({ secretHash });
     if (!token) throw new TokenInvalidException();
     if (dayjs().isAfter(token.expiresAt)) throw new TokenExpiredException();
-    const { name, isAdmin } = token;
+    const { name, isAdmin, createdBy } = token;
     if (await this.clients.existsBy({ name, fingerprint: Not(fingerprint) })) {
       throw new ClientNameTakenException(name);
     }
@@ -95,6 +100,7 @@ export class ClientsService {
         name,
         // Without one, nobody could manage the clients.
         isAdmin: isAdmin || !(await this.hasAdmin()),
+        createdBy,
         fingerprint,
         lastUsedAt: dayjs().toDate(),
       }),
@@ -114,13 +120,14 @@ export class ClientsService {
     return this.clients.findOneBy({ fingerprint });
   }
 
-  /** Disconnects it at once. */
+  /** Disconnects it at once; the tokens it made stop working. */
   async remove(id: string, usedFingerprint?: string): Promise<void> {
     const client = await this.clients.findOneBy({ id });
     if (!client) throw new ClientNotFoundException(id);
     if (client.fingerprint === usedFingerprint) {
       throw new ClientInUseException();
     }
+    await this.tokens.delete({ createdBy: client.name });
     await this.clients.delete(id);
     this.sockets.closeAll(client.fingerprint);
     this.events.emit(DaemonEvent.Clients);

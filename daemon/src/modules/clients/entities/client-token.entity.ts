@@ -12,6 +12,10 @@ export class ClientToken extends BaseEntity {
   @Column({ type: 'boolean' })
   isAdmin: boolean;
 
+  /** The client that made it, if known. */
+  @Column({ type: 'varchar', nullable: true })
+  createdBy: string | null;
+
   @Column({ type: 'varchar' })
   secretHash: string;
 

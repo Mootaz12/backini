@@ -29,6 +29,8 @@ export type UpdateTagRequest = z.infer<typeof UpdateTagRequestSchema>;
 
 export const TagResponseSchema = CreateTagRequestSchema.extend({
   id: z.uuid(),
+  /** The client that made it, if known. */
+  createdBy: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

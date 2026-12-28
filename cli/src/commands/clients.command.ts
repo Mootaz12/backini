@@ -17,11 +17,9 @@ export function clientsCommand(daemon: DaemonClient): Command {
   clients
     .command('add')
     .argument('<name>', 'who will use the token, like "My laptop"')
-    .option('--admin', 'can manage the clients too')
     .description('Make a token for a new client')
-    .action(async (name: string, { admin }: { admin?: boolean }) => {
-      const body = { name, isAdmin: Boolean(admin) };
-      const { token } = await daemon.createToken(body);
+    .action(async (name: string) => {
+      const { token } = await daemon.createToken({ name });
       console.error(`Works once, for ${TOKEN_MINUTES} minutes:`);
       console.log(token);
     });

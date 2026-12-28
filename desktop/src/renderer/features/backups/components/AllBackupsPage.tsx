@@ -4,11 +4,11 @@ import { DetailPage, Field, FieldType } from '@/components';
 import { useDatabases } from '@/features/databases/hooks';
 import { toOutcomeOptions } from '../helpers';
 import { useAllBackups } from '../hooks';
-import type { AllBackupsPageProps, OutcomeFilter } from '../types';
+import type { OutcomeFilter } from '../types';
 import { BackupsTable } from './BackupsTable';
 import '../backups.css';
 
-export function AllBackupsPage({ onBack }: AllBackupsPageProps) {
+export function AllBackupsPage() {
   const [outcome, setOutcome] = useState<OutcomeFilter>('');
   const { data: databases } = useDatabases();
   const { data: backups = [], error, isPending } = useAllBackups();
@@ -17,11 +17,11 @@ export function AllBackupsPage({ onBack }: AllBackupsPageProps) {
   );
 
   return (
-    <DetailPage title="All backups" onBack={onBack}>
+    <DetailPage title="All backups">
       {!error && !isPending && (
         <Field
-          label="Show"
-          type={FieldType.Radio}
+          label="Status"
+          type={FieldType.Select}
           options={toOutcomeOptions(backups)}
           value={outcome}
           onChange={setOutcome}

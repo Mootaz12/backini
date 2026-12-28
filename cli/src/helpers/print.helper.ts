@@ -14,6 +14,7 @@ import {
   RESTORE_TEST_LABELS,
   RestoreTestStatus,
   RUN_FORMAT,
+  UNKNOWN,
 } from '@backini/shared';
 import type {
   BackupResponse,
@@ -171,11 +172,13 @@ export function printImages(images: TestImageResponse[]): void {
 
 export function printClients(clients: ClientResponse[]): void {
   console.table(
-    clients.map(({ name, isAdmin, lastUsedAt, fingerprint }) => ({
-      name,
-      role: isAdmin ? 'admin' : 'normal',
-      lastUsed: dayjs(lastUsedAt).format(DATE_TIME_FORMAT),
-      fingerprint: formatFingerprint(fingerprint),
+    clients.map((client) => ({
+      name: client.name,
+      role: client.isAdmin ? 'admin' : 'normal',
+      createdAt: dayjs(client.createdAt).format(DATE_TIME_FORMAT),
+      createdBy: client.createdBy ?? UNKNOWN,
+      lastUsed: dayjs(client.lastUsedAt).format(DATE_TIME_FORMAT),
+      fingerprint: formatFingerprint(client.fingerprint),
     })),
   );
 }
@@ -185,7 +188,14 @@ export function printTags(tags: TagResponse[]): void {
     console.log('No tags.');
     return;
   }
-  console.table(tags.map(({ name, color }) => ({ name, color })));
+  console.table(
+    tags.map(({ name, color, createdAt, createdBy }) => ({
+      name,
+      color,
+      createdAt: dayjs(createdAt).format(DATE_TIME_FORMAT),
+      createdBy: createdBy ?? UNKNOWN,
+    })),
+  );
 }
 
 export function printSchedules(

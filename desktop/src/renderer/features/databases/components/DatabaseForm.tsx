@@ -197,7 +197,7 @@ export function DatabaseForm({
               )}
               <Field
                 label="SSL encryption"
-                type={FieldType.Radio}
+                type={FieldType.Select}
                 options={SSL_MODE_OPTIONS}
                 value={values.sslMode}
                 onChange={(sslMode) => change({ sslMode })}
@@ -206,7 +206,7 @@ export function DatabaseForm({
           )}
           <Field
             label="Backup format"
-            type={FieldType.Radio}
+            type={FieldType.Select}
             options={toFormatOptions(values.engine)}
             value={values.backupFormat}
             onChange={(backupFormat) => change({ backupFormat })}
@@ -251,7 +251,7 @@ export function DatabaseForm({
         <p className="database-form-status" role="status">
           {isBusy && 'Connecting to the database…'}
         </p>
-        <div className="databases-actions">
+        <div className="database-form-actions">
           <Button
             type="submit"
             variant={ButtonVariant.Primary}

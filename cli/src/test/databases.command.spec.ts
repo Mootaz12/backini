@@ -48,6 +48,7 @@ const local: TagResponse = {
   updatedAt: '2026-12-22T08:00:00.000Z',
   name: 'local',
   color: '#7a8896',
+  createdBy: null,
 };
 
 const check: HealthCheckResponse = {

@@ -22,30 +22,6 @@ export function Field<T extends string>(props: FieldProps<T>) {
   );
 
   switch (props.type) {
-    case FieldType.Radio:
-      return (
-        <fieldset
-          className="field"
-          disabled={disabled}
-          aria-describedby={hintId}
-        >
-          <legend>{label}</legend>
-          <div className="field-options">
-            {props.options.map((option) => (
-              <label key={option.value} className="field-option">
-                <input
-                  type="radio"
-                  name={id}
-                  checked={option.value === props.value}
-                  onChange={() => props.onChange(option.value)}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-          {hintText}
-        </fieldset>
-      );
     case FieldType.Checkbox:
       return (
         <div className="field">

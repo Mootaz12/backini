@@ -1,15 +1,15 @@
-import type { DaemonStatusProps } from '../types';
+import { isClientUnknown } from '@/helpers/bridge.error';
+import { useDatabases } from '../hooks';
 
-export function DaemonStatus({
-  isPending,
-  isReachable,
-  isUnknown,
-}: DaemonStatusProps) {
+export function DaemonStatus() {
+  const { error, isPending } = useDatabases();
   if (isPending) return <p className="daemon-status">Connecting…</p>;
-  const failure = isUnknown ? 'App not recognised' : 'Daemon not reachable';
+  const failure = isClientUnknown(error)
+    ? 'App not recognised'
+    : 'Daemon not reachable';
   return (
-    <p className="daemon-status" data-reachable={isReachable} role="status">
-      {isReachable ? 'Daemon connected' : failure}
+    <p className="daemon-status" data-reachable={!error} role="status">
+      {error ? failure : 'Daemon connected'}
     </p>
   );
 }

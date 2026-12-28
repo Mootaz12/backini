@@ -4,7 +4,7 @@
   "desktopName": "backini-desktop.desktop",
   "version": "0.0.1",
   "private": true,
-  "description": "Back up PostgreSQL and SQLite databases on a schedule, and test that each backup restores",
+  "description": "Back up databases on a schedule, and test that each backup restores",
   "homepage": "https://github.com/Mootaz12/backini",
   "main": "dist/main.js",
   "scripts": {

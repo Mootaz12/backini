@@ -1,24 +1,20 @@
 import { useState } from 'react';
 import type { DatabaseResponse } from '@backini/shared/api';
 import { Button, ButtonVariant } from '@/components';
-import { isClientUnknown } from '@/helpers/bridge.error';
 import { useDatabases, useIsSavingDatabase } from '../hooks';
 import type { DatabasesPageProps } from '../types';
-import { DaemonStatus } from './DaemonStatus';
 import { DatabaseForm } from './DatabaseForm';
 import { DatabasesList } from './DatabasesList';
 import { LoadError } from './LoadError';
 import '../databases.css';
 
 export function DatabasesPage({
-  onShowAllBackups,
   onShowTags,
-  onShowImages,
   onShowSettings,
   onShowHealth,
   onShowBackups,
 }: DatabasesPageProps) {
-  const { data: databases, error, isPending, refetch } = useDatabases();
+  const { data: databases, error, refetch } = useDatabases();
   const [isAdding, setIsAdding] = useState(false);
   const [editedId, setEditedId] = useState<string>();
   /* Gone once a loaded list no longer has it, which closes the form. */
@@ -50,21 +46,8 @@ export function DatabasesPage({
     <div className="databases-page" data-form-open={isFormOpen}>
       <main>
         <header className="databases-header">
-          <div>
-            <h1>Databases</h1>
-            <DaemonStatus
-              isPending={isPending}
-              isReachable={!error}
-              isUnknown={isClientUnknown(error)}
-            />
-          </div>
-          <div className="databases-actions">
-            <Button onClick={onShowAllBackups}>All backups</Button>
-            <Button onClick={onShowTags}>Tags</Button>
-            <Button onClick={onShowImages}>Images</Button>
-            <Button onClick={onShowSettings}>Settings</Button>
-            {Boolean(databases?.length) && addButton}
-          </div>
+          <h1>Databases</h1>
+          {Boolean(databases?.length) && addButton}
         </header>
         {error && (
           <LoadError

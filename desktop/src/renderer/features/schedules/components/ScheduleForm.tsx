@@ -53,7 +53,7 @@ export function ScheduleForm({
     >
       <Field
         label="Back up"
-        type={FieldType.Radio}
+        type={FieldType.Select}
         options={MODE_OPTIONS}
         value={values.mode}
         onChange={(mode) => setValues(withMode(values, mode))}

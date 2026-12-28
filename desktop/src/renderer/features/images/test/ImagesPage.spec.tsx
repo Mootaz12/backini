@@ -26,7 +26,7 @@ describe('ImagesPage', () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <ImagesPage onBack={() => undefined} />
+        <ImagesPage />
       </QueryClientProvider>,
     );
   };

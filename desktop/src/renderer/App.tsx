@@ -1,22 +1,18 @@
 import { ConnectPage } from '@/features/settings/components';
 import { useConnection } from '@/features/settings/hooks';
-import { UpdateButton } from '@/features/updates/components';
-import { APP_VERSION } from './constants';
 import { Pages } from './Pages';
+import { Sidebar } from './Sidebar';
 
 export function App() {
   const { data: connection } = useConnection();
+  if (connection?.isJoined) return <Pages />;
 
   return (
-    <>
-      <div className="app-version">
-        <p>{APP_VERSION}</p>
-        <UpdateButton />
+    <div className="app">
+      <Sidebar />
+      <div className="app-content">
+        {connection && <ConnectPage connection={connection} />}
       </div>
-      {connection?.isJoined && <Pages />}
-      {connection?.isJoined === false && (
-        <ConnectPage connection={connection} />
-      )}
-    </>
+    </div>
   );
 }

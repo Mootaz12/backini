@@ -25,6 +25,10 @@
   gap: 16px;
 }
 
+.schedule-form > .field:has(select) {
+  width: 220px;
+}
+
 .schedule-form:focus {
   outline: none;
 }

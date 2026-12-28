@@ -18,9 +18,17 @@ export class TagDto extends AbstractDto {
   @ApiProperty({ example: '#ae2f28' })
   color: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The client that made it, if known.',
+  })
+  createdBy: string | null;
+
   constructor(tag: Tag) {
     super(tag);
     this.name = tag.name;
     this.color = tag.color;
+    this.createdBy = tag.createdBy;
   }
 }

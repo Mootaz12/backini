@@ -57,8 +57,6 @@ export interface DatabaseActions {
 
 export interface DatabasesPageProps extends DatabaseActions {
   onShowTags: () => void;
-  onShowAllBackups: () => void;
-  onShowImages: () => void;
   onShowSettings: () => void;
 }
 
@@ -105,13 +103,6 @@ export interface LoadErrorProps {
   message: string;
   onRetry: () => void;
   onShowSettings: () => void;
-}
-
-export interface DaemonStatusProps {
-  isPending: boolean;
-  isReachable: boolean;
-  /** It answers, but not to this app. */
-  isUnknown: boolean;
 }
 
 /** What differs in the form from one engine to another. */

@@ -4,7 +4,6 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
 import {
   AdminOnlyException,
   ClientUnknownException,
@@ -13,6 +12,7 @@ import { ADMIN_ONLY, IS_PUBLIC } from '@clients/constants/clients.constants';
 import { peerFingerprint } from '@clients/helpers/peer.helper';
 import { ClientSocketsService } from '@clients/services/client-sockets.service';
 import { ClientsService } from '@clients/services/clients.service';
+import type { ClientRequest } from '@clients/types/client-request';
 
 /** Every route needs a client that joined, known by its key. */
 @Injectable()
@@ -30,11 +30,12 @@ export class ClientGuard implements CanActivate {
         context.getClass(),
       ]);
     if (has(IS_PUBLIC)) return true;
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<ClientRequest>();
     const fingerprint = peerFingerprint(request);
     const client = fingerprint && (await this.clients.recognise(fingerprint));
     if (!client) throw new ClientUnknownException();
     if (has(ADMIN_ONLY) && !client.isAdmin) throw new AdminOnlyException();
+    request.clientName = client.name;
     this.sockets.add(client.fingerprint, request.socket);
     return true;
   }

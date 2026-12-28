@@ -15,6 +15,7 @@ export function BackupsTable({ backups, databases }: BackupsTableProps) {
   return (
     <DataTable
       label="Backups"
+      isLastText
       columns={[
         ...(databases ? ['Database'] : []),
         'Started at',

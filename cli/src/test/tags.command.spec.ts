@@ -9,6 +9,7 @@ const prod: TagResponse = {
   updatedAt: '2026-12-22T08:00:00.000Z',
   name: 'prod',
   color: '#d0453c',
+  createdBy: 'Laptop',
 };
 
 describe('tags', () => {
@@ -36,7 +37,9 @@ describe('tags', () => {
 
   it('lists the names and colors', async () => {
     await run('list');
-    expect(table).toHaveBeenCalledWith([{ name: 'prod', color: '#d0453c' }]);
+    expect(table).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'prod', createdBy: 'Laptop' }),
+    ]);
   });
 
   it('adds a tag', async () => {

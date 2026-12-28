@@ -96,12 +96,15 @@ describe('ScheduleSection', () => {
     answer(schedule);
     const user = open();
     await user.click(await button('Edit'));
-    await user.click(screen.getByLabelText('Cron expression'));
+    await user.selectOptions(
+      screen.getByLabelText('Back up'),
+      'Cron expression',
+    );
     const expression = screen.getByLabelText<HTMLInputElement>('Expression');
     expect(expression.value).toBe(schedule.cron);
     await user.clear(expression);
     await user.type(expression, '15 6 * * 0-5');
-    await user.click(screen.getByLabelText('Every day'));
+    await user.selectOptions(screen.getByLabelText('Back up'), 'Every day');
     expect(
       screen.getByLabelText<HTMLInputElement>('At', { selector: 'input' })
         .value,
@@ -114,13 +117,19 @@ describe('ScheduleSection', () => {
     answer({ ...schedule, cron: '0 3 1 * *' });
     const user = open();
     await user.click(await button('Edit'));
-    await user.click(screen.getByLabelText('Every day'));
-    await user.click(screen.getByLabelText('Cron expression'));
+    await user.selectOptions(screen.getByLabelText('Back up'), 'Every day');
+    await user.selectOptions(
+      screen.getByLabelText('Back up'),
+      'Cron expression',
+    );
     const expression = screen.getByLabelText<HTMLInputElement>('Expression');
     expect(expression.value).toBe('0 3 1 * *');
-    await user.click(screen.getByLabelText('Every day'));
+    await user.selectOptions(screen.getByLabelText('Back up'), 'Every day');
     await user.click(screen.getByLabelText('Sat'));
-    await user.click(screen.getByLabelText('Cron expression'));
+    await user.selectOptions(
+      screen.getByLabelText('Back up'),
+      'Cron expression',
+    );
     expect(screen.getByLabelText<HTMLInputElement>('Expression').value).toBe(
       '0 3 * * 1,2,3,4,5,0',
     );

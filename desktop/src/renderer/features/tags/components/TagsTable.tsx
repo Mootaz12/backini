@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+import { MINUTE_FORMAT, UNKNOWN } from '@backini/shared';
 import { Button, ButtonVariant, DataTable, TagBadge } from '@/components';
 import type { TagsTableProps } from '../types';
 
@@ -10,13 +12,15 @@ export function TagsTable({
   return (
     <DataTable
       label="Tags"
-      columns={['Tag', 'Color', 'Actions']}
+      columns={['Tag', 'Color', 'Created at', 'Created by', 'Actions']}
       rows={tags.map((tag) => ({
         id: tag.id,
         cells: [
           <TagBadge name={tag.name} color={tag.color} />,
           tag.color,
-          <div className="tag-actions">
+          dayjs(tag.createdAt).format(MINUTE_FORMAT),
+          <span className="data-table-text">{tag.createdBy ?? UNKNOWN}</span>,
+          <div className="data-table-actions">
             <Button
               aria-label={`Edit ${tag.name}`}
               isBusy={isSaving}

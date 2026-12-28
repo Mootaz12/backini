@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import type { TagResponse } from '@backini/shared/api';
-import { Button, ButtonVariant, DetailPage } from '@/components';
+import { AddButton, DetailPage } from '@/components';
 import { useIsSavingTag, useTags } from '../hooks';
-import type { TagsPageProps } from '../types';
 import { RemoveTagDialog } from './RemoveTagDialog';
 import { TagForm } from './TagForm';
 import { TagsTable } from './TagsTable';
-import '../tags.css';
 
-export function TagsPage({ onBack }: TagsPageProps) {
+export function TagsPage() {
   const { data: tags, error, isPending } = useTags();
   const [isAdding, setIsAdding] = useState(false);
   const [editedId, setEditedId] = useState<string>();
   const [removed, setRemoved] = useState<TagResponse>();
-  /* Mounts the add button again, which takes the focus. */
+  /* Gives the focus back to the add button. */
   const [focusKey, setFocusKey] = useState(0);
   /* Gone once a loaded list no longer has it, which closes the form. */
   const edited = tags?.find(({ id }) => id === editedId);
@@ -33,21 +31,14 @@ export function TagsPage({ onBack }: TagsPageProps) {
   return (
     <DetailPage
       title="Tags"
-      note="A database has one tag, which is part of the name of its backups."
-      isBusy={isSaving}
-      onBack={onBack}
+      note="Tags tell your database environments apart, so they are part of the backup file names."
     >
       {isAdding || edited ? (
         <TagForm key={edited?.id ?? 'new'} tag={edited} onClose={closeForm} />
       ) : (
-        <Button
-          key={focusKey}
-          autoFocus={focusKey > 0}
-          variant={ButtonVariant.Primary}
-          onClick={() => openForm()}
-        >
+        <AddButton focusKey={focusKey} onClick={() => openForm()}>
           Add a tag
-        </Button>
+        </AddButton>
       )}
       {error && (
         <p className="detail-page-error" role="alert">

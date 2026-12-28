@@ -1,7 +1,7 @@
+import { CopyText } from '@/components';
 import { TOKEN_COMMAND } from '../constants';
 import type { ConnectionProps } from '../types';
 import { ConnectionForm } from './ConnectionForm';
-import { CopyText } from './CopyText';
 import '../settings.css';
 
 /** The first page of the app, until a daemon knows it. */
@@ -18,7 +18,7 @@ export function ConnectPage({ connection }: ConnectionProps) {
       <p>On the computer of the daemon, run:</p>
       <CopyText text={TOKEN_COMMAND} />
       <p>
-        Or add a client in the Settings of an app that manages the clients. Then
+        Or add a client in the Clients page of an app that manages them. Then
         paste the token here.
       </p>
       <ConnectionForm connection={connection} />
