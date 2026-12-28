@@ -1,17 +1,15 @@
 import { DetailPage } from '@/components';
 import { useImages } from '../hooks';
-import type { ImagesPageProps } from '../types';
 import { ImagesTable } from './ImagesTable';
 import '../images.css';
 
-export function ImagesPage({ onBack }: ImagesPageProps) {
+export function ImagesPage() {
   const { data: images, error, isPending } = useImages();
 
   return (
     <DetailPage
       title="Podman images"
-      note="Restore tests download the image of each server’s version, and keep it. To remove one, run: podman image rm <image>"
-      onBack={onBack}
+      note="These images are used to test restoring your backups in conditions as close as possible to the real database."
     >
       {error && (
         <p className="detail-page-error" role="alert">

@@ -22,6 +22,10 @@ export class Client extends BaseEntity<ClientDto> {
   @Column({ type: 'boolean' })
   isAdmin: boolean;
 
+  /** The client that made it, if known. */
+  @Column({ type: 'varchar', nullable: true })
+  createdBy: string | null;
+
   @Column({ type: 'datetime' })
   lastUsedAt: Date;
 }

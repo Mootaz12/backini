@@ -25,6 +25,7 @@ const prod: TagResponse = {
   updatedAt: '2026-12-22T08:00:00.000Z',
   name: 'prod',
   color: '#d0453c',
+  createdBy: 'Laptop',
 };
 
 describe('TagsPage', () => {
@@ -41,7 +42,7 @@ describe('TagsPage', () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <TagsPage onBack={() => undefined} />
+        <TagsPage />
       </QueryClientProvider>,
     );
     return userEvent.setup();

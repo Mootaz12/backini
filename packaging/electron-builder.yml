@@ -27,7 +27,7 @@ linux:
     entry:
       Name: backini
       Keywords: backup;database;postgresql;sqlite;
-  synopsis: Back up PostgreSQL and SQLite databases
+  synopsis: Back up databases, and test that they restore
   maintainer: Mootaz12 <Mootaz12@users.noreply.github.com>
   artifactName: backini_${version}_${arch}.${ext}
 deb:

@@ -30,7 +30,7 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
   return (
     <DetailPage
       title={`Health checks of ${database.name}`}
-      note={`Kept for ${HEALTH_CHECKS_KEPT_DAYS} days.`}
+      note={`Health checks are kept for ${HEALTH_CHECKS_KEPT_DAYS} days.`}
       onBack={onBack}
     >
       <div className="health-checks-filter" role="group" aria-label="Filter">

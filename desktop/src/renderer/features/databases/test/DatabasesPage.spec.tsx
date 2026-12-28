@@ -58,6 +58,7 @@ const local: TagResponse = {
   updatedAt: '2026-12-22T08:00:00.000Z',
   name: 'local',
   color: '#7a8896',
+  createdBy: null,
 };
 
 const prod: TagResponse = { ...local, id: 'tag-2', name: 'prod' };
@@ -372,8 +373,14 @@ describe('DatabasesPage', () => {
     await user.type(screen.getByLabelText('User'), 'admin');
     await user.type(screen.getByLabelText('Password'), 'secret');
     await user.selectOptions(screen.getByLabelText('Tag'), 'prod');
-    await user.click(screen.getByRole('radio', { name: 'Required' }));
-    await user.click(screen.getByRole('radio', { name: 'Compressed (.bak)' }));
+    await user.selectOptions(
+      screen.getByLabelText('SSL encryption'),
+      'Required',
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Backup format'),
+      'Compressed (.bak)',
+    );
     await user.click(screen.getByRole('button', { name: 'Add database' }));
     await formToClose();
     expect(bridge.createDatabase).toHaveBeenCalledWith({
@@ -403,9 +410,12 @@ describe('DatabasesPage', () => {
       expect(screen.queryByLabelText(label)).toBeNull();
     }
     expect(screen.queryByText('SSL encryption')).toBeNull();
-    await user.click(screen.getByRole('radio', { name: 'SQL (.sql)' }));
+    await user.selectOptions(
+      screen.getByLabelText('Backup format'),
+      'SQL (.sql)',
+    );
     screen.getByText('Readable text. Restore it with sqlite3.');
-    await user.click(screen.getByRole('radio', { name: 'Both' }));
+    await user.selectOptions(screen.getByLabelText('Backup format'), 'Both');
     expect(button('Test connection').disabled).toBe(true);
     expect(button('Add database').disabled).toBe(true);
     expect(screen.getByLabelText<HTMLInputElement>('File').value).toBe('');
@@ -768,12 +778,13 @@ describe('DatabasesPage', () => {
     await user.selectOptions(screen.getByLabelText('Tag'), 'prod');
     await user.click(button('Manage tags'));
     screen.getByRole('heading', { name: 'Tags' });
+    expect(document.activeElement).toBe(button('Tags'));
     bridge.listTags.mockResolvedValue({ ok: true, data: [local] });
     send(DaemonEvent.Tags);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Edit prod' })).toBeNull(),
     );
-    await user.click(button('← Databases'));
+    await user.click(button('Databases'));
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Blog');
     await user.click(button('Add database'));
     await formToClose();
@@ -840,7 +851,7 @@ describe('DatabasesPage', () => {
     const user = open();
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
     const isDisabled = () =>
-      ['Name', 'Engine', 'Password', 'Required'].map((label) =>
+      ['Name', 'Engine', 'Password', 'SSL encryption'].map((label) =>
         screen.getByLabelText(label).matches(':disabled'),
       );
     await user.click(button('Test connection'));
@@ -948,14 +959,16 @@ describe('DatabasesPage', () => {
     });
   });
 
-  it('opens the Podman images, and comes back', async () => {
+  it('goes from page to page in the sidebar', async () => {
     bridge.listTestImages.mockResolvedValue({ ok: true, data: [] });
     const user = open();
     await user.click(await screen.findByRole('button', { name: 'Images' }));
     await screen.findByText('No images yet.');
-    await user.click(button('← Databases'));
+    expect(button('Images').getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('heading', { name: 'Databases' })).toBeNull();
+    await user.click(button('Databases'));
     screen.getByRole('heading', { name: 'Databases' });
-    expect(document.activeElement).toBe(button('Images'));
+    expect(screen.queryByText('No images yet.')).toBeNull();
   });
 
   it('shows the backups of all databases, by outcome', async () => {
@@ -985,13 +998,13 @@ describe('DatabasesPage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'All backups' }),
     );
-    await screen.findByRole('radio', { name: 'All (2)' });
+    await screen.findByRole('option', { name: 'All (2)' });
     expect(screen.getAllByRole('row')).toHaveLength(3);
-    await user.click(screen.getByRole('radio', { name: 'Failed (1)' }));
+    await user.selectOptions(screen.getByLabelText('Status'), 'Failed (1)');
     const rows = screen.getAllByRole('row');
     expect(rows).toHaveLength(2);
     expect(rows[1].textContent).toMatch(/^Shop.*Restore failed.*Broken$/);
-    await user.click(screen.getByRole('radio', { name: 'Running (0)' }));
+    await user.selectOptions(screen.getByLabelText('Status'), 'Running (0)');
     screen.getByText('No backups match.');
   });
 });

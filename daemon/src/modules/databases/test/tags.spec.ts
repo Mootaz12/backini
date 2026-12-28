@@ -25,6 +25,7 @@ describe('Tags', () => {
   let app: INestApplication;
   let daemon: DaemonClient;
   let emitted: DaemonEvent[];
+  let service: TagsService;
 
   beforeEach(async () => {
     dataSource = await new DataSource({
@@ -38,7 +39,7 @@ describe('Tags', () => {
     const events = new EventsService();
     emitted = [];
     events.stream().subscribe((event) => emitted.push(event));
-    const service = new TagsService(
+    service = new TagsService(
       dataSource.getRepository(Tag),
       dataSource.getRepository(DatabaseEntry),
       events,
@@ -66,6 +67,14 @@ describe('Tags', () => {
     await daemon.createTag({ name: 'staging', color: '#E0A030' });
     expect(await names()).toEqual(['local', 'dev', 'prod', 'staging']);
     expect((await daemon.listTags())[3].color).toBe(color);
+  });
+
+  it('keeps who made a tag, also once changed', async () => {
+    const { id } = await service.create({ name: 'staging', color }, 'Laptop');
+    await daemon.updateTag(id, { name: 'test' });
+    const tags = await daemon.listTags();
+    expect(tags[0].createdBy).toBeNull();
+    expect(tags[3]).toMatchObject({ name: 'test', createdBy: 'Laptop' });
   });
 
   it('renames and recolors, and says the databases changed too', async () => {

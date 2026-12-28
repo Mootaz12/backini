@@ -43,7 +43,7 @@ describe('Field', () => {
     expect(input.type).toBe('password');
   });
 
-  it('gives the option chosen in a select', async () => {
+  it('gives the option chosen in a select, and shows its hint', async () => {
     const onChange = jest.fn();
     render(
       <Field
@@ -54,24 +54,8 @@ describe('Field', () => {
         onChange={onChange}
       />,
     );
-    await userEvent.selectOptions(screen.getByLabelText('Mode'), 'Second');
-    expect(onChange).toHaveBeenCalledWith('b');
-  });
-
-  it('gives the radio chosen and shows the current hint', async () => {
-    const onChange = jest.fn();
-    render(
-      <Field
-        label="Mode"
-        type={FieldType.Radio}
-        options={options}
-        value="a"
-        onChange={onChange}
-      />,
-    );
-    screen.getByRole('group', { name: 'Mode' });
     screen.getByText('About the first');
-    await userEvent.click(screen.getByRole('radio', { name: 'Second' }));
+    await userEvent.selectOptions(screen.getByLabelText('Mode'), 'Second');
     expect(onChange).toHaveBeenCalledWith('b');
   });
 

@@ -23,6 +23,7 @@ const shared = {
     }),
     '^@/(.*)$': '<rootDir>/desktop/src/renderer/$1',
     '\\.css$': '<rootDir>/desktop/test/style.stub.ts',
+    '\\.svg\\?no-inline$': '<rootDir>/desktop/test/asset.stub.ts',
   },
   globals: { __VERSION__: 'dev' },
 };

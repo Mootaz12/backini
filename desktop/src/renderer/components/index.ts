@@ -1,4 +1,6 @@
+export { AddButton } from './AddButton';
 export { Button } from './Button';
+export { CopyText } from './CopyText';
 export { DataTable } from './DataTable';
 export { DetailPage } from './DetailPage';
 export { Dialog } from './Dialog';

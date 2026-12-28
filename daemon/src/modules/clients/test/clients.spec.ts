@@ -27,7 +27,7 @@ import {
   parseJoinToken,
 } from '@backini/shared/node';
 import { AppDataSource, secretsConfig } from '@daemon-config';
-import { ClientsModule, ClientsService } from '@clients';
+import { ClientName, ClientsModule, ClientsService } from '@clients';
 import { Client } from '@clients/entities/client.entity';
 import { ClientToken } from '@clients/entities/client-token.entity';
 
@@ -36,6 +36,11 @@ class ThingsController {
   @Get('tags')
   find(): string[] {
     return [];
+  }
+
+  @Get('health-checks')
+  who(@ClientName() name?: string): string[] {
+    return [name ?? ''];
   }
 
   @Sse('events')
@@ -96,7 +101,7 @@ describe('Clients', () => {
 
   /** As `daemon token` makes it. */
   const tokenFor = async (name: string, isAdmin = false) =>
-    (await service.createToken({ name, isAdmin })).token;
+    (await service.createToken({ name }, { isAdmin })).token;
 
   const joinAs = async (name: string, isAdmin = false, identity?: Identity) =>
     joinDaemon(
@@ -195,15 +200,46 @@ describe('Clients', () => {
     const [{ id }] = await service.findAll();
     for (const call of [
       () => normal.listClients(),
-      () => normal.createToken({ name: 'Other', isAdmin: true }),
+      () => normal.createToken({ name: 'Other' }),
       () => normal.removeClient(id),
     ]) {
       await expect(call()).rejects.toMatchObject({ code: 'E0003' });
     }
     await expect(admin.listClients()).resolves.toHaveLength(2);
+    await expect(admin.createToken({ name: 'App' })).rejects.toMatchObject({
+      code: 'E0502',
+    });
+  });
+
+  it('says which client asks, and which one made another', async () => {
+    const first = clientOf(await joinAs('First'));
+    await expect(first.listLatestHealthChecks()).resolves.toEqual(['First']);
+    const { token } = await first.createToken({ name: 'Second' });
+    await joinDaemon(url, token, await createIdentity());
+    const clients = await first.listClients();
+    expect(clients.map(({ createdBy }) => createdBy)).toEqual([null, 'First']);
+  });
+
+  it('refuses the tokens that a removed client made', async () => {
+    const admin = clientOf(await joinAs('Admin', true));
+    const other = clientOf(await joinAs('Other', true));
+    const { token } = await other.createToken({ name: 'Back' });
+    const clients = await admin.listClients();
+    const { id } = clients.find(({ name }) => name === 'Other')!;
+    await admin.removeClient(id);
     await expect(
-      admin.createToken({ name: 'App', isAdmin: false }),
-    ).rejects.toMatchObject({ code: 'E0502' });
+      joinDaemon(url, token, await createIdentity()),
+    ).rejects.toThrow();
+  });
+
+  it('refuses a token for an admin, or in the name of the daemon', async () => {
+    const admin = clientOf(await joinAs('Admin', true));
+    for (const body of [
+      { name: 'App', isAdmin: true as unknown as false },
+      { name: 'daemon' },
+    ]) {
+      await expect(admin.createToken(body)).rejects.toThrow();
+    }
   });
 
   it('disconnects a removed client at once, not the others', async () => {

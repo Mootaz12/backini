@@ -1,7 +1,7 @@
-.data-table-scroll {
+.data-table-box {
+  container-type: inline-size;
   justify-self: stretch;
   min-width: 0;
-  overflow-x: auto;
 }
 
 .data-table {
@@ -14,19 +14,24 @@
 }
 
 .data-table :is(th, td) {
-  padding: 8px 16px;
-  text-align: left;
-  vertical-align: top;
+  max-width: 220px;
+  padding: 8px 12px;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
-.data-table :is(th, td):not(:last-child) {
-  white-space: nowrap;
+.data-table :is(th, td):first-child {
+  padding-left: 16px;
 }
 
 .data-table :is(th, td):last-child {
-  width: 100%;
-  min-width: 240px;
+  max-width: none;
   overflow-wrap: anywhere;
+}
+
+.data-table[data-last-text='true'] :is(th, td):last-child {
+  text-align: left;
 }
 
 .data-table th {
@@ -36,4 +41,83 @@
 
 .data-table td {
   border-top: 1px solid var(--line);
+}
+
+.data-table td:not(:first-child, :last-child) {
+  white-space: nowrap;
+}
+
+@container (min-width: 1000px) {
+  .data-table th {
+    white-space: nowrap;
+  }
+}
+
+/* A name of any length, which can wrap. */
+.data-table-text {
+  display: inline-block;
+  width: max-content;
+  max-width: 140px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 1000px) {
+  .data-table :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .data-table :is(th, td):first-child {
+    max-width: 130px;
+  }
+}
+
+.data-table-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding-block: 4px;
+}
+
+/* Too narrow for columns: each row is a list of its cells. */
+@container (max-width: 760px) {
+  .data-table :is(tbody, tr) {
+    display: block;
+  }
+
+  .data-table,
+  .data-table td {
+    display: grid;
+  }
+
+  .data-table thead,
+  .data-table td:empty {
+    display: none;
+  }
+
+  .data-table tr {
+    padding: 8px 16px;
+  }
+
+  .data-table tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .data-table td:is(:first-child, :last-child, *) {
+    grid-template-columns: 120px minmax(0, 1fr);
+    justify-items: start;
+    width: auto;
+    max-width: none;
+    padding: 4px 0;
+    text-align: left;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table td::before {
+    grid-row: span 2;
+    content: attr(data-label);
+    color: var(--muted);
+  }
 }

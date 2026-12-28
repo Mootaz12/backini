@@ -1,7 +1,7 @@
 {
   "name": "backini",
   "version": "0.0.1",
-  "description": "backini: daemon, desktop app and CLI to back up PostgreSQL and SQLite databases (pnpm workspace)",
+  "description": "backini: daemon, desktop app and CLI to back up databases (pnpm workspace)",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {

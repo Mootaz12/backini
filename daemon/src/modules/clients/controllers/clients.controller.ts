@@ -23,6 +23,7 @@ import {
 import { ErrorResponseDto } from '@backini/nest-shared';
 import { ClientUnknownException } from '@daemon-exceptions/request.exception';
 import { AdminOnly, Public } from '@clients/decorators/access.decorator';
+import { ClientName } from '@clients/decorators/client-name.decorator';
 import { Peer } from '@clients/decorators/peer.decorator';
 import {
   ClientDto,
@@ -53,8 +54,11 @@ export class ClientsController {
     type: ErrorResponseDto,
     description: 'Name already taken (E0502).',
   })
-  createToken(@Body() dto: CreateTokenDto): Promise<TokenDto> {
-    return this.clients.createToken(dto);
+  createToken(
+    @Body() dto: CreateTokenDto,
+    @ClientName() createdBy?: string,
+  ): Promise<TokenDto> {
+    return this.clients.createToken(dto, { createdBy });
   }
 
   @Post('join')

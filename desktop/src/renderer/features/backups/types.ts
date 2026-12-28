@@ -6,10 +6,6 @@ export interface BackupsPageProps {
   onBack: () => void;
 }
 
-export interface AllBackupsPageProps {
-  onBack: () => void;
-}
-
 /** Empty for all of them. */
 export type OutcomeFilter = BackupOutcome | '';
 

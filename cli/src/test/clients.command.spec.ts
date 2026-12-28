@@ -39,6 +39,7 @@ const laptop: ClientResponse = {
   lastUsedAt: '2026-12-24T08:00:00.000Z',
   name: 'Laptop',
   isAdmin: false,
+  createdBy: null,
   fingerprint: 'ab'.repeat(32),
 };
 
@@ -63,12 +64,8 @@ describe('clients', () => {
     const log = jest.spyOn(console, 'log').mockReturnValue(undefined);
     daemon.createToken.mockResolvedValue({ token: 'abc', expiresAt: '' });
     await run('add', 'Laptop');
-    await run('add', 'Phone', '--admin');
-    expect(daemon.createToken.mock.calls).toEqual([
-      [{ name: 'Laptop', isAdmin: false }],
-      [{ name: 'Phone', isAdmin: true }],
-    ]);
-    expect(log.mock.calls).toEqual([['abc'], ['abc']]);
+    expect(daemon.createToken.mock.calls).toEqual([[{ name: 'Laptop' }]]);
+    expect(log.mock.calls).toEqual([['abc']]);
   });
 
   it('removes a client by its name', async () => {

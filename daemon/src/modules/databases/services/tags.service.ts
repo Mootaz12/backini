@@ -41,8 +41,8 @@ export class TagsService {
     return tag;
   }
 
-  create(tag: CreateTagDto): Promise<TagDto> {
-    return this.saveUnique(this.repo.create(tag));
+  create(tag: CreateTagDto, createdBy: string | null = null): Promise<TagDto> {
+    return this.saveUnique(this.repo.create({ ...tag, createdBy }));
   }
 
   async update(id: string, changes: UpdateTagDto): Promise<TagDto> {

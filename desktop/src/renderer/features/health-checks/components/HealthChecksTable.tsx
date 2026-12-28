@@ -7,6 +7,7 @@ export function HealthChecksTable({ checks }: HealthChecksTableProps) {
   return (
     <DataTable
       label="Health checks"
+      isLastText
       columns={['Checked at', 'Status', 'Time taken', 'Reason']}
       rows={checks.map((check) => ({
         id: check.id,

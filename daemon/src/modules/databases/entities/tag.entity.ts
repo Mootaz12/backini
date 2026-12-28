@@ -14,4 +14,8 @@ export class Tag extends BaseEntity<TagDto> {
   /** #rrggbb */
   @Column({ type: 'varchar' })
   color: string;
+
+  /** The client that made it, if known. */
+  @Column({ type: 'varchar', nullable: true })
+  createdBy: string | null;
 }

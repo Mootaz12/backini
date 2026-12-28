@@ -31,6 +31,10 @@ export interface DialogProps {
   actions?: ReactNode;
 }
 
+export interface CopyTextProps {
+  text: string;
+}
+
 export interface TagBadgeProps {
   name: string;
   color: string;
@@ -39,15 +43,16 @@ export interface TagBadgeProps {
 export interface DetailPageProps {
   title: string;
   note?: string;
-  /** Can't be left meanwhile. */
-  isBusy?: boolean;
-  onBack: () => void;
+  /** To the databases, when opened from there. */
+  onBack?: () => void;
   children: ReactNode;
 }
 
 export interface DataTableProps {
   label: string;
   columns: string[];
+  /** The last column is long text, read from the left. */
+  isLastText?: boolean;
   /** One cell per column. */
   rows: { id: string; cells: ReactNode[] }[];
 }
@@ -60,7 +65,6 @@ export enum FieldType {
   Time = 'time',
   Color = 'color',
   Select = 'select',
-  Radio = 'radio',
   Checkbox = 'checkbox',
 }
 
@@ -108,7 +112,7 @@ export interface TimeInputProps extends Omit<TimeFieldProps, 'type' | 'hint'> {
 }
 
 export interface ChoiceFieldProps<T extends string> extends FieldBaseProps<T> {
-  type: FieldType.Select | FieldType.Radio;
+  type: FieldType.Select;
   options: FieldOption<T>[];
 }
 
@@ -118,3 +122,10 @@ export interface CheckboxFieldProps extends FieldBaseProps<boolean> {
 
 export type FieldProps<T extends string> =
   TextFieldProps | TimeFieldProps | ChoiceFieldProps<T> | CheckboxFieldProps;
+
+export interface AddButtonProps {
+  /** 0 at first; each change gives it the focus. */
+  focusKey: number;
+  onClick: () => void;
+  children: ReactNode;
+}

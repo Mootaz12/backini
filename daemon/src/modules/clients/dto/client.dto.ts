@@ -31,6 +31,13 @@ export class ClientDto extends AbstractDto {
   @ApiProperty({ description: 'Whether it can manage the clients.' })
   isAdmin: boolean;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The client that made its token, if known.',
+  })
+  createdBy: string | null;
+
   @ApiProperty({ description: 'SHA-256 of its public key.' })
   fingerprint: string;
 
@@ -41,6 +48,7 @@ export class ClientDto extends AbstractDto {
     super(client);
     this.name = client.name;
     this.isAdmin = client.isAdmin;
+    this.createdBy = client.createdBy;
     this.fingerprint = client.fingerprint;
     this.lastUsedAt = client.lastUsedAt;
   }

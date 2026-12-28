@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from '@backini/nest-shared';
+import { ClientName } from '@clients';
 import {
   ApiTagNameTakenResponse,
   ApiTagNotFoundResponse,
@@ -43,8 +44,11 @@ export class TagsController {
   @ApiOperation({ summary: 'Create a tag' })
   @ApiCreatedResponse({ type: TagDto })
   @ApiTagNameTakenResponse()
-  create(@Body() dto: CreateTagDto): Promise<TagDto> {
-    return this.tags.create(dto);
+  create(
+    @Body() dto: CreateTagDto,
+    @ClientName() createdBy?: string,
+  ): Promise<TagDto> {
+    return this.tags.create(dto, createdBy);
   }
 
   @Patch(':id')

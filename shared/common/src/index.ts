@@ -45,6 +45,7 @@ export type { ErrorCode, ErrorEntry, Lang } from './errors/error.types';
 export { ERRORS } from './errors/errors.constants';
 export {
   CLIENT_NAME_MAX_LENGTH,
+  DAEMON_NAME,
   TOKEN_MINUTES,
 } from './clients/clients.constants';
 export { formatFingerprint } from './clients/clients.format';
@@ -82,3 +83,4 @@ export {
   RUN_FORMAT,
   TIME_FORMAT,
 } from './dates/date-formats.constants';
+export { UNKNOWN } from './text/text.constants';

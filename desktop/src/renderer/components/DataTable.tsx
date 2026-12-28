@@ -1,11 +1,19 @@
 import type { DataTableProps } from './types';
 import './data-table.css';
 
-/** Its last column takes the room that is left. */
-export function DataTable({ label, columns, rows }: DataTableProps) {
+export function DataTable({
+  label,
+  columns,
+  isLastText,
+  rows,
+}: DataTableProps) {
   return (
-    <div className="data-table-scroll">
-      <table className="data-table" aria-label={label}>
+    <div className="data-table-box">
+      <table
+        className="data-table"
+        aria-label={label}
+        data-last-text={isLastText}
+      >
         <thead>
           <tr>
             {columns.map((column) => (
@@ -17,7 +25,9 @@ export function DataTable({ label, columns, rows }: DataTableProps) {
           {rows.map(({ id, cells }) => (
             <tr key={id}>
               {cells.map((cell, index) => (
-                <td key={columns[index]}>{cell}</td>
+                <td key={columns[index]} data-label={columns[index]}>
+                  {cell}
+                </td>
               ))}
             </tr>
           ))}

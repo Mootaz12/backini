@@ -2,10 +2,6 @@ import type { CreateTagRequest, TagResponse } from '@backini/shared/api';
 
 export type TagFormValues = CreateTagRequest;
 
-export interface TagsPageProps {
-  onBack: () => void;
-}
-
 export interface TagFormProps {
   /** The tag to edit; absent to add one. */
   tag?: TagResponse;
