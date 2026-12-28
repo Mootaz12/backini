@@ -35,11 +35,15 @@ export function UpdateDialog({ version, onClose }: UpdateDialogProps) {
       }
     >
       <p>
-        It asks for the password of this computer, then the app and the daemon
-        restart. What you typed and did not save is lost.
+        You&apos;ll be asked for your computer&apos;s password, then the app and
+        the daemon will restart. Save your changes first, or you&apos;ll lose
+        them.
       </p>
       {!seesBackups && (
-        <p>A backup made by a daemon of this computer would be interrupted.</p>
+        <p>
+          If this computer&apos;s daemon is running a backup, it will be
+          interrupted.
+        </p>
       )}
       <p className="detail-page-note" role="status">
         {isBusy && 'Downloading and installing. This can take a few minutes…'}

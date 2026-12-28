@@ -85,9 +85,7 @@ describe('UpdateButton', () => {
       await screen.findByRole('button', { name: 'Update to 0.4.0' }),
     );
     await waitFor(() =>
-      expect(Boolean(screen.queryByText(/would be interrupted/))).toBe(
-        isWarned,
-      ),
+      expect(Boolean(screen.queryByText(/is running a backup/))).toBe(isWarned),
     );
   });
 });
