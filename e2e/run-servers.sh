@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Backs up and restores real MySQL servers.
+# Backs up and restores real MySQL and MariaDB servers.
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
-SERVERS=${*:-mysql-5.7 mysql-8.4 mysql-9}
+SERVERS=${*:-mysql-5.7 mysql-8.4 mysql-9 mariadb-10.6 mariadb-11}
 # Of the user "backup": the images can't be given such a one for root.
 PASSWORD='a"#1 é'
 
 # Runs SQL on a database of a server.
 sql() {
-  compose exec -T -e MYSQL_PWD=secret "$1" mysql -h127.0.0.1 -uroot -N "$2"
+  local client=mysql
+  [[ $1 == mariadb-* ]] && client=mariadb
+  compose exec -T -e MYSQL_PWD=secret "$1" $client -h127.0.0.1 -uroot -N "$2"
 }
 
 seed() {

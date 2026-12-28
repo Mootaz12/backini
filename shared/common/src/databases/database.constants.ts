@@ -28,6 +28,13 @@ export const DATABASE_ENGINES: Record<DatabaseEngine, DatabaseEngineInfo> = {
     nameMaxLength: 64,
     userMaxLength: 32,
   },
+  [DatabaseEngine.Mariadb]: {
+    label: 'MariaDB',
+    defaultPort: 3306,
+    isFile: false,
+    nameMaxLength: 64,
+    userMaxLength: DATABASE_USER_MAX_LENGTH,
+  },
   [DatabaseEngine.Sqlite]: {
     label: 'SQLite',
     defaultPort: 0,

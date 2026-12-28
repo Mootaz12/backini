@@ -113,8 +113,8 @@ const DATABASE = {
   WRONG_ENGINE: {
     code: 'E0114',
     langs: {
-      fr: 'Ce serveur utilise un autre moteur.',
-      en: 'This server runs another engine',
+      fr: 'Ce serveur utilise un autre moteur : choisissez-le.',
+      en: 'This server runs another engine: choose it instead',
     },
   },
   PASSWORD_NEEDED: {

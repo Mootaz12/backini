@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type BackupFileFormat, DatabaseEngine } from '@backini/shared';
+import { MariadbConnector } from '@connections/connectors/mariadb.connector';
 import { MysqlConnector } from '@connections/connectors/mysql.connector';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import { SqliteConnector } from '@connections/connectors/sqlite.connector';
@@ -21,11 +22,13 @@ export class ConnectionsService {
   constructor(
     postgres: PostgresConnector,
     mysql: MysqlConnector,
+    mariadb: MariadbConnector,
     sqlite: SqliteConnector,
   ) {
     this.connectors = {
       [DatabaseEngine.Postgres]: postgres,
       [DatabaseEngine.Mysql]: mysql,
+      [DatabaseEngine.Mariadb]: mariadb,
       [DatabaseEngine.Sqlite]: sqlite,
     };
   }
