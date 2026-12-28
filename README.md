@@ -5,7 +5,7 @@
 
 Backs up your databases, on demand or on a schedule, and tests that each backup restores. It has a daemon that does the work, a desktop app and a CLI.
 
-Supported today: PostgreSQL and SQLite. It is built so that other databases can be added.
+Supported today: PostgreSQL, MySQL and SQLite. It is built so that other databases can be added.
 
 > [!WARNING]
 > **Do not install the daemon on a production server.** Its restore tests take a lot of memory, disk and CPU, and it keeps the passwords and the backups of the databases. Run it on another computer, and connect it to the production database.
@@ -20,7 +20,7 @@ sudo apt install ./backini_*_amd64.deb
 
 The daemon starts by itself when you log in. To update, press **Update** in the app when it shows a newer version, or run `backini update`.
 
-- Backups of database servers are tested with [Podman](https://podman.io), installed with the package. It needs no root.
+- Backups of database servers are tested with [Podman](https://podman.io), installed with the package. It needs no root. MySQL is also backed up with it.
 - Everything is in `~/.local/share/backini`, and stays there if you remove the package.
 - Keep a copy of that folder. Without its `secret.key`, the saved passwords can't be read; without its `identity.json`, every client needs a new token.
 - Settings go in a `.env` file in that folder; see [`daemon/.env.example`](daemon/.env.example). Then run `systemctl --user restart backini`.
@@ -57,10 +57,15 @@ backini databases backups --status failed
 
 The last 30 backups of each database are kept, per format. Restore into an empty database:
 
-| File   | PostgreSQL                        | SQLite                 |
-| ------ | --------------------------------- | ---------------------- |
-| `.sql` | `psql -d <database> -f <file>`    | `sqlite3 new.db <file` |
-| `.bak` | `pg_restore -d <database> <file>` | `gunzip <file >new.db` |
+| Database   | `.sql`                         | `.bak`                             |
+| ---------- | ------------------------------ | ---------------------------------- |
+| PostgreSQL | `psql -d <database> -f <file>` | `pg_restore -d <database> <file>`  |
+| MySQL      | `mysql <database> <file`       | `gunzip <file \| mysql <database>` |
+| SQLite     | `sqlite3 new.db <file`         | `gunzip <file >new.db`             |
+
+The user of a MySQL backup needs the rights to read everything, triggers, events and routines included. Without them the backup fails, rather than leave parts out.
+
+Tables without transactions, such as MyISAM, are not backed up at one exact moment: what is written to them meanwhile may be in the backup or not.
 
 ## Why it works this way
 
@@ -73,6 +78,7 @@ The last 30 backups of each database are kept, per format. Restore into an empty
 
 **Podman, not Docker.** For a database server, a restore test runs a real one of the same version, or the closest there is, in a container that is removed afterwards.
 
+- The backup tools of MySQL run the same way, from the image of the server's own version. So they always match it, and nothing else has to be installed.
 - Using Docker usually means access to its socket, which is as powerful as root on the computer.
 - Podman runs the containers as your own user, with no root and no service in the background. So a problem in the daemon or in a backup doesn't hand over root.
 

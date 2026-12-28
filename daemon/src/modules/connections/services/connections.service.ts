@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type BackupFileFormat, DatabaseEngine } from '@backini/shared';
+import { MysqlConnector } from '@connections/connectors/mysql.connector';
 import { PostgresConnector } from '@connections/connectors/postgres.connector';
 import { SqliteConnector } from '@connections/connectors/sqlite.connector';
 import { BackupToolDto } from '@connections/dto/backup-tool.dto';
@@ -17,9 +18,14 @@ import type { LocalRestore } from '@connections/types/local-restore.types';
 export class ConnectionsService {
   private readonly connectors: Record<DatabaseEngine, DatabaseConnector>;
 
-  constructor(postgres: PostgresConnector, sqlite: SqliteConnector) {
+  constructor(
+    postgres: PostgresConnector,
+    mysql: MysqlConnector,
+    sqlite: SqliteConnector,
+  ) {
     this.connectors = {
       [DatabaseEngine.Postgres]: postgres,
+      [DatabaseEngine.Mysql]: mysql,
       [DatabaseEngine.Sqlite]: sqlite,
     };
   }

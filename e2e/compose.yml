@@ -12,6 +12,18 @@ x-postgres: &postgres
     interval: 1s
     retries: 60
 
+x-mysql: &mysql
+  environment:
+    MYSQL_ROOT_PASSWORD: secret
+    MYSQL_DATABASE: shop
+  tmpfs: [/var/lib/mysql]
+  volumes: ['backups:/backups:ro']
+  networks: [databases]
+  healthcheck:
+    test: mysqladmin ping -h127.0.0.1
+    interval: 1s
+    retries: 90
+
 services:
   daemon:
     build:
@@ -46,6 +58,10 @@ services:
   postgres-17: { <<: *postgres, image: 'postgres:17-alpine' }
   postgres-18: { <<: *postgres, image: 'postgres:18-alpine' }
   postgres-19: { <<: *postgres, image: 'postgres:19-alpine' }
+
+  mysql-5.7: { <<: *mysql, image: 'mysql:5.7' }
+  mysql-8.4: { <<: *mysql, image: 'mysql:8.4' }
+  mysql-9: { <<: *mysql, image: 'mysql:9' }
 
 volumes:
   backups:

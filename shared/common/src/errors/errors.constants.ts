@@ -110,6 +110,13 @@ const DATABASE = {
       en: 'This file is not a SQLite database',
     },
   },
+  WRONG_ENGINE: {
+    code: 'E0114',
+    langs: {
+      fr: 'Ce serveur utilise un autre moteur.',
+      en: 'This server runs another engine',
+    },
+  },
   PASSWORD_NEEDED: {
     code: 'E0113',
     langs: {
@@ -167,6 +174,13 @@ const BACKUP = {
     langs: {
       fr: "L'outil de sauvegarde n'est pas installé et n'a pas pu être téléchargé.",
       en: 'The backup tool is not installed, and could not be downloaded',
+    },
+  },
+  RIGHTS_MISSING: {
+    code: 'E0213',
+    langs: {
+      fr: "L'utilisateur n'a pas les droits pour tout sauvegarder.",
+      en: 'Parts of the database would be missing: this user needs more rights',
     },
   },
   TOOL_FAILED: {

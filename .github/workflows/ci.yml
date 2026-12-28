@@ -52,14 +52,21 @@ jobs:
       - run: pnpm test
 
   e2e:
-    name: Back up and restore
+    name: Back up and restore${{ matrix.others }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - script: run.sh
+          - script: run-servers.sh
+            others: ' (MySQL)'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Ubuntu forbids Podman's user namespaces inside a container.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: ./e2e/run.sh
+      - run: ./e2e/${{ matrix.script }}
 
   build:
     name: Build ${{ matrix.app }}

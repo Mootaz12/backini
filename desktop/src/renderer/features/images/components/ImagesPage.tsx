@@ -9,7 +9,7 @@ export function ImagesPage() {
   return (
     <DetailPage
       title="Podman images"
-      note="These images are used to test restoring your backups in conditions as close as possible to the real database."
+      note="These images are used to back up some databases, and to test restoring your backups in conditions as close as possible to the real database."
     >
       {error && (
         <p className="detail-page-error" role="alert">

@@ -26,7 +26,7 @@ linux:
   desktop:
     entry:
       Name: backini
-      Keywords: backup;database;postgresql;sqlite;
+      Keywords: backup;database;postgresql;mysql;sqlite;
   synopsis: Back up databases, and test that they restore
   maintainer: Mootaz12 <Mootaz12@users.noreply.github.com>
   artifactName: backini_${version}_${arch}.${ext}
@@ -47,7 +47,7 @@ deb:
     - libatomic1
     - pkexec | policykit-1
     - init-system-helpers
-  # For restore tests only: SQLite works without Podman.
+  # For servers: SQLite works without Podman.
   recommends:
     - libappindicator3-1
     - podman
