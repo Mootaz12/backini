@@ -7,4 +7,4 @@ mkdir -p "$data"
 chmod 700 "$data"
 cd "$data"
 export NODE_ENV=production
-exec "$server/node" "$server/daemon/dist/main.js"
+exec "$server/node" "$server/daemon/dist/main.js" "$@"

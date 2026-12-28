@@ -220,6 +220,16 @@
   overflow-wrap: anywhere;
 }
 
+.database-path-field {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.database-path-unsaved:empty {
+  display: none;
+}
+
 .database-path-unsaved {
   color: var(--accent);
   font-size: 13px;

@@ -16,7 +16,10 @@ import {
   type ConnectionTestDto,
 } from '@connections';
 import { isForeignKeyViolation, isUniqueViolation } from '@database';
-import { NO_SERVER } from '@databases/constants/databases.constants';
+import {
+  NO_SERVER,
+  SERVER_FIELDS,
+} from '@databases/constants/databases.constants';
 import type { CreateDatabaseDto } from '@databases/dto/create-database.dto';
 import type { DatabaseDto } from '@databases/dto/database.dto';
 import type {
@@ -140,7 +143,7 @@ export class DatabasesService {
     { password, ...changes }: TestSavedConnectionDto,
   ): Promise<ConnectionTarget> {
     const saved = await this.findTarget(id, password === undefined);
-    return this.toTarget({
+    const target = this.toTarget({
       engine: changes.engine ?? saved.engine,
       host: changes.host ?? saved.host,
       port: changes.port ?? saved.port,
@@ -149,6 +152,14 @@ export class DatabasesService {
       sslMode: changes.sslMode ?? saved.sslMode,
       password: password || saved.password,
     });
+    // Else a client could have it sent to a server of its own.
+    const isSameServer = SERVER_FIELDS.every(
+      (field) => target[field] === saved[field],
+    );
+    if (!password && target.password && !isSameServer) {
+      throw new DatabaseConnectionException(ERRORS.Database.PASSWORD_NEEDED);
+    }
+    return target;
   }
 
   /** How to connect to a saved database. */

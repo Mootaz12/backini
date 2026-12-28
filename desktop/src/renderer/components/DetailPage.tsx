@@ -16,7 +16,7 @@ export function DetailPage({
         ← Databases
       </Button>
       <h1>{title}</h1>
-      <p className="detail-page-note">{note}</p>
+      {note && <p className="detail-page-note">{note}</p>}
       {children}
     </main>
   );

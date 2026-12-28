@@ -8,6 +8,12 @@ files:
   - assets/icon.png
   - '!node_modules/**'
 npmRebuild: false
+# Else the app also runs any script it is given.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
 extraResources:
   - from: ../packaging/build/server
     to: server
@@ -30,10 +36,12 @@ deb:
     - libnotify4
     - libnss3
     - libsecret-1-0
+    - libsecret-tools
     - libxss1
     - libxtst6
     - xdg-utils
     - libatomic1
+    - pkexec | policykit-1
     - init-system-helpers
   # For restore tests only: SQLite works without Podman.
   recommends:

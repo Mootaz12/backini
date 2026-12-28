@@ -25,6 +25,8 @@
       "@daemon-exceptions/*": ["./daemon/src/exceptions/*"],
       "@secrets": ["./daemon/src/modules/secrets"],
       "@secrets/*": ["./daemon/src/modules/secrets/*"],
+      "@clients": ["./daemon/src/modules/clients"],
+      "@clients/*": ["./daemon/src/modules/clients/*"],
       "@connections": ["./daemon/src/modules/connections"],
       "@connections/*": ["./daemon/src/modules/connections/*"],
       "@events": ["./daemon/src/modules/events"],

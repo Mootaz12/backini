@@ -14,7 +14,9 @@ import {
 export class SecretsService {
   private readonly key: Buffer;
 
-  constructor(@Inject(secretsConfig.KEY) { keyPath }: SecretsConfig) {
+  constructor(
+    @Inject(secretsConfig.KEY) { keyPath }: Pick<SecretsConfig, 'keyPath'>,
+  ) {
     this.key = this.loadOrCreateKey(keyPath);
   }
 

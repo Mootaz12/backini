@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BACKUPS_KEPT, outcomeOf } from '@backup-manager/shared';
+import { outcomeOf } from '@backup-manager/shared';
 import { DetailPage, Field, FieldType } from '@/components';
 import { useDatabases } from '@/features/databases/hooks';
 import { toOutcomeOptions } from '../helpers';
@@ -17,11 +17,7 @@ export function AllBackupsPage({ onBack }: AllBackupsPageProps) {
   );
 
   return (
-    <DetailPage
-      title="All backups"
-      note={`With their restore tests. The last ${BACKUPS_KEPT} of each database and format are kept.`}
-      onBack={onBack}
-    >
+    <DetailPage title="All backups" onBack={onBack}>
       {!error && !isPending && (
         <Field
           label="Show"

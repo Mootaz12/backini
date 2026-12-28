@@ -23,7 +23,18 @@ export enum BridgeChannel {
   ListTestImages = 'test-images:list',
   TestConnection = 'databases:test',
   TestSavedConnection = 'databases:test-saved',
+  GetConnection = 'connection:get',
+  SaveConnection = 'connection:save',
+  ListClients = 'clients:list',
+  CreateToken = 'clients:create-token',
+  RemoveClient = 'clients:remove',
+  CopyText = 'text:copy',
+  FindNewVersion = 'updates:find',
+  UpdateApp = 'updates:install',
 }
 
 /** From the main process to the pages: a DaemonEvent. */
 export const DAEMON_EVENT_CHANNEL = 'daemon:event';
+
+/** From the main process to the pages: another daemon is used now. */
+export const CONNECTION_CHANGED_CHANNEL = 'connection:changed';

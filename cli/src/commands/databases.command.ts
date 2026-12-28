@@ -35,6 +35,7 @@ import {
   printSchedules,
 } from '../helpers/print.helper';
 import { readPassword } from '../helpers/password.helper';
+import { toPrintable } from '../helpers/text.helper';
 import { toCron, toDays } from '../helpers/schedule.helper';
 import { findTag } from '../helpers/tag.helper';
 import type {
@@ -340,7 +341,7 @@ export function databasesCommand(daemon: DaemonClient): Command {
       if (removeBackups) {
         console.log(`Backups removed: ${files.length}.`);
       } else {
-        console.log(`Backups kept:\n${files.join('\n')}`);
+        console.log(toPrintable(`Backups kept:\n${files.join('\n')}`));
       }
     });
 

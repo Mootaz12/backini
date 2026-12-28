@@ -7,3 +7,15 @@ export class RequestNotLocalException extends ServiceException {
     super(ERRORS.General.REQUEST_NOT_LOCAL, HttpStatus.FORBIDDEN, detail);
   }
 }
+
+export class ClientUnknownException extends ServiceException {
+  constructor() {
+    super(ERRORS.General.CLIENT_UNKNOWN, HttpStatus.UNAUTHORIZED);
+  }
+}
+
+export class AdminOnlyException extends ServiceException {
+  constructor() {
+    super(ERRORS.General.ADMIN_ONLY, HttpStatus.FORBIDDEN);
+  }
+}

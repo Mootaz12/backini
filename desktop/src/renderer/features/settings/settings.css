@@ -1,0 +1,48 @@
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  width: 100%;
+}
+
+.settings-section h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.settings-connection {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 420px);
+}
+
+.settings-connection .button[type='submit'] {
+  justify-self: start;
+}
+
+.settings-token {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.settings-details {
+  width: 100%;
+}
+
+.settings-details summary {
+  cursor: pointer;
+}
+
+.settings-details p,
+.settings-details dt {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.settings-details dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

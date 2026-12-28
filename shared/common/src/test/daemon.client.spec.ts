@@ -10,7 +10,7 @@ const respond = (status: number, body?: unknown) =>
   );
 
 describe('DaemonClient', () => {
-  const daemon = new DaemonClient('http://daemon/api/');
+  const daemon = new DaemonClient(() => ({ url: 'http://daemon/api/' }));
 
   afterEach(() => {
     jest.restoreAllMocks();

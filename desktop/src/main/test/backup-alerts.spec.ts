@@ -46,10 +46,12 @@ describe('BackupAlerts', () => {
   };
   const show = jest.fn<(alert: BackupAlert) => void>();
   let folder: string;
+  let daemonId: string | undefined;
 
   const openApp = () =>
     new BackupAlerts(
       daemon as unknown as DaemonClient,
+      () => daemonId,
       join(folder, 'alerts.json'),
       show,
     );
@@ -57,6 +59,7 @@ describe('BackupAlerts', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     jest.spyOn(console, 'error').mockReturnValue(undefined);
+    daemonId = 'daemon';
     folder = await mkdtemp(join(tmpdir(), 'alerts-'));
     daemon.listAllBackups.mockResolvedValue([]);
     daemon.listDatabases.mockResolvedValue([
@@ -72,6 +75,27 @@ describe('BackupAlerts', () => {
     const [[query]] = daemon.listAllBackups.mock.calls;
     expect(dayjs().diff(query?.since, 'second')).toBe(0);
     expect(show).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing before a daemon is joined', async () => {
+    daemonId = undefined;
+    await openApp().check();
+    expect(daemon.listAllBackups).not.toHaveBeenCalled();
+  });
+
+  it('starts afresh with another daemon', async () => {
+    const alerts = openApp();
+    daemon.listAllBackups.mockResolvedValue([failure('1')]);
+    daemon.listDatabases.mockImplementationOnce(() => {
+      daemonId = 'other';
+      return Promise.resolve([{ id: 'shop', name: 'Shop' }] as never);
+    });
+    await alerts.check();
+    expect(show).not.toHaveBeenCalled();
+    daemon.listAllBackups.mockResolvedValue([]);
+    await alerts.check();
+    const query = daemon.listAllBackups.mock.lastCall?.[0];
+    expect(dayjs().diff(query?.since, 'second')).toBe(0);
   });
 
   it('reports each failure once, even when asked twice at once', async () => {

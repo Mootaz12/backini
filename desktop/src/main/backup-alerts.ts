@@ -20,6 +20,8 @@ export class BackupAlerts {
 
   constructor(
     private readonly daemon: DaemonClient,
+    /** Its fingerprint: another daemon starts afresh. */
+    private readonly getDaemonId: () => string | undefined,
     private readonly file: string,
     private readonly show: (alert: BackupAlert) => void,
   ) {}
@@ -33,7 +35,11 @@ export class BackupAlerts {
   }
 
   private async report(): Promise<void> {
-    this.state ??= await this.load();
+    const daemonId = this.getDaemonId();
+    if (!daemonId) return;
+    if (this.state?.daemonId !== daemonId) {
+      this.state = await this.load(daemonId);
+    }
     const { since, reported } = this.state;
     const backups = await this.daemon.listAllBackups({ since });
     if (!backups.length) return;
@@ -42,12 +48,16 @@ export class BackupAlerts {
     const newRuns = runs.filter(({ key }) => !reported.includes(key));
     const newFailed = failed.filter(({ id }) => !reported.includes(id));
     if (!newRuns.length && !newFailed.length) return;
-    for (const { id, name } of await this.daemon.listDatabases()) {
+    const databases = await this.daemon.listDatabases();
+    // These may be of the former daemon; the new one is checked next.
+    if (this.getDaemonId() !== daemonId) return;
+    for (const { id, name } of databases) {
       const isOwn = ({ databaseId }: { databaseId: string }) =>
         databaseId === id;
       this.showNews(name, newRuns.filter(isOwn), newFailed.filter(isOwn));
     }
     await this.save({
+      daemonId,
       since: this.toSince(runs),
       reported: [...runs.map(({ key }) => key), ...failed.map(({ id }) => id)],
     });
@@ -81,13 +91,19 @@ export class BackupAlerts {
   }
 
   /** The first time, what happened before is old news. */
-  private async load(): Promise<AlertsState> {
+  private async load(daemonId: string): Promise<AlertsState> {
+    const saved = await this.read();
+    if (saved?.daemonId === daemonId) return saved;
+    const state = { daemonId, since: dayjs().toISOString(), reported: [] };
+    await this.save(state);
+    return state;
+  }
+
+  private async read(): Promise<AlertsState | undefined> {
     try {
       return JSON.parse(await readFile(this.file, 'utf8')) as AlertsState;
     } catch {
-      const state = { since: dayjs().toISOString(), reported: [] };
-      await this.save(state);
-      return state;
+      return undefined;
     }
   }
 

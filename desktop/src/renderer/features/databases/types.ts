@@ -40,9 +40,11 @@ export interface PathFieldProps {
   label: string;
   path: string;
   /** Shown without a path. */
-  emptyText: string;
-  /** Chosen, but lost if the form is closed now. */
+  emptyText?: string;
+  /** Lost if the form is closed now. */
   isUnsaved: boolean;
+  required?: boolean;
+  onChange: (path: string) => void;
   /** The buttons. */
   children: ReactNode;
 }
@@ -61,6 +63,7 @@ export interface DatabasesPageProps extends DatabaseActions {
   onShowTags: () => void;
   onShowAllBackups: () => void;
   onShowImages: () => void;
+  onShowSettings: () => void;
 }
 
 export interface DatabasesListProps extends DatabaseActions {
@@ -105,11 +108,14 @@ export interface ScheduleStatusProps {
 export interface LoadErrorProps {
   message: string;
   onRetry: () => void;
+  onShowSettings: () => void;
 }
 
 export interface DaemonStatusProps {
   isPending: boolean;
   isReachable: boolean;
+  /** It answers, but not to this app. */
+  isUnknown: boolean;
 }
 
 /** What differs in the form from one engine to another. */

@@ -31,7 +31,6 @@ RUN pnpm install --frozen-lockfile \
   && pnpm --filter @backup-manager/daemon --filter @backup-manager/cli build
 
 ENV DB_PATH=/data/backup-manager.sqlite \
-  SECRET_KEY_PATH=/data/secret.key \
   TOOLS_DIR=/data/tools \
   BACKUPS_DIR=/backups
 

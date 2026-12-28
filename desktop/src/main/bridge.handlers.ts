@@ -1,31 +1,43 @@
 import {
   type BaseWindow,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   type OpenDialogOptions,
 } from 'electron';
-import type {
-  CreateDatabaseInput,
-  CreateTagRequest,
-  HealthChecksQuery,
-  PrepareBackupToolRequest,
-  SaveScheduleRequest,
-  TestConnectionInput,
-  TestSavedConnectionRequest,
-  UpdateDatabaseRequest,
-  UpdateTagRequest,
+import {
+  CreateTokenRequestSchema,
+  type CreateDatabaseInput,
+  type CreateTagRequest,
+  type HealthChecksQuery,
+  type PrepareBackupToolRequest,
+  type SaveScheduleRequest,
+  type TestConnectionInput,
+  type TestSavedConnectionRequest,
+  type UpdateDatabaseRequest,
+  type UpdateTagRequest,
 } from '@backup-manager/shared/api';
-import type { DaemonClient } from '@backup-manager/shared/client';
+import { type DaemonClient, DaemonError } from '@backup-manager/shared/client';
 import { BridgeChannel } from '../bridge/bridge.constants';
 import type { BridgeResult } from '../bridge/bridge.types';
+import type { Connection } from './connection';
+import { isConnectionInput } from './connection.helpers';
+import { findNewVersion, updateApp } from './updates';
 
-async function toResult<T>(call: Promise<T>): Promise<BridgeResult<T>> {
+/** A function's own failure counts too. */
+async function toResult<T>(
+  call: Promise<T> | (() => T | Promise<T>),
+): Promise<BridgeResult<T>> {
   try {
-    return { ok: true, data: await call };
+    return {
+      ok: true,
+      data: await (typeof call === 'function' ? call() : call),
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, message };
+    const code = error instanceof DaemonError ? error.code : undefined;
+    return { ok: false, message, code };
   }
 }
 
@@ -39,7 +51,35 @@ async function choosePath(
   return filePaths[0] ?? null;
 }
 
-export function registerBridgeHandlers(daemon: DaemonClient): void {
+export function registerBridgeHandlers(
+  daemon: DaemonClient,
+  connection: Connection,
+): void {
+  ipcMain.handle(BridgeChannel.GetConnection, () =>
+    toResult(() => connection.describe()),
+  );
+  ipcMain.handle(BridgeChannel.SaveConnection, (_event, body: unknown) =>
+    toResult(() => {
+      if (!isConnectionInput(body)) throw new Error('Not a connection');
+      return connection.change(body);
+    }),
+  );
+  ipcMain.handle(BridgeChannel.ListClients, () =>
+    toResult(daemon.listClients()),
+  );
+  ipcMain.handle(BridgeChannel.CreateToken, (_event, body: unknown) =>
+    toResult(() => daemon.createToken(CreateTokenRequestSchema.parse(body))),
+  );
+  ipcMain.handle(BridgeChannel.RemoveClient, (_event, id: unknown) =>
+    toResult(() => daemon.removeClient(String(id))),
+  );
+  ipcMain.handle(BridgeChannel.CopyText, (_event, text: unknown) =>
+    toResult(() => clipboard.writeText(String(text))),
+  );
+  ipcMain.handle(BridgeChannel.FindNewVersion, () => toResult(findNewVersion));
+  ipcMain.handle(BridgeChannel.UpdateApp, () =>
+    toResult(() => updateApp(daemon)),
+  );
   ipcMain.handle(BridgeChannel.ListDatabases, () =>
     toResult(daemon.listDatabases()),
   );

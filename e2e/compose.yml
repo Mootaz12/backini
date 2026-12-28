@@ -34,7 +34,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:4310/api/tags').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - "require('net').connect(4310, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
       interval: 1s
       retries: 60
 

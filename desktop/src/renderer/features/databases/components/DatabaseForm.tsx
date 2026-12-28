@@ -150,10 +150,11 @@ export function DatabaseForm({
             <PathField
               label={texts.database}
               path={values.databaseName}
-              emptyText="No file chosen"
               isUnsaved={
                 Boolean(values.databaseName) && isUnsaved('databaseName')
               }
+              required
+              onChange={(databaseName) => change({ databaseName })}
             >
               <Button isBusy={isChoosing} onClick={chooseFile}>
                 Choose a file
@@ -219,6 +220,7 @@ export function DatabaseForm({
                 : 'Default folder'
             }
             isUnsaved={isUnsaved('backupFolder')}
+            onChange={(backupFolder) => change({ backupFolder })}
           >
             <Button
               ref={folderButton}

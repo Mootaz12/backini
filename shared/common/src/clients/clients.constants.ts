@@ -1,0 +1,4 @@
+export const CLIENT_NAME_MAX_LENGTH = 60;
+
+/** How long a token can wait for its client. */
+export const TOKEN_MINUTES = 10;

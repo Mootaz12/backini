@@ -133,6 +133,12 @@ if ! compose up --build --wait daemon $(printf "postgres-%s " $VERSIONS) >"$logs
 fi
 compose exec -T daemon sh -c '! command -v pg_dump && ! ls /usr/lib/postgresql 2>/dev/null' ||
   fail 'the daemon has a pg_dump already'
+status=$(compose exec -T daemon node -e "require('https').get({ host: '127.0.0.1', port: 4310, path: '/api/tags', rejectUnauthorized: false }, (r) => { console.log(r.statusCode); process.exit(); })")
+[[ $status == 401 ]] || fail "an unknown client gets $status"
+token=$(cli token e2e 2>/dev/null) || fail 'token'
+cli connect <<<"$token" >/dev/null || fail 'connect'
+cli connect <<<"$token" >/dev/null 2>&1 && fail 'the token works twice'
+echo "OK    The CLI joined with a token, once"
 echo "OK    The daemon has no pg_dump, and runs as $(compose exec -T daemon id -un)"
 [[ $(compose exec -T daemon podman info --format '{{.Host.Security.Rootless}}') == true ]] ||
   fail 'Podman does not run without root'

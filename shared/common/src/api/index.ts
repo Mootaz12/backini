@@ -55,3 +55,13 @@ export {
   TestImageResponseSchema,
   type TestImageResponse,
 } from './images/image.schemas';
+export {
+  ClientResponseSchema,
+  CreateTokenRequestSchema,
+  JoinRequestSchema,
+  TokenResponseSchema,
+  type ClientResponse,
+  type CreateTokenRequest,
+  type JoinRequest,
+  type TokenResponse,
+} from './clients/client.schemas';
