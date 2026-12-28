@@ -8,7 +8,7 @@ data=$HOME/.local/share/backini
 fail() { echo "FAIL  $*"; journalctl --user -u backini -n 30 --no-pager || true; exit 1; }
 wait_for_daemon() {
   for _ in $(seq 60); do
-    curl -sk "${1:-https}://127.0.0.1:4310/api/docs-json" >/dev/null && return
+    curl -sk https://127.0.0.1:4310/api/docs-json >/dev/null && return
     sleep 0.5
   done
   fail 'the daemon does not answer'
@@ -23,44 +23,14 @@ for _ in $(seq 20); do [[ -S $XDG_RUNTIME_DIR/bus ]] && break; sleep 0.5; done
 sudo apt-get update >/dev/null
 [[ -z $(apt-cache madison backini) ]] || fail 'Ubuntu has a package of this name'
 
-# The last one with the former name.
-curl -sSfLo /tmp/former.deb https://github.com/Mootaz12/backini/releases/download/v0.2.0/backup-manager_0.2.0_amd64.deb
-echo 'd724e89091388cb4b80b448115fbbd051d606228fc3d9988f11da8519fef1e13  /tmp/former.deb' | sha256sum -c --quiet -
-install_former() {
-  sudo apt-get install -y --allow-downgrades /tmp/former.deb >/dev/null
-  wait_for_daemon http
-}
-join() {
-  local token
-  [[ $(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:4310/api/tags) == 401 ]] || fail 'answers an unknown client'
-  token=$(backini token CI 2>/dev/null) || fail 'token'
-  backini connect <<<"$token" >/dev/null || fail 'connect'
-  [[ $(backini clients list) == *"'CI'"*"'admin'"* ]] || fail 'the first client is not an admin'
-  echo 'OK    The command connected with a token'
-}
-check_replaced() {
-  sudo apt-get install -y "$deb" "$@" >/dev/null
-  wait_for_daemon
-  [[ $(systemctl --user is-active backini) == active ]] || fail 'the daemon does not run'
-  if systemctl --user is-active backup-manager >/dev/null; then fail 'the former daemon still runs'; fi
-  [[ ! -e /usr/bin/backup-manager ]] || fail 'the former command is still there'
-  [[ ! -L /etc/systemd/user/default.target.wants/backup-manager.service ]] || fail 'the former service is still enabled'
-  [[ -e ~/.config/backini/cli.json ]] || join
-  backini tags list >/dev/null || fail 'the command does not reach the daemon'
-}
-
-install_former
-check_replaced backup-manager-
-[[ ! -e /usr/sbin/backup-manager ]] || fail "it installed Ubuntu's backup-manager"
-echo 'OK    Replaced the former package'
-
-sudo apt-get remove -y backini >/dev/null
-install_former
-sudo apt-get install -y --only-upgrade backup-manager >/dev/null
-[[ -e /usr/sbin/backup-manager ]] || fail "Ubuntu's backup-manager was not installed"
-check_replaced
-[[ -e /usr/sbin/backup-manager ]] || fail "Ubuntu's backup-manager was removed"
-echo 'OK    The same, once the backup-manager of Ubuntu had replaced it'
+sudo apt-get install -y "$deb" >/dev/null
+wait_for_daemon
+[[ $(systemctl --user is-active backini) == active ]] || fail 'the daemon does not run'
+[[ $(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:4310/api/tags) == 401 ]] || fail 'answers an unknown client'
+token=$(backini token CI 2>/dev/null) || fail 'token'
+backini connect <<<"$token" >/dev/null || fail 'connect'
+[[ $(backini clients list) == *"'CI'"*"'admin'"* ]] || fail 'the first client is not an admin'
+echo 'OK    The command connected with a token'
 
 [[ $(backini --version) == $(dpkg-deb -f "$deb" Version) ]] || fail 'wrong version'
 [[ $(curl -sk https://127.0.0.1:4310/api/docs-json) == *"\"version\":\"$(backini --version)\""* ]] || fail 'wrong version in the API docs'

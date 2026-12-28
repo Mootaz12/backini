@@ -18,14 +18,7 @@ sudo apt install ./backini_*_amd64.deb
 
 The daemon starts by itself when you log in. To update, press **Update** in the app when it shows a newer version, or run `backini update`.
 
-Up to 0.2.0 the package was named `backup-manager`, like another tool of Ubuntu that `apt upgrade` installs in its place. If you had it, remove it in the same command, once; your data is kept:
-
-```bash
-sudo apt install ./backini_*_amd64.deb backup-manager-
-```
-
 - PostgreSQL backups are tested with [Podman](https://podman.io), installed with the package. It needs no root.
-- Up to 0.2.1 the tests used Docker. Its images stay: `docker image ls postgres` lists them, `docker image rm <image>` removes one.
 - Everything is in `~/.local/share/backini`, and stays there if you remove the package.
 - Keep a copy of that folder. Without its `secret.key`, the saved passwords can't be read; without its `identity.json`, every client needs a new token.
 - Settings go in a `.env` file in that folder; see [`daemon/.env.example`](daemon/.env.example). Then run `systemctl --user restart backini`.

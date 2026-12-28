@@ -54,9 +54,6 @@ deb:
     - uidmap
   afterInstall: ../packaging/build/after-install.sh
   fpm:
-    # Its former name, not the one of Ubuntu.
-    - '--conflicts=backup-manager (<< 0.3)'
-    - '--replaces=backup-manager (<< 0.3)'
     - --before-remove=../packaging/before-remove.sh
     - ../packaging/backini=/usr/bin/backini
     - ../packaging/backini.service=/usr/lib/systemd/user/backini.service
