@@ -3,6 +3,7 @@ import {
   DaemonEvent,
   DATABASE_ENGINES,
   DatabaseEngine,
+  type DatabaseFilter,
   DEFAULT_DATABASE_ENGINE,
   SslMode,
 } from '@backini/shared';
@@ -123,3 +124,7 @@ export const EMPTY_DATABASE_FORM: DatabaseFormValues = {
   backupFolder: '',
   testRestore: true,
 };
+
+export const DATABASES_PAGE_SIZE = 5;
+
+export const ALL_DATABASES: Required<DatabaseFilter> = { name: '', tag: '' };

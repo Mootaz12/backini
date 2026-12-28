@@ -7,7 +7,11 @@ export {
   DEFAULT_DATABASE_ENGINE,
   DATABASE_USER_MAX_LENGTH,
 } from './databases/database.constants';
-export type { DatabaseEngineInfo } from './databases/database.types';
+export { filterDatabases } from './databases/database.filter';
+export type {
+  DatabaseEngineInfo,
+  DatabaseFilter,
+} from './databases/database.types';
 export { DatabaseEngine } from './databases/database-engine.enum';
 export { TAG_NAME_MAX_LENGTH, TAG_NAME_PATTERN } from './tags/tags.constants';
 export { BackupFormat } from './backups/backup-format.enum';

@@ -151,6 +151,14 @@
   gap: 8px;
 }
 
+.databases-page .filter-bar {
+  margin-bottom: 16px;
+}
+
+.databases-empty {
+  color: var(--muted);
+}
+
 .databases-notice {
   display: grid;
   justify-items: start;

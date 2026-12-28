@@ -7,6 +7,7 @@ import { BackupFailedException } from '@daemon-exceptions/backup.exception';
 import {
   DUMP_CONTAINER_PREFIX,
   END_MARK,
+  IMAGE_DOWNLOAD_TIMEOUT_MS,
   LOGIN_FILE,
   NOBODY,
 } from '@connections/constants/tools.constants';
@@ -38,14 +39,14 @@ export class ImageToolsService implements OnModuleInit {
   }
 
   /** Gives the image; throws BackupFailedException without one. */
-  async provide(
-    images: string[],
-    signal: AbortSignal = new AbortController().signal,
-  ): Promise<string> {
+  async provide(images: string[], signal?: AbortSignal): Promise<string> {
     try {
-      return await this.images.get(images, signal);
+      return await this.images.get(
+        images,
+        signal ?? AbortSignal.timeout(IMAGE_DOWNLOAD_TIMEOUT_MS),
+      );
     } catch (error) {
-      signal.throwIfAborted();
+      signal?.throwIfAborted();
       throw new BackupFailedException(
         ERRORS.Backup.TOOL_MISSING,
         (error as Error).message,

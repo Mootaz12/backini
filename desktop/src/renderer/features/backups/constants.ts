@@ -13,3 +13,5 @@ export const OUTCOME_LABELS: Record<BackupOutcome, string> = {
   [BackupOutcome.Failed]: 'Failed',
   [BackupOutcome.Running]: 'Running',
 };
+
+export const BACKUPS_PAGE_SIZE = 8;

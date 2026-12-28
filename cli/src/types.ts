@@ -2,6 +2,7 @@ import type {
   BackupFormat,
   BackupOutcome,
   DatabaseEngine,
+  DatabaseFilter,
   SslMode,
 } from '@backini/shared';
 
@@ -32,7 +33,7 @@ export interface RemoveOptions {
   removeBackups?: boolean;
 }
 
-export interface BackupsOptions {
+export interface BackupsOptions extends DatabaseFilter {
   status?: BackupOutcome;
 }
 

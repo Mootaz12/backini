@@ -11,3 +11,6 @@ export const LOGIN_FILE = '/dev/shm/login';
 
 /** Written last: without it, some of the backup was lost. */
 export const END_MARK = '\nbackini: complete\n';
+
+/** Without a caller that can stop it. */
+export const IMAGE_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;

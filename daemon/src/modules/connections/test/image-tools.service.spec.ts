@@ -2,9 +2,17 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import { ERRORS } from '@backini/shared';
 import { type ImagesService, PodmanService } from '@containers';
+import { IMAGE_DOWNLOAD_TIMEOUT_MS } from '@connections/constants/tools.constants';
 import { ImageToolsService } from '@connections/services/image-tools.service';
 
 const { Backup } = ERRORS;
@@ -74,6 +82,27 @@ case "$1" in run) cat >'${folder}/input'; ${script} ;; esac\n`,
       `${Backup.TOOL_FAILED.langs.en}: no right`,
     );
     expect(await calls()).toMatch(/rm --force --volumes backini-dump-\w{8}-/);
+  });
+
+  it('gives up on a stuck download that nobody can stop', async () => {
+    const limit = new AbortController();
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+    timeout.mockReturnValue(limit.signal);
+    const images = {
+      get: (_: string[], given: AbortSignal) =>
+        new Promise((_resolve, reject) =>
+          given.addEventListener('abort', () => reject(given.reason as Error)),
+        ),
+    };
+    service = new ImageToolsService(
+      images as unknown as ImagesService,
+      new PodmanService(),
+    );
+    const provided = service.provide(tool.images);
+    limit.abort(new Error('Too long'));
+    await expect(provided).rejects.toThrow(Backup.TOOL_MISSING.langs.en);
+    expect(timeout).toHaveBeenCalledWith(IMAGE_DOWNLOAD_TIMEOUT_MS);
+    timeout.mockRestore();
   });
 
   it('stops a tool that says nothing', async () => {

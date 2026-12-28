@@ -5,12 +5,14 @@ export type TagFormValues = CreateTagRequest;
 export interface TagFormProps {
   /** The tag to edit; absent to add one. */
   tag?: TagResponse;
-  /** Saved or cancelled. */
+  onSaved: (saved: TagResponse) => void;
   onClose: () => void;
 }
 
 export interface TagsTableProps {
   tags: TagResponse[];
+  /** The tag just added, whose page is shown. */
+  addedId?: string;
   /** A save is running: the form can't be replaced. */
   isSaving: boolean;
   onEdit: (tag: TagResponse) => void;

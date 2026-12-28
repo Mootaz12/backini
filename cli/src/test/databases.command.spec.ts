@@ -436,6 +436,37 @@ describe('databases command', () => {
     expect(log).toHaveBeenCalledWith('No running backups.');
   });
 
+  it('finds databases and their backups by name and tag', async () => {
+    const blog = {
+      ...database,
+      id: 'other',
+      name: 'Blog',
+      tag: { ...database.tag, name: 'dev' },
+    };
+    daemon.listTags.mockResolvedValue([local, { ...local, name: 'dev' }]);
+    daemon.listDatabases.mockResolvedValue([database, blog]);
+    daemon.listAllBackups.mockResolvedValue([
+      done,
+      { ...done, databaseId: 'other' },
+    ]);
+    await run('list --name BLO');
+    expect(Object.keys(table.mock.calls.at(-1)?.[0] as object)).toEqual([
+      'other',
+    ]);
+    await run('backups --tag dev');
+    expect(table).toHaveBeenLastCalledWith([
+      expect.objectContaining({ database: 'Blog' }),
+    ]);
+    await run('list --name shop --tag dev');
+    expect(log).toHaveBeenCalledWith('No databases match.');
+    await run('backups --name nothing');
+    expect(log).toHaveBeenCalledWith('No backups match.');
+    await expect(run('list --tag none')).rejects.toThrow('No tag is named');
+    await expect(refused(['backups', ID, '--tag', 'dev'])).rejects.toThrow(
+      'do not go with an id',
+    );
+  });
+
   it('says where backups go by default', async () => {
     daemon.listDatabases.mockResolvedValue([database]);
     await run('list');
@@ -529,7 +560,7 @@ describe('databases command', () => {
       status: HealthCheckStatus.Down,
       page: 2,
     });
-    expect(log).toHaveBeenCalledWith('Page 2 of 2, 52 health checks');
+    expect(log).toHaveBeenCalledWith('Page 2 of 4, 52 health checks');
     expect(table).toHaveBeenCalledWith([
       expect.objectContaining({
         status: HealthCheckStatus.Down,

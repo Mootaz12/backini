@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { HEALTH_CHECKS_KEPT_DAYS } from '@backini/shared';
-import { Button, DetailPage, Field, FieldType } from '@/components';
+import {
+  HEALTH_CHECKS_KEPT_DAYS,
+  HEALTH_CHECKS_PAGE_SIZE,
+} from '@backini/shared';
+import { DetailPage, Field, FieldType, FilterBar, Pager } from '@/components';
 import {
   ALL_HEALTH_CHECKS,
   MAX_DATE_INPUT,
@@ -10,7 +13,6 @@ import { toQuery } from '../helpers';
 import { useHealthChecks } from '../hooks';
 import type { HealthChecksPageProps, HealthChecksFilter } from '../types';
 import { HealthChecksTable } from './HealthChecksTable';
-import { Pager } from './Pager';
 import '../health-checks.css';
 
 export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
@@ -20,6 +22,9 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
     database.id,
     toQuery(filter, page),
   );
+  const lastPage = Math.ceil((data?.total ?? 0) / HEALTH_CHECKS_PAGE_SIZE);
+  // The oldest checks can be removed meanwhile.
+  if (!isPlaceholderData && lastPage && page > lastPage) setPage(lastPage);
   const isFiltered = Boolean(filter.from || filter.to || filter.status);
 
   const changeFilter = (patch: Partial<HealthChecksFilter>) => {
@@ -33,7 +38,10 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
       note={`Health checks are kept for ${HEALTH_CHECKS_KEPT_DAYS} days.`}
       onBack={onBack}
     >
-      <div className="health-checks-filter" role="group" aria-label="Filter">
+      <FilterBar
+        isFiltered={isFiltered}
+        onClear={() => changeFilter(ALL_HEALTH_CHECKS)}
+      >
         <Field
           label="From"
           type={FieldType.DateTime}
@@ -55,13 +63,7 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
           value={filter.status}
           onChange={(status) => changeFilter({ status })}
         />
-        <Button
-          disabled={!isFiltered}
-          onClick={() => changeFilter(ALL_HEALTH_CHECKS)}
-        >
-          Show all
-        </Button>
-      </div>
+      </FilterBar>
       {error && (
         <p className="detail-page-error" role="alert">
           {error.message}
@@ -74,15 +76,16 @@ export function HealthChecksPage({ database, onBack }: HealthChecksPageProps) {
         </p>
       )}
       {!error && Boolean(data?.total) && (
-        <>
+        <div className="health-checks-list">
           <HealthChecksTable checks={data?.items ?? []} />
           <Pager
             page={page}
+            pageSize={HEALTH_CHECKS_PAGE_SIZE}
             total={data?.total ?? 0}
             isLoading={isPlaceholderData}
             onChange={setPage}
           />
-        </>
+        </div>
       )}
     </DetailPage>
   );

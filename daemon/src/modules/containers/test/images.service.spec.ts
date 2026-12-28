@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -99,6 +99,32 @@ describe('ImagesService', () => {
         containers: ['shop-db'],
       },
     ]);
+  });
+
+  it('downloads an image once for all who want it', async () => {
+    const calls = join(folder, 'calls');
+    await install(`"image inspect"*) exit 1 ;;
+"pull"*) echo pull >>${calls}; sleep 0.3 ;;`);
+    jest.spyOn(service['logger'], 'error').mockReturnValue(undefined);
+    const leaving = new AbortController();
+    const wanted = Array.from({ length: 8 }, () =>
+      service.get(['db:1.2'], signal),
+    );
+    const left = service.get(['db:1.2'], leaving.signal);
+    leaving.abort(new Error('Stopped'));
+    await expect(left).rejects.toThrow('Stopped');
+    await expect(Promise.all(wanted)).resolves.toEqual(Array(8).fill('db:1.2'));
+    await expect(readFile(calls, 'utf8')).resolves.toBe('pull\n');
+  });
+
+  it('stops a download that nobody waits for, and can start it again', async () => {
+    await install(`"image inspect"*) exit 1 ;;\n"pull"*) exec sleep 30 ;;`);
+    const leaving = new AbortController();
+    const left = service.get(['db:1.2'], leaving.signal);
+    leaving.abort(new Error('Stopped'));
+    await expect(left).rejects.toThrow('Stopped');
+    await install('"image inspect"*) echo "[]" ;;');
+    await expect(service.get(['db:1.2'], signal)).resolves.toBe('db:1.2');
   });
 
   it('forgets an image that was removed, even if it comes back', async () => {

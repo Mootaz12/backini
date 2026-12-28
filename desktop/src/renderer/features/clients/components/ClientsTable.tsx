@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { MINUTE_FORMAT, UNKNOWN } from '@backini/shared';
 import { Button, ButtonVariant, DataTable } from '@/components';
+import { CLIENTS_PAGE_SIZE } from '../constants';
 import type { ClientsTableProps } from '../types';
 
 export function ClientsTable({
@@ -11,6 +12,7 @@ export function ClientsTable({
   return (
     <DataTable
       label="Clients"
+      pageSize={CLIENTS_PAGE_SIZE}
       columns={[
         'Client',
         'Role',

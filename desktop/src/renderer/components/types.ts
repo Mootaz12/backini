@@ -48,13 +48,38 @@ export interface DetailPageProps {
   children: ReactNode;
 }
 
+export interface FilterBarProps {
+  isFiltered: boolean;
+  onClear: () => void;
+  /** The fields. */
+  children: ReactNode;
+}
+
 export interface DataTableProps {
   label: string;
   columns: string[];
   /** The last column is long text, read from the left. */
   isLastText?: boolean;
+  /** Absent when the rows are already one page of a longer list. */
+  pageSize?: number;
+  /** The row just added, whose page is shown. */
+  addedId?: string;
   /** One cell per column. */
   rows: { id: string; cells: ReactNode[] }[];
+}
+
+export interface Page<T> {
+  page: number;
+  shown: T[];
+  setPage: (page: number) => void;
+}
+
+export interface PagerProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  isLoading?: boolean;
+  onChange: (page: number) => void;
 }
 
 export enum FieldType {

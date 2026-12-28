@@ -17,10 +17,6 @@
   overflow-wrap: anywhere;
 }
 
-.detail-page > .field:has(select) {
-  width: 180px;
-}
-
 .detail-page-note {
   color: var(--muted);
 }

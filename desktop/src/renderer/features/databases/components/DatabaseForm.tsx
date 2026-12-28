@@ -30,6 +30,7 @@ import type { DatabaseFormProps, DatabaseFormValues } from '../types';
 export function DatabaseForm({
   database,
   onShowTags,
+  onSaved,
   onClose,
 }: DatabaseFormProps) {
   const [initial] = useState(() => toFormValues(database));
@@ -85,7 +86,7 @@ export function DatabaseForm({
     /* The fields are about to be disabled, which would drop the focus. */
     event.nativeEvent.submitter?.focus();
     test.reset();
-    save.mutate({ ...values, tagId }, { onSuccess: onClose });
+    save.mutate({ ...values, tagId }, { onSuccess: onSaved });
   };
 
   return (

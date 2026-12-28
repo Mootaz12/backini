@@ -5,7 +5,12 @@ import type {
   HealthCheckResponse,
   ScheduleResponse,
 } from '@backini/shared/api';
-import type { BackupFormat, DatabaseEngine, SslMode } from '@backini/shared';
+import type {
+  BackupFormat,
+  DatabaseEngine,
+  DatabaseFilter,
+  SslMode,
+} from '@backini/shared';
 
 export interface DatabaseFormValues {
   name: string;
@@ -29,6 +34,7 @@ export interface DatabaseFormProps {
   /** The database to edit; absent to add one. */
   database?: DatabaseResponse;
   onShowTags: () => void;
+  onSaved: (saved: DatabaseResponse) => void;
   onClose: () => void;
 }
 
@@ -60,18 +66,27 @@ export interface DatabasesPageProps extends DatabaseActions {
   onShowSettings: () => void;
 }
 
+export interface DatabaseFilterFieldsProps {
+  databases: DatabaseResponse[];
+  filter: Required<DatabaseFilter>;
+  onChange: (filter: Required<DatabaseFilter>) => void;
+}
+
 export interface DatabasesListProps extends DatabaseActions {
   databases: DatabaseResponse[];
   /** The database open in the form. */
   editedId?: string;
+  /** The database just added, whose page is shown. */
+  addedId?: string;
   /** A save is running: the form can't be replaced. */
   isSaving: boolean;
   onEdit: (database: DatabaseResponse) => void;
+  onRemove: (database: DatabaseResponse) => void;
 }
 
 export interface DatabaseRowProps extends Omit<
   DatabasesListProps,
-  'databases' | 'editedId'
+  'databases' | 'editedId' | 'addedId'
 > {
   database: DatabaseResponse;
   /** The last check; null before the first one, absent until loaded. */

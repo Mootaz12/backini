@@ -2,7 +2,9 @@ import { Command, Option } from 'commander';
 import {
   BACKUPS_KEPT,
   BackupOutcome,
+  type DatabaseFilter,
   failureOf,
+  filterDatabases,
   HEALTH_CHECKS_KEPT_DAYS,
   HealthCheckStatus,
   outcomeOf,
@@ -51,8 +53,17 @@ export function databasesCommand(daemon: DaemonClient): Command {
   databases
     .command('list')
     .description('List the databases, newest first')
-    .action(async () => {
-      printDatabases(await daemon.listDatabases());
+    .option('--name <text>', 'only those with this in their name')
+    .option('--tag <name>', 'only those with this tag')
+    .action(async (filter: DatabaseFilter) => {
+      if (filter.tag) await findTag(daemon, filter.tag);
+      const registered = await daemon.listDatabases();
+      const shown = filterDatabases(registered, filter);
+      if (registered.length && !shown.length) {
+        console.log('No databases match.');
+        return;
+      }
+      printDatabases(shown);
       const { folder } = await daemon.getDefaultFolder();
       console.log(`Default backup folder: ${folder}`);
     });
@@ -173,20 +184,42 @@ export function databasesCommand(daemon: DaemonClient): Command {
         'only these, restore test included',
       ).choices(Object.values(BackupOutcome)),
     )
-    .action(async (id: string | undefined, { status }: BackupsOptions) => {
-      const [registered, backups] = await Promise.all([
-        id ? undefined : daemon.listDatabases(),
-        id ? daemon.listBackups(id) : daemon.listAllBackups(),
-      ]);
-      const shown = backups.filter(
-        (backup) => !status || outcomeOf(backup) === status,
-      );
-      if (status && !shown.length) {
-        console.log(`No ${status} backups.`);
-        return;
-      }
-      printBackups(shown, registered);
-    });
+    .option('--name <text>', 'only of databases with this in their name')
+    .option('--tag <name>', 'only of databases with this tag')
+    .action(
+      async (
+        id: string | undefined,
+        options: BackupsOptions,
+        command: Command,
+      ) => {
+        const { status, name, tag } = options;
+        if (id && (name || tag)) {
+          command.error('error: --name and --tag do not go with an id');
+        }
+        if (tag) await findTag(daemon, tag);
+        const [registered, backups] = await Promise.all([
+          id ? undefined : daemon.listDatabases(),
+          id ? daemon.listBackups(id) : daemon.listAllBackups(),
+        ]);
+        const ids = filterDatabases(registered ?? [], { name, tag }).map(
+          (database) => database.id,
+        );
+        const shown = backups.filter(
+          (backup) =>
+            (!status || outcomeOf(backup) === status) &&
+            (!(name || tag) || ids.includes(backup.databaseId)),
+        );
+        if (backups.length && (name || tag) && !shown.length) {
+          console.log('No backups match.');
+          return;
+        }
+        if (status && !shown.length) {
+          console.log(`No ${status} backups.`);
+          return;
+        }
+        printBackups(shown, registered);
+      },
+    );
 
   databases
     .command('failures')

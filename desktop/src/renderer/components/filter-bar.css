@@ -1,0 +1,10 @@
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.filter-bar .field:has(select) {
+  width: 160px;
+}

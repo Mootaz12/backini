@@ -78,7 +78,6 @@ describe('HealthChecksPage', () => {
     const user = open();
     await screen.findByText('Server unreachable');
     screen.getByText('42 ms');
-    screen.getByText('1–2 of 2');
     await user.click(screen.getByRole('button', { name: '← Databases' }));
     expect(onBack).toHaveBeenCalled();
   });
@@ -86,8 +85,8 @@ describe('HealthChecksPage', () => {
   it('goes through the pages, and back to the first on a new range', async () => {
     answer([up], 120);
     const user = open();
-    await user.click(await screen.findByRole('button', { name: 'Older' }));
-    await screen.findByText('51–100 of 120');
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    await screen.findByText('14–26 of 120');
     expect(listHealthChecks).toHaveBeenLastCalledWith('id-1', { page: 2 });
 
     const from = '2026-12-22T10:00';
@@ -124,15 +123,30 @@ describe('HealthChecksPage', () => {
   it('keeps the pager focused while the next page loads', async () => {
     answer([up], 120);
     const user = open();
-    const older = await screen.findByRole<HTMLButtonElement>('button', {
-      name: 'Older',
+    const next = await screen.findByRole<HTMLButtonElement>('button', {
+      name: 'Next',
     });
     listHealthChecks.mockReturnValue(new Promise(() => undefined));
-    await user.click(older);
-    expect(older.disabled).toBe(false);
-    expect(older.getAttribute('aria-disabled')).toBe('true');
+    await user.click(next);
+    expect(next.disabled).toBe(false);
+    expect(next.getAttribute('aria-disabled')).toBe('true');
     await user.keyboard('{Enter}');
-    screen.getByText('51–100 of 120');
+    screen.getByText('14–26 of 120');
+  });
+
+  it('goes back to the last page once the older checks are removed', async () => {
+    answer([up], 14);
+    const user = open();
+    const next = await screen.findByRole('button', { name: 'Next' });
+    listHealthChecks.mockImplementation((_, { page }) =>
+      Promise.resolve({
+        ok: true,
+        data: { items: page === 1 ? [down] : [], total: 13 },
+      }),
+    );
+    await user.click(next);
+    await screen.findByText('Server unreachable');
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('says when the range has none', async () => {
