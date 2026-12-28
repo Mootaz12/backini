@@ -37,7 +37,8 @@ check_server() {
     --database shop --user backup --tag prod --test-restore --password <<<"$PASSWORD" |
     grep -oE "$UUID") || fail "$server add"
   backup=$(cli databases backup "$id" 2>&1) || fail "$server backup: $backup"
-  [[ $(grep -c "'Restored'" <<<"$backup") == 2 ]] || fail "$server restore test: $backup"
+  [[ $(grep -c "'Restored'" <<<"$backup") == 2 ]] ||
+    fail "$server restore test: $backup $(show_containers)"
   files=$(last_backups "$id" 2)
   [[ $(wc -l <<<"$files") == 2 ]] || fail "$server files: $files"
   expected=$(fingerprint "$server" shop) || fail "$server fingerprint"

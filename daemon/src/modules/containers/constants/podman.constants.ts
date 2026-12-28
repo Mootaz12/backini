@@ -22,7 +22,8 @@ export const TOOL_SECURITY_OPTIONS = [
 /** Podman's 64 MB is too little to build indexes in parallel. */
 export const SHARED_MEMORY = '1g';
 
-export const READY_TIMEOUT_MS = 60_000;
+/** A slow disk can take a minute and a half. */
+export const READY_TIMEOUT_MS = 5 * 60_000;
 
 export const READY_CHECK_MS = 300;
 
